@@ -4,6 +4,7 @@ import com.zeewoncode.entity.GrouponInstance;
 import com.zeewoncode.pdd_server.mapper.GrouponMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -18,7 +19,8 @@ public class GrouponExpireTask {
     private static final int BATCH_SIZE = 100;
 
     private final GrouponMapper grouponMapper;
-    private final GrouponExpireService grouponExpireService;
+    @Autowired
+    private GrouponExpireService grouponExpireService;
 
     @Scheduled(fixedDelay = 60_000)
     public void expireGroupons() {

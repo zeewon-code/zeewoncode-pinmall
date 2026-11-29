@@ -1,5 +1,6 @@
 package com.zeewoncode.pdd_server.task;
 
+import com.zeewoncode.constant.NotificationType;
 import com.zeewoncode.entity.GrouponInstance;
 import com.zeewoncode.entity.Order;
 import com.zeewoncode.entity.OrderItem;
@@ -24,6 +25,8 @@ public class GrouponExpireService {
     private final SkuMapper skuMapper;
     private final CouponMapper couponMapper;
     private final PaymentMapper paymentMapper;
+    private final PushNotificationService pushNotificationService;
+
 
     @Transactional
     public void expireOne(Long instanceId) {
@@ -58,6 +61,21 @@ public class GrouponExpireService {
             return;
         }
 
+        List<Order> orders = orderMapper.selectOrdersByInstanceIdAndStatus(instanceId, 1);
+        for (Order order : orders) {
+            Long orderUserId = order.getUserId();
+            try {
+                pushNotificationService.send(
+                        orderUserId,
+                        NotificationType.GROUPON.getType(),
+                        "拼团失败",
+                        "退款将原路返回",
+                        NotificationType.GROUPON.getBizType(),
+                        instanceId);
+            } catch (Exception e) {
+                log.warn("发送站内订单消息失败: userId={}", orderUserId, e);
+            }
+        }
         // 条件更新 0 -> 2，保证只处理一次
         if (grouponMapper.closeInstance(instanceId, 2) != 1) {
             return;
@@ -73,6 +91,8 @@ public class GrouponExpireService {
 
         log.info("拼团失败: instanceId={}, current={}/{}",
                 instanceId, instance.getCurrentCount(), instance.getTargetCount());
+
+
     }
 
     private void handleOrder(Order order) {

@@ -1,5 +1,6 @@
 package com.zeewoncode.pdd_server.task;
 
+import com.zeewoncode.constant.NotificationType;
 import com.zeewoncode.entity.GrouponInstance;
 import com.zeewoncode.entity.Order;
 import com.zeewoncode.entity.OrderItem;
@@ -25,6 +26,8 @@ public class OrderTimeoutService {
     private final CouponMapper couponMapper;
     private final GrouponMapper grouponMapper;
     private final GrouponExpireService grouponExpireService;
+    private final PushNotificationService pushNotificationService;
+
 
     @Transactional
     public void closeOne(Long orderId) {
@@ -66,6 +69,17 @@ public class OrderTimeoutService {
         }
 
         log.info("超时关闭订单: orderId={}", orderId);
+        try {
+            pushNotificationService.send(
+                    order.getUserId(),
+                    NotificationType.ORDER.getType(),
+                    "订单已关闭",
+                    "超时未支付，库存已释放",
+                    NotificationType.ORDER.getBizType(),
+                    orderId);
+        } catch (Exception e) {
+            log.warn("发送站内订单消息失败: userId={}", order.getUserId(), e);
+        }
     }
 
     private boolean isLeaderTimeout(Order order) {

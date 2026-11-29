@@ -18,5 +18,5 @@ import java.io.Serializable;
 public class LoginVO implements Serializable {
 
     private String token;
-    private User user;
+    private UserVO userVO;
 }

@@ -18,4 +18,8 @@ public interface PaymentMapper {
 
     @Update("UPDATE payment SET status = 3 WHERE order_id = #{orderId} AND status = 1")
     int refundByOrderId(@Param("orderId") Long orderId);
+
+    @Update("UPDATE payment SET status = #{status} " +
+            "WHERE order_id = #{orderId} AND status = 1")
+    int updateAlreadyRefundStatusByOrderId(@Param("orderId") Long orderId, @Param("status") Integer status);
 }

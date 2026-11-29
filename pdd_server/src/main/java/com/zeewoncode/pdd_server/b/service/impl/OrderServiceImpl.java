@@ -3,6 +3,7 @@ package com.zeewoncode.pdd_server.b.service.impl;
 import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
 import com.zeewoncode.constant.ErrorCode;
+import com.zeewoncode.constant.NotificationType;
 import com.zeewoncode.exception.BaseException;
 import com.zeewoncode.dto.ShipDTO;
 import com.zeewoncode.entity.*;
@@ -10,8 +11,10 @@ import com.zeewoncode.pdd_server.b.service.OrderService;
 import com.zeewoncode.pdd_server.mapper.MerchantMapper;
 import com.zeewoncode.pdd_server.mapper.OrderMapper;
 import com.zeewoncode.pdd_server.mapper.ShipmentMapper;
+import com.zeewoncode.pdd_server.task.PushNotificationService;
 import com.zeewoncode.result.PageResult;
 import com.zeewoncode.vo.ShipVO;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,6 +23,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
+@Slf4j
 public class OrderServiceImpl implements OrderService {
 
     @Autowired
@@ -28,6 +32,8 @@ public class OrderServiceImpl implements OrderService {
     private MerchantMapper merchantMapper;
     @Autowired
     private ShipmentMapper shipmentMapper;
+    @Autowired
+    private PushNotificationService pushNotificationService;
 
     /**
      * 获取本店订单列表
@@ -115,6 +121,20 @@ public class OrderServiceImpl implements OrderService {
                 .build();
         if (shipmentMapper.insertTrack(track) == 0) {
             throw new BaseException(ErrorCode.SHIPMENT_ADD_FAILED);
+        }
+        try {
+            String content = String.format(
+                    "运单号：「%s」，点击查看物流",
+                    shipment.getTrackingNo());
+            pushNotificationService.send(
+                    userId,
+                    NotificationType.SHIPMENT.getType(),
+                    "商家已发货",
+                    content,
+                    NotificationType.SHIPMENT.getBizType(),
+                    shipment.getId());
+        } catch (Exception e) {
+            log.warn("发送站内订单消息失败: userId={}", userId, e);
         }
         return ShipVO.builder()
                 .shipmentId(shipment.getId())

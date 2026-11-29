@@ -3,6 +3,7 @@ package com.zeewoncode.pdd_server.c.service.impl;
 import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
 import com.zeewoncode.constant.ErrorCode;
+import com.zeewoncode.constant.NotificationType;
 import com.zeewoncode.exception.BaseException;
 import com.zeewoncode.dto.GrouponCancelDTO;
 import com.zeewoncode.dto.GrouponInitiateDTO;
@@ -12,12 +13,14 @@ import com.zeewoncode.entity.*;
 import com.zeewoncode.pdd_server.c.service.GrouponsService;
 import com.zeewoncode.pdd_server.mapper.*;
 import com.zeewoncode.pdd_server.mapper.po.InstanceRef;
+import com.zeewoncode.pdd_server.task.PushNotificationService;
 import com.zeewoncode.result.PageResult;
 import com.zeewoncode.utils.SafeCollectors;
 import com.zeewoncode.utils.SnowflakeIdGenerator;
 import com.zeewoncode.vo.GrouponInitiateVO;
 import com.zeewoncode.vo.GrouponInstanceVO;
 import com.zeewoncode.vo.GrouponJoinVO;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -30,6 +33,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
+@Slf4j
 public class GrouponsServiceImpl implements GrouponsService {
 
     @Autowired
@@ -46,6 +50,8 @@ public class GrouponsServiceImpl implements GrouponsService {
     private OrderMapper orderMapper;
     @Autowired
     private UserMapper userMapper;
+    @Autowired
+    private PushNotificationService pushNotificationService;
 
     /**
      * 拼团发起（团长下单）
@@ -198,9 +204,25 @@ public class GrouponsServiceImpl implements GrouponsService {
             throw new BaseException(ErrorCode.GROUPON_INSTANCE_COUNT_ENOUGH);
         }
         GrouponInstance updated = grouponMapper.selectGrouponInstanceById(instanceId);
+        // 如果拼团人数达到目标人数，修改拼团实例状态为成团，向团内人推送拼团成功通知
         if (updated.getCurrentCount() >= updated.getTargetCount()
                 && updated.getStatus() == 0) {
             grouponMapper.updateGrouponInstanceStatus(instanceId, 1);
+            List<Order> orders = orderMapper.selectOrdersByInstanceIdAndStatus(instanceId, 1);
+            for (Order order : orders) {
+                Long orderUserId = order.getUserId();
+                try {
+                    pushNotificationService.send(
+                            orderUserId,
+                            NotificationType.GROUPON.getType(),
+                            "拼团成功",
+                            "已成团，等待发货",
+                            NotificationType.GROUPON.getBizType(),
+                            instanceId);
+                } catch (Exception e) {
+                    log.warn("发送站内订单消息失败: userId={}", orderUserId, e);
+                }
+            }
         }
         // 团员插入订单表
         Long addressId = grouponJoinDTO.getAddressId();

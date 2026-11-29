@@ -2,6 +2,7 @@ package com.zeewoncode.pdd_server.a.service;
 
 import com.zeewoncode.entity.OrderCard;
 import com.zeewoncode.result.PageResult;
+import com.zeewoncode.vo.RefundVO;
 
 import java.time.LocalDateTime;
 
@@ -18,4 +19,13 @@ public interface OrderService {
      * @return
      */
     PageResult<OrderCard> selectOrders(Long merchantId, Integer status, LocalDateTime startTime, LocalDateTime endTime, Integer page, Integer size);
+
+    /**
+     * 全平台退款查询
+     * @param status
+     * @param page
+     * @param size
+     * @return
+     */
+    PageResult<RefundVO> selectRefunds(Integer status, Integer page, Integer size);
 }

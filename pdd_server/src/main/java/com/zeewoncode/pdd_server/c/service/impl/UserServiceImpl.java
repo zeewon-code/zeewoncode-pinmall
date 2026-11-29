@@ -97,7 +97,7 @@ public class UserServiceImpl implements UserService {
         String token = jwtUtil.generateToken(dbUser.getId(), dbUser.getUserType());
         return LoginVO.builder()
                 .token(token)
-                .user(dbUser)
+                .userVO(BeanUtil.copyProperties(dbUser, UserVO.class))
                 .build();
     }
 

@@ -1,5 +1,6 @@
 package com.zeewoncode.pdd_server.c.controller;
 
+import com.zeewoncode.dto.RefundApplyDTO;
 import com.zeewoncode.entity.*;
 import com.zeewoncode.dto.OrderCreateDTO;
 import com.zeewoncode.dto.OrderPreviewDTO;
@@ -8,14 +9,17 @@ import com.zeewoncode.result.PageResult;
 import com.zeewoncode.result.Result;
 import com.zeewoncode.vo.*;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/orders")
 @Slf4j
+@Validated
 public class OrderController {
 
     @Autowired
@@ -135,5 +139,63 @@ public class OrderController {
         log.info("确认收货:{}", orderId);
         orderService.receiveOrder(orderId, loginUser.getUserId());
         return Result.success();
+    }
+
+    /**
+     * 申请退款
+     * @param orderId
+     * @param refundApplyDTO
+     * @param loginUser
+     * @return
+     */
+    @PostMapping("/{orderId}/refunds")
+    public Result<RefundVO> applyRefund(@PathVariable Long orderId,
+                                        @RequestBody RefundApplyDTO refundApplyDTO,
+                                        @AuthenticationPrincipal LoginUser loginUser) {
+        log.info("申请退款:订单id：{}, 退款原因：{}", orderId, refundApplyDTO);
+        return Result.success(orderService.applyRefund(orderId, refundApplyDTO, loginUser.getUserId()));
+    }
+
+    /**
+     * 查询订单退款单
+     * @param orderId
+     * @param loginUser
+     * @return
+     */
+    @GetMapping("/{orderId}/refunds")
+    public Result<PageResult<RefundVO>> getRefunds(@PathVariable Long orderId,
+                                      @AuthenticationPrincipal LoginUser loginUser) {
+        log.info("查询订单退款单:订单id：{}", orderId);
+        return Result.success(orderService.getRefunds(orderId, loginUser.getUserId()));
+    }
+
+    /**
+     * 获取我的退款列表
+     * @param page
+     * @param size
+     * @param status
+     * @return
+     */
+    @GetMapping("/refunds")
+    public Result<PageResult<RefundVO>> getRefundList(@RequestParam(defaultValue = "1")  Integer page,
+                                                      @RequestParam(defaultValue = "10") @Max(value = 50) Integer size,
+                                                      @RequestParam(required = false) Integer status,
+                                                      @AuthenticationPrincipal LoginUser loginUser){
+        log.info("获取我的退款列表:状态{}, 页码{}, 每页数量{}", status, page, size);
+        return Result.success(orderService.getMyRefundList(page, size, status, loginUser.getUserId()));
+    }
+
+    /**
+     * 取消退款申请
+     * @param refundId
+     * @param loginUser
+     * @return
+     */
+    @PostMapping("refunds/{refundId}/cancel")
+    public Result<String> cancelRefundApply(@PathVariable Long refundId,
+                                           @AuthenticationPrincipal LoginUser loginUser) {
+        log.info("取消退款申请:{}", refundId);
+        orderService.cancelRefundApply(refundId, loginUser.getUserId());
+        return Result.success("取消成功");
     }
 }

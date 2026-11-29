@@ -3,6 +3,8 @@ package com.zeewoncode.pdd_server.a.controller;
 import com.zeewoncode.entity.OrderCard;
 import com.zeewoncode.result.PageResult;
 import com.zeewoncode.result.Result;
+import com.zeewoncode.vo.RefundVO;
+import jakarta.validation.constraints.Max;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -45,5 +47,22 @@ public class OrderController {
         log.info("全平台订单查询: merchantId={}, status={}, startTime={}, endTime={}, page={}, Size={}",
                 merchantId, status, startTime, endTime, page, size);
         return Result.success(orderService.selectOrders(merchantId, status, startTime, endTime, page, size));
+    }
+
+    /**
+     * 全平台退款查询
+     * @param page
+     * @param size
+     * @param status
+     * @return
+     */
+    @GetMapping("/refunds")
+    public Result<PageResult<RefundVO>> selectRefunds(
+            @RequestParam(defaultValue = "1") Integer page,
+            @RequestParam(defaultValue = "10") @Max(value = 50, message = "页大小不能超过50") Integer size,
+            @RequestParam(required = false) Integer status
+    ) {
+        log.info("全平台退款查询: status={}, page={}, Size={}", status, page, size);
+        return Result.success(orderService.selectRefunds(status, page, size));
     }
 }

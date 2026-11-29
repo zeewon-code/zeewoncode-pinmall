@@ -75,6 +75,7 @@ public enum ErrorCode {
     SKU_IS_SALE(2109, "商品规格已上架"),
     SKU_DELETE_FAILED(2110, "商品规格删除失败"),
     SKU_INFO_ERROR(2111, "商品规格信息错误"),
+    SKU_STOCK_RESTORE_FAILED(2112, "商品规格库存恢复失败"),
 
     // ==================== 分类 22xx ====================
     CATEGORY_NOT_EXIST(2201, "分类不存在"),
@@ -109,6 +110,7 @@ public enum ErrorCode {
     ORDER_UPDATE_FAILED(3110, "订单修改失败"),
     ORDER_STATUS_ERROR(3111, "订单状态错误"),
     ORDER_STATUS_NOT_ALLOW_OPERATE(3112, "订单状态不允许该操作"),
+    ORDER_ITEM_NOT_EXIST(3113, "订单商品明细项不存在"),
 
     // ==================== 物流 32xx ====================
     SHIPMENT_NOT_EXIST(3201, "物流记录不存在"),
@@ -120,6 +122,20 @@ public enum ErrorCode {
 
     // ==================== 支付 33xx ====================
     PAYMENT_CREATE_FAILED(3301, "支付记录创建失败"),
+    PAYMENT_STATUS_UPDATE_FAILED(3302, "支付记录状态修改失败"),
+
+    // ==================== 售后退款 34xx ====================
+    REFUND_NOT_EXIST(3401, "退款单不存在"),
+    REFUND_STATUS_ERROR(3402, "退款单状态不允许该操作"),
+    REFUND_ALREADY_EXIST(3403, "该订单已有进行中的退款申请"),
+    REFUND_AMOUNT_ERROR(3404, "退款金额异常"),
+    ORDER_NOT_ALLOW_REFUND(3405, "订单当前状态不支持退款"),
+    REFUND_APPLY_FAILED(3406, "退款申请失败"),
+    REFUND_AUDIT_FAILED(3407, "退款审核失败"),
+    REFUND_CANCEL_FAILED(3408, "退款取消失败"),
+    REFUND_STATUS_UPDATE_FAILED(3409, "退款单状态修改失败"),
+    REFUND_REJECT_FAILED(3410, "退款拒绝失败"),
+
 
     // ==================== 优惠券 40xx ====================
     COUPON_NOT_EXIST(4001, "优惠券不存在"),
@@ -161,7 +177,13 @@ public enum ErrorCode {
 
     // ==================== 评价 60xx ====================
     REVIEW_ADD_FAILED(6001, "评价添加失败"),
-    REVIEW_DELETE_FAILED(6002, "评价删除失败");
+    REVIEW_DELETE_FAILED(6002, "评价删除失败"),
+
+    // ==================== 消息通知 70xx ====================
+    NOTIFICATION_NOT_EXIST(7001, "消息不存在"),
+    NOTIFICATION_READ_FAILED(7002, "消息标记已读失败"),
+    NOTIFICATION_ALREADY_READ(7003, "消息已读"),
+    NOTIFICATION_DELETE_FAILED(7004, "消息删除失败");
 
     private final int code;
     private final String message;

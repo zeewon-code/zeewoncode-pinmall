@@ -5,7 +5,9 @@ import com.github.pagehelper.PageInfo;
 import com.zeewoncode.entity.OrderCard;
 import com.zeewoncode.pdd_server.a.service.OrderService;
 import com.zeewoncode.pdd_server.mapper.OrderMapper;
+import com.zeewoncode.pdd_server.mapper.RefundMapper;
 import com.zeewoncode.result.PageResult;
+import com.zeewoncode.vo.RefundVO;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -17,7 +19,8 @@ public class OrderServiceImpl implements OrderService {
 
     @Autowired
     private OrderMapper orderMapper;
-
+    @Autowired
+    private RefundMapper refundMapper;
 
     /**
      * 全平台订单查询
@@ -42,6 +45,42 @@ public class OrderServiceImpl implements OrderService {
             return PageResult.empty(pageInfo);
         }
         return PageResult.of(pageInfo, orderList);
+    }
+
+    /**
+     * 全平台退款查询
+     * @param status
+     * @param page
+     * @param size
+     * @return
+     */
+    @Override
+    public PageResult<RefundVO> selectRefunds(Integer status, Integer page, Integer size) {
+        PageHelper.startPage(page,size);
+        List<RefundVO> refundVOs = refundMapper.selectRefundVOsByStatus(status);
+        PageInfo<RefundVO> pageInfo = new PageInfo<>(refundVOs);
+        if (refundVOs.isEmpty()) {
+            return PageResult.empty(pageInfo);
+        }
+        for (RefundVO refundVO : refundVOs) {
+            refundVO.setStatusText(refundStatusText(refundVO.getStatus()));
+        }
+        return PageResult.of(pageInfo, refundVOs);
+    }
+
+    // 退款状态文案
+    private String refundStatusText(Integer status) {
+        if (status == null) {
+            return "未知";
+        }
+        return switch (status) {
+            case 0 -> "待商家处理";
+            case 1 -> "退款中";
+            case 2 -> "退款成功";
+            case 3 -> "商家拒绝";
+            case 4 -> "用户撤销";
+            default -> "未知";
+        };
     }
 
 }

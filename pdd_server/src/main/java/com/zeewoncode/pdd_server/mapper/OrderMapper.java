@@ -217,4 +217,8 @@ public interface OrderMapper {
 
     @Update("UPDATE orders SET status = 4, cancel_type = 3 WHERE id = #{id} AND status IN (0, 1)")
     int cancelGrouponOrder(@Param("id") Long id);
+
+    @Select("SELECT * FROM orders " +
+            "WHERE groupon_instance_id = #{instanceId} AND status = #{status}")
+    List<Order> selectOrdersByInstanceIdAndStatus(Long instanceId, Integer status);
 }

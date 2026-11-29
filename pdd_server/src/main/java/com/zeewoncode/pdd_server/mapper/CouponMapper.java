@@ -1,5 +1,6 @@
 package com.zeewoncode.pdd_server.mapper;
 
+import com.zeewoncode.dto.ExpiringCouponDTO;
 import com.zeewoncode.entity.Coupon;
 import com.zeewoncode.entity.CouponRecord;
 import com.zeewoncode.entity.UserCoupon;
@@ -140,4 +141,39 @@ public interface CouponMapper {
      * @return
      */
     List<CouponRecord> selectCouponRecord(Long couponId);
+
+    /**
+     * 根据状态查询用户优惠券
+     * @param status
+     * @return
+     */
+    @Select("SELECT * FROM user_coupon " +
+            "WHERE status = #{status} " +
+            "ORDER BY id LIMIT #{limit}")
+    List<UserCoupon> selectMyUserCouponsByStatus(Integer status, int limit);
+
+    /** 把已过期的未使用券标记为已过期 */
+    @Update("UPDATE user_coupon uc " +
+            "JOIN coupon c ON c.id = uc.coupon_id " +
+            "SET uc.status = 2 " +
+            "WHERE uc.status = 0 AND c.valid_to < NOW()")
+    int markExpiredCoupons();
+
+    /** 查询 3 天内到期、且还没提醒过的未使用券 */
+    @Select("SELECT uc.id AS userCouponId, uc.user_id AS userId, uc.coupon_id AS couponId, " +
+            "c.title AS title, c.valid_to AS validTo " +
+            "FROM user_coupon uc " +
+            "JOIN coupon c ON c.id = uc.coupon_id " +
+            "WHERE uc.status = 0 AND uc.expire_notified = 0 " +
+            "AND c.valid_to > NOW() " +
+            "AND c.valid_to <= DATE_ADD(NOW(), INTERVAL #{days} DAY) " +
+            "ORDER BY c.valid_to ASC " +
+            "LIMIT #{limit}")
+    List<ExpiringCouponDTO> selectExpiringCoupons(@Param("days") int days,
+                                                  @Param("limit") int limit);
+
+    /** 条件更新，保证只发一次 */
+    @Update("UPDATE user_coupon SET expire_notified = 1 " +
+            "WHERE id = #{id} AND expire_notified = 0")
+    int markExpireNotified(@Param("id") Long id);
 }

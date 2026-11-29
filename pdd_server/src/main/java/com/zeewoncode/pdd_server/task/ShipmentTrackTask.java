@@ -1,7 +1,9 @@
 package com.zeewoncode.pdd_server.task;
 
+import com.zeewoncode.entity.Order;
 import com.zeewoncode.entity.Shipment;
 import com.zeewoncode.entity.ShipmentTrack;
+import com.zeewoncode.pdd_server.mapper.OrderMapper;
 import com.zeewoncode.pdd_server.mapper.ShipmentMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -19,6 +21,11 @@ public class ShipmentTrackTask {
 
     @Autowired
     private ShipmentMapper shipmentMapper;
+    @Autowired
+    private PushNotificationService pushNotificationService;
+    @Autowired
+    private OrderMapper orderMapper;
+
 
     /** 发货 1 分钟后：运输中 */
     @Scheduled(fixedDelay = 30_000)
@@ -46,7 +53,8 @@ public class ShipmentTrackTask {
         }
     }
 
-    private void addTrack(Shipment shipment, int stage, String desc, LocalDateTime now) {
+    @Transactional
+    public void addTrack(Shipment shipment, int stage, String desc, LocalDateTime now) {
         int inserted = shipmentMapper.insertTrackIgnore(ShipmentTrack.builder()
                 .shipmentId(shipment.getId())
                 .status(stage)
@@ -58,6 +66,21 @@ public class ShipmentTrackTask {
             // 运输中、派送中在业务上都属于「配送中」
             shipmentMapper.updateStatusIfLess(shipment.getId(), 2);
             log.info("物流轨迹新增: shipmentId={}, stage={}", shipment.getId(), stage);
+        }
+        Long orderId = shipment.getOrderId();
+        Order order = orderMapper.selectOrderById(orderId);
+        try {
+            if (stage == 2) {
+                pushNotificationService.send(order.getUserId(),
+                        2, "物流更新", "您的商品已开始运输，已到达【广州转运中心】",
+                        "SHIPMENT", shipment.getId());
+            } else {
+                pushNotificationService.send(order.getUserId(),
+                        2, "物流更新", "快件正在派送中，请保持电话畅通",
+                        "SHIPMENT", shipment.getId());
+            }
+        } catch (Exception e) {
+            log.warn("发送站内订单消息失败: userId={}", order.getUserId(), e);
         }
     }
 }

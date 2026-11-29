@@ -1,5 +1,6 @@
 package com.zeewoncode.pdd_server.c.service;
 
+import com.zeewoncode.dto.RefundApplyDTO;
 import com.zeewoncode.entity.*;
 import com.zeewoncode.dto.OrderCreateDTO;
 import com.zeewoncode.dto.OrderPreviewDTO;
@@ -77,4 +78,37 @@ public interface OrderService {
      * @param userId
      */
     void receiveOrder(Long orderId, Long userId);
+
+    /**
+     * 申请退款
+     * @param orderId
+     * @param refundApplyDTO
+     * @param userId
+     * @return
+     */
+    RefundVO applyRefund(Long orderId, RefundApplyDTO refundApplyDTO, Long userId);
+
+    /**
+     * 查询订单退款单
+     * @param orderId
+     * @param userId
+     * @return
+     */
+    PageResult<RefundVO> getRefunds(Long orderId, Long userId);
+
+    /**
+     * 获取我的退款单列表
+     * @param page
+     * @param size
+     * @param status
+     * @return
+     */
+    PageResult<RefundVO> getMyRefundList(Integer page, Integer size, Integer status, Long userId);
+
+    /**
+     * 取消退款申请
+     * @param refundId
+     * @param userId
+     */
+    void cancelRefundApply(Long refundId, Long userId);
 }

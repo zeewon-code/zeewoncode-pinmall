@@ -4,6 +4,8 @@ package com.zeewoncode.pdd_server.c.service.impl;
 import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
 import com.zeewoncode.constant.ErrorCode;
+import com.zeewoncode.constant.NotificationType;
+import com.zeewoncode.dto.RefundApplyDTO;
 import com.zeewoncode.exception.BaseException;
 import com.zeewoncode.entity.*;
 import com.zeewoncode.pdd_server.c.service.OrderService;
@@ -11,9 +13,11 @@ import com.zeewoncode.pdd_server.mapper.*;
 import com.zeewoncode.dto.OrderCreateDTO;
 import com.zeewoncode.dto.OrderItemDTO;
 import com.zeewoncode.dto.OrderPreviewDTO;
+import com.zeewoncode.pdd_server.task.PushNotificationService;
 import com.zeewoncode.result.PageResult;
 import com.zeewoncode.utils.SnowflakeIdGenerator;
 import com.zeewoncode.vo.*;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,6 +30,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 @Service
+@Slf4j
 public class OrderServiceImpl implements OrderService {
 
     @Autowired
@@ -46,9 +51,16 @@ public class OrderServiceImpl implements OrderService {
     private PaymentMapper paymentMapper;
     @Autowired
     private ShipmentMapper shipmentMapper;
+    @Autowired
+    private RefundMapper refundMapper;
+    @Autowired
+    private PushNotificationService pushNotificationService;
+
 
     //定义超时时长为 15 分钟
     private static final long PAY_TIMEOUT_MINUTES = 15;
+
+
 
     /**
      * 创建订单
@@ -357,6 +369,20 @@ public class OrderServiceImpl implements OrderService {
         for (OrderItem orderItem : orderItems) {
             skuMapper.reduceStockAndLockStock(orderItem.getSkuId(), orderItem.getQuantity());
         }
+        try {
+            String content = String.format(
+                    "订单：「%s」，您已支付，请等待发货",
+                    order.getOrderNo());
+            pushNotificationService.send(
+                    userId,
+                    NotificationType.ORDER.getType(),
+                    "支付成功",
+                    content,
+                    NotificationType.ORDER.getBizType(),
+                    id);
+        } catch (Exception e) {
+            log.warn("发送站内订单消息失败: userId={}", userId, e);
+        }
         PayVO payVO = PayVO.builder().paymentId(payment.getId())
                 .paymentNo(payment.getPaymentNo())
                 .paidAmount(payment.getAmount())
@@ -513,6 +539,127 @@ public class OrderServiceImpl implements OrderService {
         }
     }
 
+    /**
+     * 申请退款
+     * @param orderId
+     * @param refundApplyDTO
+     * @param userId
+     * @return
+     */
+    @Override
+    public RefundVO applyRefund(Long orderId, RefundApplyDTO refundApplyDTO, Long userId) {
+        // 1. 判断订单是否属于当前用户的，且订单状态是否为1待发货
+        Order order = orderMapper.selectOrderById(orderId);
+        if (order == null || !order.getUserId().equals(userId)) {
+            throw new BaseException(ErrorCode.ORDER_NOT_EXIST);
+        }
+        if (!order.getStatus().equals(1)) {
+            throw new BaseException(ErrorCode.ORDER_NOT_ALLOW_REFUND);
+        }
+        // 2. 且同一订单同一时间只能有一条进行中的退款单
+        Refund refundDb = refundMapper.selectRefundIngByOrderId(orderId);
+        if (refundDb != null) {
+            throw new BaseException(ErrorCode.REFUND_ALREADY_EXIST);
+        }
+        // 3. 创建退款单
+        Refund refund = Refund.builder()
+                .refundNo("R" + snowflakeIdGenerator.nextId())
+                .orderId(orderId)
+                .orderNo(order.getOrderNo())
+                .userId(userId)
+                .merchantId(order.getMerchantId())
+                .paymentId(order.getPaymentId())
+                .amount(order.getPayableAmount())
+                .reasonType(refundApplyDTO.getReasonType())
+                .reasonDesc(refundApplyDTO.getReasonDesc())
+                .status(0)
+                .appliedAt(LocalDateTime.now())
+                .auditedAt(LocalDateTime.now())
+                .build();
+        if (refundMapper.insert(refund) != 1) {
+            throw new BaseException(ErrorCode.REFUND_APPLY_FAILED);
+        }
+        return RefundVO.builder()
+                .refundId(refund.getId())
+                .refundNo(refund.getRefundNo())
+                .orderId(refund.getOrderId())
+                .orderNo(refund.getOrderNo())
+                .amount(refund.getAmount())
+                .status(refund.getStatus())
+                .statusText(refundStatusText(refund.getStatus()))
+                .reasonType(refund.getReasonType())
+                .reasonDesc(refund.getReasonDesc())
+                .appliedAt(refund.getAppliedAt())
+                .auditedAt(refund.getAuditedAt())
+                .build();
+    }
+
+    /**
+     * 查询订单退款单
+     * @param orderId
+     * @param userId
+     * @return
+     */
+    @Override
+    public PageResult<RefundVO> getRefunds(Long orderId, Long userId) {
+        // 1. 判断订单是否属于当前用户
+        Order order = orderMapper.selectOrderById(orderId);
+        if (order == null || !order.getUserId().equals(userId)) {
+            throw new BaseException(ErrorCode.ORDER_NOT_EXIST);
+        }
+        // 2. 查询订单退款单
+        PageHelper.startPage(1,10);
+        List<RefundVO> refundVOs = refundMapper.selectRefundVOsByOrderId(orderId);
+        PageInfo<RefundVO> pageInfo = new PageInfo<>(refundVOs);
+        if (refundVOs.isEmpty()) {
+            return PageResult.empty(pageInfo);
+        }
+        for (RefundVO refundVO : refundVOs) {
+            refundVO.setStatusText(refundStatusText(refundVO.getStatus()));
+        }
+        return PageResult.of(pageInfo, refundVOs);
+    }
+
+    /**
+     * 获取我的退款单列表
+     * @param page
+     * @param size
+     * @param status
+     * @return
+     */
+    @Override
+    public PageResult<RefundVO> getMyRefundList(Integer page, Integer size, Integer status, Long userId) {
+        PageHelper.startPage(page,size);
+        List<RefundVO> refundVOs = refundMapper.selectRefundVOsByStatusAndUserId(status, userId);
+        PageInfo<RefundVO> pageInfo = new PageInfo<>(refundVOs);
+        if (refundVOs.isEmpty()) {
+            return PageResult.empty(pageInfo);
+        }
+        for (RefundVO refundVO : refundVOs) {
+            refundVO.setStatusText(refundStatusText(refundVO.getStatus()));
+        }
+        return PageResult.of(pageInfo, refundVOs);
+    }
+
+    /**
+     * 取消退款申请
+     * @param refundId
+     * @param userId
+     */
+    @Override
+    public void cancelRefundApply(Long refundId, Long userId) {
+        // 1. 判断退款单是否属于当前用户
+        Refund refund = refundMapper.selectRefundById(refundId);
+        if (refund == null || !refund.getUserId().equals(userId)) {
+            throw new BaseException(ErrorCode.REFUND_NOT_EXIST);
+        }
+        // 2. 取消退款申请
+        if (refundMapper.updateRefundStatusById(refundId, 4, LocalDateTime.now()) != 1) {
+            throw new BaseException(ErrorCode.REFUND_CANCEL_FAILED);
+        }
+    }
+
+
     // 根据物流单和轨迹，判断物流状态文案
     private String resolveStatusText(Shipment shipment, List<ShipmentTrack> tracks) {
         if (!Integer.valueOf(2).equals(shipment.getStatus())) {
@@ -576,5 +723,20 @@ public class OrderServiceImpl implements OrderService {
                     .build());
         }
         return steps;
+    }
+
+    // 售后退款状态文案
+    private String refundStatusText(Integer status) {
+        if (status == null) {
+            return "未知";
+        }
+        return switch (status) {
+            case 0 -> "待商家处理";
+            case 1 -> "退款中";
+            case 2 -> "退款成功";
+            case 3 -> "商家拒绝";
+            case 4 -> "用户撤销";
+            default -> "未知";
+        };
     }
 }
