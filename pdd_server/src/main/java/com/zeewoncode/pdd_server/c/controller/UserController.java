@@ -1,13 +1,11 @@
 package com.zeewoncode.pdd_server.c.controller;
 
+import com.zeewoncode.dto.*;
 import com.zeewoncode.pdd_server.c.service.VerificationCodeService;
 import com.zeewoncode.pdd_server.security.LoginUser;
 import com.zeewoncode.vo.LoginVO;
-import com.zeewoncode.dto.ChangePasswordDTO;
-import com.zeewoncode.dto.LoginDTO;
-import com.zeewoncode.dto.RegisterDTO;
-import com.zeewoncode.dto.UpdateProfileDTO;
 import com.zeewoncode.result.Result;
+import com.zeewoncode.vo.ResetTokenVO;
 import com.zeewoncode.vo.UserVO;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -15,6 +13,7 @@ import jakarta.validation.constraints.Pattern;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 /**
@@ -23,6 +22,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/")
 @Slf4j
+@Validated
 public class UserController {
 
     @Autowired
@@ -102,5 +102,48 @@ public class UserController {
         log.info("修改密码: {},{}", changePasswordDTO, userId);
         userService.changePassword(changePasswordDTO, userId);
         return Result.success();
+    }
+
+    /**
+     * 获取重置密码验证码
+     * @param phone
+     * @return
+     */
+    @PostMapping("auth/password/code")
+    public Result<String> getResetCode(@Pattern(regexp = "^1[3-9]\\d{9}$", message = "手机号格式不正确")
+                                       @NotBlank(message = "手机号不能为空")
+                                       @RequestParam String phone) {
+        log.info("获取重置密码验证码: {}", phone);
+        return Result.success(userService.getResetCode(phone));
+    }
+
+    /**
+     * 验证重置密码验证码
+     * @param dto
+     * @return
+     */
+    @PostMapping("/auth/password/verify")
+    public Result<ResetTokenVO> verifyResetCode(@Valid @RequestBody ResetVerifyDTO dto) {
+        log.info("验证重置密码验证码: phone = {}", maskPhone(dto.getPhone()));
+        return Result.success(userService.verifyResetCode(dto));
+    }
+
+    /**
+     * 重置密码
+     * @param dto
+     * @return
+     */
+    @PostMapping("/auth/password/reset")
+    public Result<Void> resetPassword(@Valid @RequestBody ResetPasswordDTO dto) {
+        log.info("重置密码: resetToken = {}", dto.getResetToken());
+        userService.resetPassword(dto);
+        return Result.success();
+    }
+
+    private String maskPhone(String phone) {
+        if (phone == null || phone.length() != 11) {
+            return phone;
+        }
+        return phone.substring(0, 3) + "****" + phone.substring(7);
     }
 }

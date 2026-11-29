@@ -15,61 +15,10 @@ import java.util.List;
 @RequiredArgsConstructor
 public class VerificationCodeService {
 
-    private static final String CODE_KEY    = "auth:code:register:";
-    private static final String LIMIT_KEY   = "auth:code:limit:";
-    private static final String ATTEMPT_KEY = "auth:code:attempt:";
-
     private static final Duration CODE_TTL  = Duration.ofMinutes(5);
     private static final Duration LIMIT_TTL = Duration.ofSeconds(60);
     private static final int MAX_ATTEMPTS = 5;
 
-//    private final StringRedisTemplate redisTemplate;
-//    private final SecureRandom random = new SecureRandom();
-//
-//    /**
-//     * 生成验证码，60 秒内同一手机号不能重复获取
-//     */
-//    public String generate(String phone) {
-//        Boolean first = redisTemplate.opsForValue()
-//                .setIfAbsent(LIMIT_KEY + phone, "1", LIMIT_TTL);
-//        if (Boolean.FALSE.equals(first)) {
-//            throw new RuntimeException("验证码发送过于频繁，请稍后再试");
-//        }
-//
-//        String code = String.format("%06d", random.nextInt(1_000_000));
-//        redisTemplate.opsForValue().set(CODE_KEY + phone, code, CODE_TTL);
-//        redisTemplate.delete(ATTEMPT_KEY + phone);
-//        return code;
-//    }
-//
-//    /**
-//     * 校验验证码，成功后立即删除；错误次数超限直接作废
-//     */
-//    public boolean verify(String phone, String code) {
-//        if (phone == null || code == null) {
-//            return false;
-//        }
-//        String codeKey = CODE_KEY + phone;
-//        String stored = redisTemplate.opsForValue().get(codeKey);
-//        if (stored == null) {
-//            return false;
-//        }
-//        if (stored.equals(code)) {
-//            redisTemplate.delete(codeKey);
-//            redisTemplate.delete(ATTEMPT_KEY + phone);
-//            return true;
-//        }
-//
-//        Long attempts = redisTemplate.opsForValue().increment(ATTEMPT_KEY + phone);
-//        if (attempts != null && attempts == 1) {
-//            redisTemplate.expire(ATTEMPT_KEY + phone, CODE_TTL);
-//        }
-//        if (attempts != null && attempts >= MAX_ATTEMPTS) {
-//            redisTemplate.delete(codeKey);
-//            redisTemplate.delete(ATTEMPT_KEY + phone);
-//        }
-//        return false;
-//    }
     /**
      * 生成验证码 Lua 脚本（原子操作）
      * KEYS[1]: limit_key, KEYS[2]: code_key, KEYS[3]: attempt_key
@@ -124,12 +73,16 @@ public class VerificationCodeService {
     /**
      * 生成验证码，60 秒内同一手机号不能重复获取
      */
+
     public String generate(String phone) {
+        return generate("register", phone);
+    }
+    public String generate(String scene, String phone) {
         String code = String.format("%06d", random.nextInt(1_000_000));
         List<String> keys = List.of(
-                LIMIT_KEY + phone,
-                CODE_KEY + phone,
-                ATTEMPT_KEY + phone
+                "auth:code:limit:" + scene + ":" + phone,
+                "auth:code:" + scene + ":" + phone,
+                "auth:code:attempt:" + scene + ":" + phone
         );
         Long result = redisTemplate.execute(
                 generateScript,
@@ -144,14 +97,22 @@ public class VerificationCodeService {
         return code;
     }
 
+
     /**
      * 校验验证码，成功后立即删除；错误次数超限直接作废
      */
+
     public boolean verify(String phone, String code) {
+        return verify("register", phone, code);
+    }
+    public boolean verify(String scene, String phone, String code) {
         if (phone == null || code == null) {
             return false;
         }
-        List<String> keys = List.of(CODE_KEY + phone, ATTEMPT_KEY + phone);
+        List<String> keys = List.of(
+                "auth:code:" + scene + ":" + phone,
+                "auth:code:attempt:" + scene + ":" + phone
+        );
         Long result = redisTemplate.execute(
                 verifyScript,
                 keys,

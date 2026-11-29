@@ -5,6 +5,6 @@ package com.zeewoncode.constant;
  */
 public class StatusConstant {
 
-    public static final int ENABLE = 1; // 账户正常
-    public static final int DISABLE = 0; // 账户冻结
+    public static final Integer ENABLE = 1; // 账户正常
+    public static final Integer DISABLE = 0; // 账户冻结
 }

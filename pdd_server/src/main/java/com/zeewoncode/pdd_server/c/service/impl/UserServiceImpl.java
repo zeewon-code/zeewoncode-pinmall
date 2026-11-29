@@ -3,26 +3,28 @@ package com.zeewoncode.pdd_server.c.service.impl;
 import cn.hutool.core.bean.BeanUtil;
 import com.zeewoncode.constant.DeletedConstant;
 import com.zeewoncode.constant.ErrorCode;
+import com.zeewoncode.dto.*;
 import com.zeewoncode.exception.BaseException;
 import com.zeewoncode.constant.StatusConstant;
 import com.zeewoncode.constant.UserTypeConstant;
 import com.zeewoncode.pdd_server.c.service.VerificationCodeService;
 import com.zeewoncode.vo.LoginVO;
+import com.zeewoncode.vo.ResetTokenVO;
 import com.zeewoncode.vo.UserVO;
 import com.zeewoncode.entity.User;
 import com.zeewoncode.pdd_server.mapper.UserMapper;
 import com.zeewoncode.pdd_server.c.service.UserService;
-import com.zeewoncode.dto.ChangePasswordDTO;
-import com.zeewoncode.dto.LoginDTO;
-import com.zeewoncode.dto.RegisterDTO;
-import com.zeewoncode.dto.UpdateProfileDTO;
 import com.zeewoncode.utils.JwtUtil;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 /**
  * C端-认证与用户模块
@@ -38,6 +40,11 @@ public class UserServiceImpl implements UserService {
     private JwtUtil jwtUtil;
     @Autowired
     private VerificationCodeService verificationCodeService;
+    @Autowired
+    private StringRedisTemplate redisTemplate;
+
+    private static final Duration RESET_TOKEN_TTL = Duration.ofMinutes(10);
+
 
 
     /**
@@ -158,6 +165,78 @@ public class UserServiceImpl implements UserService {
                 .build();
         if (userMapper.updateById(user) <= 0) {
             throw new BaseException(ErrorCode.USER_PASSWORD_UPDATE_FAILED);
+        }
+    }
+
+    /**
+     * 获取重置密码验证码
+     * @param phone
+     * @return
+     */
+    @Override
+    public String getResetCode(String phone) {
+        // 查询用户是否存在
+        User user = userMapper.selectByPhoneAndUser(phone);
+        if (user == null) {
+            throw new BaseException(ErrorCode.USER_NOT_EXIST);
+        }
+        // 冻结的用户更改不了密码
+        if (StatusConstant.DISABLE.equals(user.getStatus())) {
+            throw new BaseException(ErrorCode.USER_FROZEN);
+        }
+        if (phone == null || !phone.matches("^1[3-9]\\d{9}$")) {
+            throw new BaseException(ErrorCode.PHONE_ERROR);
+        }
+        return verificationCodeService.generate("reset", phone);
+    }
+
+    /**
+     * 验证重置密码验证码
+     * @param dto
+     * @return
+     */
+    @Override
+    public ResetTokenVO verifyResetCode(ResetVerifyDTO dto) {
+        User user = userMapper.selectByPhoneAndUser(dto.getPhone());
+        if (user == null) {
+            throw new BaseException(ErrorCode.USER_NOT_EXIST);
+        }
+        if (!verificationCodeService.verify("reset", dto.getPhone(), dto.getCode())) {
+            throw new BaseException(ErrorCode.CODE_ERROR, "验证码错误或已失效");
+        }
+        String resetToken = UUID.randomUUID().toString().replace("-", "");
+        String key = "auth:reset:token:" + resetToken;
+        redisTemplate.opsForValue().set(
+                "auth:reset:token:" + resetToken,
+                user.getId().toString(),
+                RESET_TOKEN_TTL
+        );
+        return ResetTokenVO.builder()
+                .resetToken(resetToken)
+                .expireIn((int) RESET_TOKEN_TTL.getSeconds())
+                .build();
+    }
+
+    /**
+     * 重置密码
+     * @param dto
+     */
+    @Override
+    @Transactional
+    public void resetPassword(ResetPasswordDTO dto) {
+        String userIdDb = redisTemplate.opsForValue().getAndDelete("auth:reset:token:" + dto.getResetToken());
+        if (userIdDb == null) {
+            throw new BaseException(ErrorCode.RESET_TOKEN_INVALID);
+        }
+        Long userId = Long.valueOf(userIdDb);
+        User user = userMapper.selectById(userId);
+        if (user == null) {
+            throw new BaseException(ErrorCode.USER_NOT_EXIST);
+        }
+        String encoded = passwordEncoder.encode(dto.getNewPassword());
+        User newUser = User.builder().id(userId).password(encoded).build();
+        if (userMapper.updateById(newUser) != 1) {
+            throw new BaseException(ErrorCode.PASSWORD_RESET_FAILED);
         }
     }
 }

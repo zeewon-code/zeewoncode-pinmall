@@ -35,6 +35,9 @@ public enum ErrorCode {
     LOGIN_FAILED(1013, "登录失败"),
     UPLOAD_FAILED(1014, "文件上传失败"),
     PASSWORD_EDIT_FAILED(1015, "密码修改失败"),
+    RESET_TOKEN_INVALID(1016, "重置凭证已失效，请重新验证"),
+    PASSWORD_RESET_FAILED(1017, "密码重置失败"),
+    PASSWORD_SAME_AS_OLD(1018, "新密码不能与旧密码相同"),
 
     // ==================== 收货地址 11xx ====================
     USER_ADDRESS_NOT_EXIST(1101, "用户地址不存在"),

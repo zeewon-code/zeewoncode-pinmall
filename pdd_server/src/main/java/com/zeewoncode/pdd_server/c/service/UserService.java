@@ -1,10 +1,8 @@
 package com.zeewoncode.pdd_server.c.service;
 
+import com.zeewoncode.dto.*;
 import com.zeewoncode.vo.LoginVO;
-import com.zeewoncode.dto.ChangePasswordDTO;
-import com.zeewoncode.dto.LoginDTO;
-import com.zeewoncode.dto.RegisterDTO;
-import com.zeewoncode.dto.UpdateProfileDTO;
+import com.zeewoncode.vo.ResetTokenVO;
 import com.zeewoncode.vo.UserVO;
 
 /**
@@ -47,4 +45,24 @@ public interface UserService {
      * @return
      */
     void changePassword(ChangePasswordDTO changePasswordDTO, Long userId);
+
+    /**
+     * 获取重置密码验证码
+     * @param phone
+     * @return
+     */
+    String getResetCode(String phone);
+
+    /**
+     * 验证重置密码验证码
+     * @param dto
+     * @return
+     */
+    ResetTokenVO verifyResetCode(ResetVerifyDTO dto);
+
+    /**
+     * 重置密码
+     * @param dto
+     */
+    void resetPassword(ResetPasswordDTO dto);
 }
