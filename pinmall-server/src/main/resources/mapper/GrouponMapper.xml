@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.zeewoncode.pinmall.mapper.GrouponMapper">
+
+
+    <update id="addGrouponInstanceCurrentCount">
+        UPDATE groupon_instance
+        SET current_count = current_count + 1,
+            status = CASE WHEN current_count &gt;= target_count THEN 1 ELSE status END
+        WHERE id = #{instanceId}
+          AND status = 0
+          AND current_count &lt; target_count
+    </update>
+    <update id="reduceGrouponInstanceCurrentCount">
+        UPDATE groupon_instance
+        SET current_count = current_count - 1
+        WHERE id = #{instanceId}
+          AND status = 0
+          AND current_count &lt; target_count
+    </update>
+
+    <select id="selectMyGrouponRefs" resultType="com.zeewoncode.pinmall.mapper.po.InstanceRef">
+        SELECT instance_id, role, join_time
+        FROM (
+                 -- 路径1：我发起的 = 我是团长
+                 SELECT gi.id            AS instance_id,
+                        1                AS role,
+                        gi.created_at   AS join_time
+                 FROM groupon_instance gi
+                 WHERE gi.leader_user_id = #{userId}
+
+                 UNION
+                 -- 路径2：我参与的 = 我在别人的团里下过单
+                 SELECT o.groupon_instance_id AS instance_id,
+                        2                     AS role,
+                        o.created_at         AS join_time
+                 FROM orders o
+                          INNER JOIN groupon_instance gi ON gi.id = o.groupon_instance_id
+                 WHERE o.user_id = #{userId}
+                   AND gi.leader_user_id != #{userId}
+
+             ) t
+        ORDER BY t.join_time DESC
+    </select>
+    <select id="selectGrouponInstanceByIds" resultType="com.zeewoncode.pinmall.entity.GrouponInstance">
+        SELECT * FROM groupon_instance
+        WHERE id IN
+        <foreach item="instanceId" collection="instanceIds" separator="," open="(" close=")">
+            #{instanceId}
+        </foreach>
+    </select>
+    <select id="selectGrouponDefineByIds" resultType="com.zeewoncode.pinmall.entity.GrouponDefine">
+        SELECT * FROM groupon_define
+        WHERE id IN
+        <foreach item="defineId" collection="defineIds" separator="," open="(" close=")">
+            #{defineId}
+        </foreach>
+    </select>
+    <select id="selectGrouponDefineListBySpuIds" resultType="com.zeewoncode.pinmall.entity.GrouponDefine">
+        SELECT spu_id, MIN(group_price) as group_price
+        FROM groupon_define
+        WHERE spu_id IN
+        <foreach item="spuId" collection="spuIds" separator="," open="(" close=")">
+            #{spuId}
+        </foreach>
+        AND status = 1
+        GROUP BY spu_id
+    </select>
+    <select id="selectGrouponInstanceByDefineIdAndStatus" resultType="com.zeewoncode.pinmall.entity.GrouponInstance">
+        SELECT * FROM groupon_instance
+        WHERE define_id = #{defineId}
+        <if test="status != null">
+            AND status = #{status}
+        </if>
+    </select>
+
+    <delete id="deleteGrouponInstanceByDefineIdAndStatus">
+        DELETE FROM groupon_instance
+        WHERE define_id = #{defineId}
+        <if test="status != null">
+            AND status = #{status}
+        </if>
+    </delete>
+
+    <update id="updateGrouponInstanceStatusByInstanceIds">
+        UPDATE groupon_instance
+        SET status = #{status}
+        WHERE id IN
+        <foreach item="instanceId" collection="instanceIds" separator="," open="(" close=")">
+            #{instanceId}
+        </foreach>
+    </update>
+
+    <select id="selectGrouponDefinesBySpuIdAndStatus" resultType="com.zeewoncode.pinmall.entity.GrouponDefine">
+        SELECT id, sku_id, spu_id, group_price, target_count, status, start_time, end_time
+        FROM groupon_define
+        WHERE spu_id IN
+        <foreach item="spuId" collection="spuIds" separator="," open="(" close=")">
+            #{spuId}
+        </foreach>
+        <if test="status != null">
+            AND status = #{status}
+        </if>
+        ORDER BY start_time DESC
+    </select>
+
+
+    <select id="selectDefineCountByDefineIds"
+            resultType="com.zeewoncode.pinmall.mapper.po.GrouponInstancesCount">
+        SELECT define_id,
+               COUNT(CASE WHEN status = 0 THEN 1 END) AS running_count,
+               COUNT(CASE WHEN status = 1 THEN 1 END) AS success_count,
+               COUNT(CASE WHEN status = 2 OR status = 3 THEN 1 END) AS fail_count
+        FROM groupon_instance
+        WHERE define_id IN
+        <foreach item="defineId" collection="defineIds" separator="," open="(" close=")">
+            #{defineId}
+        </foreach>
+        GROUP BY define_id
+    </select>
+
+
+    <select id="selectPriceBySpuIds" resultType="com.zeewoncode.pinmall.entity.SpuCard">
+        SELECT spu_id as id, MIN(group_price) AS group_price, 1 as hasGroupon
+        FROM groupon_define
+        WHERE status = 1 AND spu_id IN
+        <foreach collection="spuIds" item="spuId" separator="," open="(" close=")">
+            #{spuId}
+        </foreach>
+        GROUP BY spu_id
+    </select>
+
+    <select id="selectActiveGrouponPriceBySpuIds" resultType="com.zeewoncode.pinmall.entity.SpuCard">
+        SELECT spu_id AS id,
+               MIN(group_price) AS groupPrice,
+               1 AS hasGroupon
+        FROM groupon_define
+        WHERE status = 1
+          AND start_time &lt;= NOW()
+          AND end_time &gt; NOW()
+          AND spu_id IN
+        <foreach collection="spuIds" item="spuId" separator="," open="(" close=")">
+            #{spuId}
+        </foreach>
+        GROUP BY spu_id
+    </select>
+
+</mapper>

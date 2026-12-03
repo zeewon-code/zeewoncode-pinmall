@@ -1,0 +1,894 @@
+package com.zeewoncode.pinmall.buyer.service.impl;
+
+
+import com.github.pagehelper.PageHelper;
+import com.github.pagehelper.PageInfo;
+import com.zeewoncode.pinmall.constant.ErrorCode;
+import com.zeewoncode.pinmall.constant.NotificationType;
+import com.zeewoncode.pinmall.dto.RefundApplyDTO;
+import com.zeewoncode.pinmall.dto.RefundItemDTO;
+import com.zeewoncode.pinmall.dto.RefundReturnShipDTO;
+import com.zeewoncode.pinmall.exception.BaseException;
+import com.zeewoncode.pinmall.entity.*;
+import com.zeewoncode.pinmall.buyer.service.OrderReceiveService;
+import com.zeewoncode.pinmall.buyer.service.OrderService;
+import com.zeewoncode.pinmall.mapper.*;
+import com.zeewoncode.pinmall.dto.OrderCreateDTO;
+import com.zeewoncode.pinmall.dto.OrderItemDTO;
+import com.zeewoncode.pinmall.dto.OrderPreviewDTO;
+import com.zeewoncode.pinmall.support.BalanceService;
+import com.zeewoncode.pinmall.support.MerchantGuard;
+import com.zeewoncode.pinmall.support.ShipmentAssembler;
+import com.zeewoncode.pinmall.task.PushNotificationService;
+import com.zeewoncode.pinmall.result.PageResult;
+import com.zeewoncode.pinmall.utils.SnowflakeIdGenerator;
+import com.zeewoncode.pinmall.vo.*;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+@Service
+@Slf4j
+public class OrderServiceImpl implements OrderService {
+
+    @Autowired
+    private OrderMapper orderMapper;
+    @Autowired
+    private SkuMapper skuMapper;
+    @Autowired
+    private SnowflakeIdGenerator snowflakeIdGenerator;
+    @Autowired
+    private SpuMapper spuMapper;
+    @Autowired
+    private AddressMapper addressMapper;
+    @Autowired
+    private CouponMapper couponMapper;
+    @Autowired
+    private CartMapper cartMapper;
+    @Autowired
+    private PaymentMapper paymentMapper;
+    @Autowired
+    private ShipmentMapper shipmentMapper;
+    @Autowired
+    private RefundMapper refundMapper;
+    @Autowired
+    private PushNotificationService pushNotificationService;
+    @Autowired
+    private MerchantGuard merchantGuard;
+    @Autowired
+    private ShipmentAssembler shipmentAssembler;
+    @Autowired
+    private OrderReceiveService orderReceiveService;
+    @Autowired
+    private MerchantMapper merchantMapper;
+    @Autowired
+    private BalanceService balanceService;
+
+
+    //定义超时时长为 15 分钟
+    private static final long PAY_TIMEOUT_MINUTES = 15;
+
+
+
+    /**
+     * 创建订单（按店铺拆单）
+     * @param req
+     * @return
+     */
+    @Transactional
+    @Override
+    public OrderCreateBatchVO createOrder(OrderCreateDTO req, Long userId) {
+        // 1. 校验商品并按商家分组（一个商家一个子订单）
+        Map<Long, List<OrderItemDTO>> itemsByMerchant = new LinkedHashMap<>();
+        Map<Long, Sku> skuMap = new HashMap<>();
+        Map<Long, Spu> spuMap = new HashMap<>();
+        for (OrderItemDTO item : req.getItems()) {
+            Sku sku = skuMapper.selectSkuById(item.getSkuId());
+            if (sku == null || Integer.valueOf(1).equals(sku.getDeletedFlag())) {
+                throw new BaseException(ErrorCode.SKU_NOT_EXIST);
+            }
+            Spu spu = spuMapper.getSpuById(sku.getSpuId());
+            if (spu == null) {
+                throw new BaseException(ErrorCode.SPU_NOT_EXIST);
+            }
+            if (Integer.valueOf(1).equals(spu.getDeletedFlag())) {
+                throw new BaseException(ErrorCode.SPU_NOT_SALE);
+            }
+            skuMap.put(sku.getId(), sku);
+            spuMap.put(spu.getId(), spu);
+            itemsByMerchant.computeIfAbsent(spu.getMerchantId(), k -> new ArrayList<>()).add(item);
+        }
+        itemsByMerchant.keySet().forEach(merchantGuard::ensureActive);
+        // 2. 跨店铺结算暂不支持优惠券
+        if (req.getUserCouponId() != null && itemsByMerchant.size() > 1) {
+            throw new BaseException(ErrorCode.COUPON_NOT_SUPPORT_CROSS_SHOP);
+        }
+        // 3. 一次性预占全部库存
+        if (skuMapper.lockStock(req.getItems()) != req.getItems().size()) {
+            throw new BaseException(ErrorCode.SKU_NOT_ENOUGH);
+        }
+        // 4. 校验收货地址
+        UserAddress userAddress = addressMapper.selectById(req.getAddressId());
+        if (userAddress == null) {
+            throw new BaseException(ErrorCode.USER_ADDRESS_NOT_EXIST);
+        }
+        // 5. 按商家创建子订单
+        List<OrderCreateVO> orders = new ArrayList<>();
+        BigDecimal totalPayableAmount = BigDecimal.ZERO;
+        for (Map.Entry<Long, List<OrderItemDTO>> entry : itemsByMerchant.entrySet()) {
+            OrderCreateVO orderVO = createSingleOrder(
+                    entry.getKey(), entry.getValue(), userAddress, userId,
+                    req.getUserCouponId(), skuMap, spuMap);
+            orders.add(orderVO);
+            totalPayableAmount = totalPayableAmount.add(orderVO.getPayableAmount());
+        }
+        // 6. 全部子订单创建成功后统一清理购物车（直接购买时购物车可能没有对应条目，删除 0 行属正常）
+        List<Long> skuIds = req.getItems().stream()
+                .map(OrderItemDTO::getSkuId)
+                .distinct()
+                .toList();
+        cartMapper.deleteCartItemsByUserIdAndSkuIds(userId, skuIds);
+        // 7. 返回本次结算批次
+        return OrderCreateBatchVO.builder()
+                .tradeNo(String.valueOf(snowflakeIdGenerator.nextId()))
+                .orders(orders)
+                .totalPayableAmount(totalPayableAmount.setScale(2, RoundingMode.HALF_UP))
+                .build();
+    }
+
+    /**
+     * 创建单个店铺的子订单
+     */
+    private OrderCreateVO createSingleOrder(Long merchantId,
+                                            List<OrderItemDTO> items,
+                                            UserAddress userAddress,
+                                            Long userId,
+                                            Long userCouponId,
+                                            Map<Long, Sku> skuMap,
+                                            Map<Long, Spu> spuMap) {
+        Order order = new Order();
+        order.setOrderNo(String.valueOf(snowflakeIdGenerator.nextId()));
+        order.setUserId(userId);
+        order.setMerchantId(merchantId);
+        order.setAddressId(userAddress.getId());
+        order.setReceiverName(userAddress.getReceiverName());
+        order.setReceiverPhone(userAddress.getReceiverPhone());
+        order.setReceiverAddress(userAddress.getProvince() + userAddress.getCity()
+                + userAddress.getDistrict() + userAddress.getDetail());
+
+        BigDecimal totalAmount = BigDecimal.ZERO;
+        for (OrderItemDTO item : items) {
+            Sku sku = skuMap.get(item.getSkuId());
+            totalAmount = totalAmount.add(sku.getPrice().multiply(BigDecimal.valueOf(item.getQuantity())))
+                    .setScale(2, RoundingMode.HALF_UP);
+        }
+        order.setTotalAmount(totalAmount);
+
+        // 优惠券只在单店铺结算时使用
+        if (userCouponId != null) {
+            UserCoupon userCoupon = couponMapper.selectUserCouponById(userCouponId);
+            Coupon coupon = couponMapper.selectById(userCoupon.getCouponId(), LocalDateTime.now());
+            if (coupon.getType() == 1) {
+                // 满减券
+                if (totalAmount.compareTo(coupon.getConditionAmount()) >= 0) {
+                    order.setDiscountAmount(coupon.getDiscountAmount().setScale(2, RoundingMode.HALF_UP));
+                } else {
+                    throw new BaseException(ErrorCode.COUPON_CONDITION_NOT_MEET);
+                }
+            } else {
+                // 折扣券：同样需要满足使用门槛
+                if (coupon.getConditionAmount() != null
+                        && totalAmount.compareTo(coupon.getConditionAmount()) < 0) {
+                    throw new BaseException(ErrorCode.COUPON_CONDITION_NOT_MEET);
+                }
+                BigDecimal discountAmount = BigDecimal.ONE.subtract(coupon.getDiscountRate())
+                        .multiply(totalAmount).setScale(2, RoundingMode.HALF_UP);
+                order.setDiscountAmount(discountAmount);
+            }
+        } else {
+            order.setDiscountAmount(BigDecimal.ZERO);
+        }
+
+        order.setPayableAmount(order.getTotalAmount().subtract(order.getDiscountAmount())
+                .setScale(2, RoundingMode.HALF_UP));
+        order.setPaymentId(null);
+        order.setGrouponInstanceId(null);
+        order.setStatus(0);
+        order.setCancelType(null);
+        order.setPaidAt(null);
+        order.setCompletedAt(null);
+        if (orderMapper.insert(order) != 1) {
+            throw new BaseException(ErrorCode.ORDER_CREATE_FAILED);
+        }
+        if (order.getDiscountAmount() != null && order.getDiscountAmount().compareTo(BigDecimal.ZERO) > 0) {
+            // 修改优惠券的状态
+            UserCoupon userCouponDb = UserCoupon.builder()
+                    .orderId(order.getId())
+                    .status(1)
+                    .usedAt(LocalDateTime.now())
+                    .id(userCouponId)
+                    .build();
+            if (couponMapper.updateUserCoupon(userCouponDb) != 1) {
+                throw new BaseException(ErrorCode.COUPON_USE_FAILED);
+            }
+        }
+
+        // 插入订单商品项
+        List<OrderItem> orderItems = new ArrayList<>();
+        for (OrderItemDTO orderItem : items) {
+            OrderItem item = new OrderItem();
+            item.setOrderId(order.getId());
+            item.setSkuId(orderItem.getSkuId());
+            Sku skuDB = skuMap.get(orderItem.getSkuId());
+            item.setSpuId(skuDB.getSpuId());
+            Spu spu = spuMap.get(skuDB.getSpuId());
+            item.setTitle(spu.getTitle());
+            item.setSpecs(skuDB.getSpecs());
+            item.setImage(skuDB.getImage());
+            item.setPrice(skuDB.getPrice());
+            item.setQuantity(orderItem.getQuantity());
+            item.setAmount(item.getPrice().multiply(BigDecimal.valueOf(item.getQuantity()))
+                    .setScale(2, RoundingMode.HALF_UP));
+            orderItems.add(item);
+        }
+        if (orderMapper.insertOrderItems(orderItems) != items.size()) {
+            throw new BaseException(ErrorCode.ORDER_ITEMS_CREATE_FAILED);
+        }
+
+        LocalDateTime expireDateTime = LocalDateTime.now().plusMinutes(PAY_TIMEOUT_MINUTES);
+        return OrderCreateVO.builder()
+                .orderId(order.getId())
+                .orderNo(order.getOrderNo())
+                .payableAmount(order.getPayableAmount().setScale(2, RoundingMode.HALF_UP))
+                .payExpireTime(expireDateTime)
+                .build();
+    }
+
+    /**
+     * 订单结算预览
+     * @param orderPreviewDTO
+     * @return
+     */
+    @Override
+    public OrderPreviewVO previewOrder(OrderPreviewDTO orderPreviewDTO) {
+        // orderPreviewReq中包含 商品规格id和数量的数组，以及用户优惠券id（可能为null）
+        // 1、计算订单总金额 totalAmount
+        OrderPreviewVO orderPreviewVO = new OrderPreviewVO();
+        BigDecimal totalAmount = BigDecimal.ZERO;
+        for (OrderItemDTO item : orderPreviewDTO.getItems()) {
+            Long skuId = item.getSkuId();
+            Integer quantity = item.getQuantity();
+            Sku sku = skuMapper.selectSkuById(skuId);
+            totalAmount = totalAmount.add(sku.getPrice().setScale(2, RoundingMode.HALF_UP)
+                    .multiply(BigDecimal.valueOf(quantity)));
+        }
+        BigDecimal payableAmount = totalAmount;
+        // 填充totalAmount字段
+        orderPreviewVO.setTotalAmount(totalAmount);
+        // 2.计算优惠总额 discountAmount
+        if (orderPreviewDTO.getUserCouponId() != null) {
+            // 判断用户的优惠券是否过期，如果过期则不能使用
+            Long userCouponId = orderPreviewDTO.getUserCouponId();
+            UserCoupon userCoupon = couponMapper.selectUserCouponById(userCouponId);
+            if (userCoupon.getStatus() == 1) {
+                throw new BaseException(ErrorCode.COUPON_USED);
+            } else if (userCoupon.getStatus() == 2) {
+                throw new BaseException(ErrorCode.COUPON_EXPIRED);
+            }
+            Coupon coupon = couponMapper.selectById(userCoupon.getCouponId(), LocalDateTime.now());
+            if (coupon.getType() == 1) {
+                // 优惠券类型为满减券
+                BigDecimal conditionAmount = coupon.getConditionAmount().setScale(2, RoundingMode.HALF_UP);
+                BigDecimal discountAmount = coupon.getDiscountAmount().setScale(2, RoundingMode.HALF_UP);
+                if (totalAmount.compareTo(conditionAmount) >= 0) {
+                    payableAmount = payableAmount.subtract(discountAmount).setScale(2, RoundingMode.HALF_UP);
+                    // 填充discountAmount字段
+                    orderPreviewVO.setDiscountAmount(discountAmount);
+                }
+            } else {
+                // 优惠券为折扣券
+                BigDecimal discountRate = coupon.getDiscountRate();
+                BigDecimal discountAmount = (BigDecimal.ONE.subtract(discountRate)).multiply(totalAmount)
+                        .setScale(2, RoundingMode.HALF_UP);
+                payableAmount = totalAmount.subtract(discountAmount)
+                        .setScale(2, RoundingMode.HALF_UP);
+                // 填充discountAmount字段
+                orderPreviewVO.setDiscountAmount(discountAmount);
+            }
+        }
+        // 3. 设置实付金额 payableAmount
+        orderPreviewVO.setPayableAmount(payableAmount);
+        return orderPreviewVO;
+    }
+
+    /**
+     * 取消待付款订单
+     * @param orderId
+     */
+    @Override
+    @Transactional
+    public void cancelOrderPendingPayMent(Long orderId, Long userId) {
+        Order order = orderMapper.selectOrderById(orderId);
+        if (order == null) {
+            throw new BaseException(ErrorCode.ORDER_NOT_EXIST);
+        }
+        // 1.校验订单状态status，是否=0待付款
+        if (order.getStatus() != 0) {
+            throw new BaseException(ErrorCode.ORDER_NOT_CANCEL);
+        }
+        // 2.更新订单状态status=4，cancel_type=1
+        Order orderDb = Order.builder().id(orderId).cancelType(1).status(4).build();
+        if (orderMapper.update(orderDb) != 1) {
+            throw new BaseException(ErrorCode.ORDER_CANCEL_FAILED);
+        }
+        // 3.释放预占库存
+        List<OrderItem> orderItems = orderMapper.selectItemsByOrderId(orderId);
+        for (OrderItem orderItem : orderItems) {
+            skuMapper.releaseLockStock(orderItem.getSkuId(), orderItem.getQuantity());
+        }
+        // 4.退还优惠券(将优惠券状态改为未使用，status=0, used_at=null, order_id = null)
+        // 判断是否使用了优惠券
+        if (order.getDiscountAmount() != null && order.getDiscountAmount().compareTo(BigDecimal.ZERO) > 0) {
+            UserCoupon userCoupon = UserCoupon.builder().userId(userId).orderId(orderId).status(0).usedAt(null).build();
+            if (couponMapper.updateUserCouponStatusAndUsedAt(userCoupon) != 1) {
+                throw new BaseException(ErrorCode.COUPON_RETURN_FAILED);
+            }
+        }
+        // 5.删掉order_item表的数据
+        if (orderMapper.deleteByOrderId(orderId) != orderItems.size()) {
+            throw new BaseException(ErrorCode.ORDER_ITEMS_DELETE_FAILED);
+        }
+    }
+
+    /**
+     * 获取订单支付倒计时
+     * @param id
+     * @return
+     */
+    @Override
+    public CountdownVO getCountdown(Long id) {
+        Order order = orderMapper.selectOrderById(id);
+        if (order == null) {
+            throw new BaseException(ErrorCode.ORDER_NOT_EXIST);
+        }
+        Integer status = order.getStatus();
+        if (status != 0) {
+            // status != 0, 截止日期返回null
+            CountdownVO result = CountdownVO.builder().status(status).payExpireTime(null).build();
+            return result;
+        }
+        LocalDateTime createdAt = order.getCreatedAt();
+        LocalDateTime payExpireTime = createdAt.plusMinutes(PAY_TIMEOUT_MINUTES);
+        CountdownVO result = CountdownVO.builder().status(status).payExpireTime(payExpireTime).build();
+        return result;
+    }
+
+    /**
+     * 订单支付
+     * @param id
+     * @return
+     */
+    @Override
+    @Transactional
+    public PayVO orderPay(Long id, Long userId) {
+        return doPay(id, userId);
+    }
+
+    /**
+     * 批量支付订单（按店铺拆单后一次收银台支付）
+     */
+    @Override
+    @Transactional
+    public PayBatchVO payBatch(List<Long> orderIds, Long userId) {
+        if (orderIds == null || orderIds.isEmpty()) {
+            throw new BaseException(ErrorCode.PARAM_ERROR);
+        }
+        List<Long> distinctOrderIds = orderIds.stream().distinct().toList();
+        List<PayVO> payments = new ArrayList<>();
+        BigDecimal totalPaidAmount = BigDecimal.ZERO;
+        for (Long orderId : distinctOrderIds) {
+            PayVO payVO = doPay(orderId, userId);
+            payments.add(payVO);
+            totalPaidAmount = totalPaidAmount.add(payVO.getPaidAmount());
+        }
+        return PayBatchVO.builder()
+                .payments(payments)
+                .totalPaidAmount(totalPaidAmount.setScale(2, RoundingMode.HALF_UP))
+                .build();
+    }
+
+    /**
+     * 支付单个订单（单个支付与批量支付共用）
+     */
+    private PayVO doPay(Long id, Long userId) {
+        // 加行锁：同一订单的并发支付在此串行化，避免重复生成支付单
+        Order order = orderMapper.selectOrderByIdForUpdate(id);
+        if (order == null || !order.getUserId().equals(userId)) {
+            throw new BaseException(ErrorCode.ORDER_NOT_EXIST);
+        }
+        // 只有待付款订单可以支付
+        if (order.getStatus() != 0) {
+            throw new BaseException(ErrorCode.ORDER_STATUS_ERROR);
+        }
+        // 1.检查待付款时间是否超时
+        if (LocalDateTime.now().isAfter(order.getCreatedAt().plusMinutes(PAY_TIMEOUT_MINUTES))) {
+            Order build = Order.builder().id(id).status(5).build();
+            orderMapper.update(build);
+            if (order.getDiscountAmount() != null
+                    && order.getDiscountAmount().compareTo(BigDecimal.ZERO) > 0) {
+                UserCoupon userCoupon = UserCoupon.builder()
+                        .userId(userId)
+                        .orderId(id)
+                        .status(0)
+                        .usedAt(null)
+                        .build();
+                couponMapper.updateUserCouponStatusAndUsedAt(userCoupon);
+            }
+            throw new BaseException(ErrorCode.ORDER_PAY_TIME_OUT);
+        }
+        // 2.扣减账户余额并记录流水（余额不足直接失败，事务回滚）
+        BigDecimal payableAmount = order.getPayableAmount().setScale(2, RoundingMode.HALF_UP);
+        balanceService.deduct(userId, payableAmount, BalanceService.TYPE_PAY,
+                BalanceService.BIZ_ORDER, id, "订单支付");
+        // 3.往payment表插入支付记录
+        Payment payment = Payment.builder()
+                .paymentNo("P" + (snowflakeIdGenerator.nextId()))
+                .orderId(id)
+                .userId(userId)
+                .amount(payableAmount)
+                .channel("余额支付")
+                .status(1)
+                .paidAt(LocalDateTime.now())
+                .createdAt(LocalDateTime.now())
+                .build();
+        if (paymentMapper.insert(payment) != 1) {
+            throw new BaseException(ErrorCode.PAYMENT_CREATE_FAILED);
+        }
+        // 4.订单状态修改为1 （待发货）
+        Order build = Order.builder().id(id).status(1).userId(userId).build();
+        if (orderMapper.update(build) != 1) {
+            throw new BaseException(ErrorCode.ORDER_STATUS_UPDATE_FAILED);
+        }
+        // 5.扣减库存跟释放预占库存
+        List<OrderItem> orderItems = orderMapper.selectItemsByOrderId(id);
+        for (OrderItem orderItem : orderItems) {
+            if (skuMapper.reduceStockAndLockStock(orderItem.getSkuId(), orderItem.getQuantity()) != 1) {
+                throw new BaseException(ErrorCode.SKU_NOT_ENOUGH);
+            }
+        }
+        try {
+            String content = String.format(
+                    "订单：「%s」，您已支付，请等待发货",
+                    order.getOrderNo());
+            pushNotificationService.send(
+                    userId,
+                    NotificationType.ORDER.getType(),
+                    "支付成功",
+                    content,
+                    NotificationType.ORDER.getBizType(),
+                    id);
+        } catch (Exception e) {
+            log.warn("发送站内订单消息失败: userId={}", userId, e);
+        }
+        return PayVO.builder()
+                .orderId(id)
+                .paymentId(payment.getId())
+                .paymentNo(payment.getPaymentNo())
+                .paidAmount(payment.getAmount())
+                .build();
+    }
+
+    /**
+     * 获取订单列表
+     * @param status
+     * @param page
+     * @param size
+     * @return
+     */
+    @Override
+    public PageResult<OrderCard> getOrderList(Integer status, Integer page, Integer size, Long userId) {
+        // 1.启动分页
+        PageHelper.startPage(page, size, true);
+        // 2.查询订单列表
+        List<OrderCard> orderList = orderMapper.selectOrderList(userId, status, null, null, null);
+        // 3.包装分页结果
+        PageInfo<OrderCard> pageInfo = new PageInfo<>(orderList);
+        if (orderList.isEmpty()) {
+            PageResult.empty(pageInfo);
+        }
+        return PageResult.of(pageInfo, orderList);
+    }
+
+    /**
+     * 获取订单详情
+     * @param id
+     * @return
+     */
+    @Override
+    public OrderDetail getOrderDetail(Long id, Long userId) {
+        OrderDetail orderDetail = orderMapper.selectOrderDetail(userId, null, id);
+        if (orderDetail == null) {
+            throw new BaseException(ErrorCode.ORDER_NOT_EXIST);
+        }
+        // 1.补充receiver类字段
+        Receiver receiver = orderMapper.selectReceiverByOrderId(id);
+        // 2.补充ShipVO类字段
+        Shipment shipment = shipmentMapper.selectShipmentByOrderId(id);
+        ShipVO shipVO = new ShipVO();
+        if (shipment != null) {
+            shipVO = ShipVO.builder()
+                    .shipmentId(shipment.getId() != null ? shipment.getId() : null)
+                    .trackingNo(shipment.getTrackingNo() != null ? shipment.getTrackingNo() : null)
+                    .build();
+        }
+        orderDetail.setShipVO(shipVO);
+        orderDetail.setReceiver(receiver != null ? receiver : null);
+        return orderDetail;
+    }
+
+    /**
+     * 查询订单物流与轨迹
+     * @param orderId
+     * @param userId
+     * @return
+     */
+    @Override
+    @Transactional
+    public ShipmentVO getShipment(Long orderId, Long userId) {
+        // 查询订单是否存在
+        Order order = orderMapper.selectOrderById(orderId);
+        if (order == null || !order.getUserId().equals(userId)) {
+            throw new BaseException(ErrorCode.ORDER_NOT_EXIST);
+        }
+        Shipment shipment = shipmentMapper.selectShipmentByOrderId(orderId);
+        List<ShipmentTrack> tracks = shipment == null
+                ? Collections.emptyList()
+                : shipmentMapper.selectTracksByShipmentId(shipment.getId());
+        return shipmentAssembler.build(order, shipment, tracks);
+    }
+
+    /**
+     * 确认收货
+     * @param orderId
+     * @param userId
+     */
+    @Override
+    @Transactional
+    public void receiveOrder(Long orderId, Long userId) {
+        // 校验订单属于当前用户且 status=2待收货
+        Order order = orderMapper.selectOrderById(orderId);
+        if (order == null || !order.getUserId().equals(userId)) {
+            throw new BaseException(ErrorCode.ORDER_NOT_EXIST);
+        }
+        if (order.getStatus() != 2) {
+            throw new BaseException(ErrorCode.ORDER_STATUS_ERROR);
+        }
+        orderReceiveService.receive(orderId, false);
+    }
+
+    /**
+     * 申请退款
+     * @param orderId
+     * @param refundApplyDTO
+     * @param userId
+     * @return
+     */
+    @Override
+    @Transactional
+    public RefundVO applyRefund(Long orderId, RefundApplyDTO refundApplyDTO, Long userId) {
+        // 1. 订单归属与行锁
+        Order order = orderMapper.selectOrderByIdForUpdate(orderId);
+        if (order == null || !order.getUserId().equals(userId)) {
+            throw new BaseException(ErrorCode.ORDER_NOT_EXIST);
+        }
+        // 2. 同一订单同一时间只允许一条进行中的退款单
+        if (refundMapper.selectRefundIngByOrderId(orderId) != null) {
+            throw new BaseException(ErrorCode.REFUND_ALREADY_EXIST);
+        }
+        List<OrderItem> orderItems = orderMapper.selectItemsByOrderId(orderId);
+        if (orderItems.isEmpty()) {
+            throw new BaseException(ErrorCode.ORDER_ITEM_NOT_EXIST);
+        }
+
+        int refundType;
+        BigDecimal amount;
+        List<RefundItem> refundItems = new ArrayList<>();
+
+        if (order.getStatus() == 1) {
+            // 待发货：仅退款，整单
+            refundType = 1;
+            amount = order.getPayableAmount();
+        } else if (order.getStatus() == 2 || order.getStatus() == 3) {
+            // 待收货/已完成：退货退款，按商品和数量
+            refundType = 2;
+            if (refundApplyDTO.getItems() == null || refundApplyDTO.getItems().isEmpty()) {
+                throw new BaseException(ErrorCode.PARAM_ERROR, "请选择要退货的商品");
+            }
+
+            Map<Long, OrderItem> itemMap = orderItems.stream()
+                    .collect(Collectors.toMap(OrderItem::getId, item -> item));
+            Set<Long> seen = new HashSet<>();
+            int availableQty = 0;
+            for (OrderItem item : orderItems) {
+                Integer refunded = refundMapper.selectRefundedQuantityByOrderItem(item.getId());
+                availableQty += item.getQuantity() - (refunded == null ? 0 : refunded);
+            }
+
+            BigDecimal totalAmount = order.getTotalAmount();
+            BigDecimal payableAmount = order.getPayableAmount();
+            BigDecimal ratio = totalAmount != null && totalAmount.compareTo(BigDecimal.ZERO) > 0
+                    && payableAmount != null
+                    ? payableAmount.divide(totalAmount, 6, RoundingMode.HALF_UP)
+                    : BigDecimal.ONE;
+
+            BigDecimal itemRefundSum = BigDecimal.ZERO;
+            int selectedQty = 0;
+            for (RefundItemDTO dtoItem : refundApplyDTO.getItems()) {
+                if (!seen.add(dtoItem.getOrderItemId())) {
+                    throw new BaseException(ErrorCode.PARAM_ERROR, "存在重复的退货商品");
+                }
+                OrderItem orderItem = itemMap.get(dtoItem.getOrderItemId());
+                if (orderItem == null) {
+                    throw new BaseException(ErrorCode.ORDER_ITEM_NOT_EXIST);
+                }
+                Integer refunded = refundMapper.selectRefundedQuantityByOrderItem(orderItem.getId());
+                int available = orderItem.getQuantity() - (refunded == null ? 0 : refunded);
+                if (dtoItem.getQuantity() > available) {
+                    throw new BaseException(ErrorCode.PARAM_ERROR,
+                            "商品「" + orderItem.getTitle() + "」可退数量不足");
+                }
+                BigDecimal lineAmount = orderItem.getPrice()
+                        .multiply(BigDecimal.valueOf(dtoItem.getQuantity()))
+                        .multiply(ratio)
+                        .setScale(2, RoundingMode.HALF_UP);
+                itemRefundSum = itemRefundSum.add(lineAmount);
+                selectedQty += dtoItem.getQuantity();
+                refundItems.add(RefundItem.builder()
+                        .orderItemId(orderItem.getId())
+                        .spuId(orderItem.getSpuId())
+                        .skuId(orderItem.getSkuId())
+                        .title(orderItem.getTitle())
+                        .specs(orderItem.getSpecs())
+                        .image(orderItem.getImage())
+                        .price(orderItem.getPrice())
+                        .quantity(dtoItem.getQuantity())
+                        .amount(lineAmount)
+                        .build());
+            }
+
+            BigDecimal refundedAmount = refundMapper.selectRefundedAmountByOrderId(orderId);
+            if (refundedAmount == null) {
+                refundedAmount = BigDecimal.ZERO;
+            }
+            BigDecimal remaining = payableAmount.subtract(refundedAmount);
+            if (remaining.compareTo(BigDecimal.ZERO) <= 0) {
+                throw new BaseException(ErrorCode.REFUND_AMOUNT_ERROR);
+            }
+            // 选择完所有可退数量时，直接退剩余金额，避免优惠分摊四舍五入产生分差
+            amount = selectedQty == availableQty ? remaining : itemRefundSum.min(remaining);
+            if (amount.compareTo(BigDecimal.ZERO) <= 0) {
+                throw new BaseException(ErrorCode.REFUND_AMOUNT_ERROR);
+            }
+        } else {
+            throw new BaseException(ErrorCode.ORDER_NOT_ALLOW_REFUND);
+        }
+
+        Refund refund = Refund.builder()
+                .refundNo("R" + snowflakeIdGenerator.nextId())
+                .orderId(orderId)
+                .orderNo(order.getOrderNo())
+                .userId(userId)
+                .merchantId(order.getMerchantId())
+                .paymentId(order.getPaymentId())
+                .amount(amount)
+                .reasonType(refundApplyDTO.getReasonType())
+                .reasonDesc(refundApplyDTO.getReasonDesc())
+                .status(0)
+                .refundType(refundType)
+                .returnStatus(0)
+                .appliedAt(LocalDateTime.now())
+                .build();
+        if (refundMapper.insert(refund) != 1) {
+            throw new BaseException(ErrorCode.REFUND_APPLY_FAILED);
+        }
+        for (RefundItem refundItem : refundItems) {
+            refundItem.setRefundId(refund.getId());
+            if (refundMapper.insertRefundItem(refundItem) != 1) {
+                throw new BaseException(ErrorCode.REFUND_APPLY_FAILED);
+            }
+        }
+        return buildRefundVO(refund, refundItems);
+    }
+
+    /**
+     * 买家填写退货物流
+     */
+    @Override
+    @Transactional
+    public void submitReturnShipment(Long refundId, RefundReturnShipDTO dto, Long userId) {
+        Refund refund = refundMapper.selectRefundById(refundId);
+        if (refund == null || !refund.getUserId().equals(userId)) {
+            throw new BaseException(ErrorCode.REFUND_NOT_EXIST);
+        }
+        if (refund.getRefundType() == null || refund.getRefundType() != 2
+                || refund.getStatus() != 1
+                || refund.getReturnStatus() == null || refund.getReturnStatus() != 1) {
+            throw new BaseException(ErrorCode.REFUND_STATUS_ERROR);
+        }
+        if (refundMapper.updateReturnShipment(refundId, dto.getCarrier(),
+                dto.getTrackingNo(), LocalDateTime.now()) != 1) {
+            throw new BaseException(ErrorCode.REFUND_STATUS_UPDATE_FAILED);
+        }
+        Merchant merchant = merchantMapper.selectMerchantById(refund.getMerchantId());
+        if (merchant != null) {
+            try {
+                pushNotificationService.send(
+                        merchant.getUserId(),
+                        NotificationType.ORDER.getType(),
+                        "买家已寄回商品",
+                        "退货物流：" + dto.getCarrier() + " " + dto.getTrackingNo(),
+                        NotificationType.ORDER.getBizType(),
+                        refundId);
+            } catch (Exception e) {
+                log.warn("发送退货物流通知失败: refundId={}", refundId, e);
+            }
+        }
+    }
+
+    /**
+     * 查询订单退款单
+     * @param orderId
+     * @param userId
+     * @return
+     */
+    @Override
+    public PageResult<RefundVO> getRefunds(Long orderId, Long userId) {
+        // 1. 判断订单是否属于当前用户
+        Order order = orderMapper.selectOrderById(orderId);
+        if (order == null || !order.getUserId().equals(userId)) {
+            throw new BaseException(ErrorCode.ORDER_NOT_EXIST);
+        }
+        // 2. 查询订单退款单
+        PageHelper.startPage(1,10);
+        List<RefundVO> refundVOs = refundMapper.selectRefundVOsByOrderId(orderId);
+        PageInfo<RefundVO> pageInfo = new PageInfo<>(refundVOs);
+        if (refundVOs.isEmpty()) {
+            return PageResult.empty(pageInfo);
+        }
+        for (RefundVO refundVO : refundVOs) {
+            enrichRefundVO(refundVO);
+        }
+        return PageResult.of(pageInfo, refundVOs);
+    }
+
+    /**
+     * 获取我的退款单列表
+     * @param page
+     * @param size
+     * @param status
+     * @return
+     */
+    @Override
+    public PageResult<RefundVO> getMyRefundList(Integer page, Integer size, Integer status, Long userId) {
+        PageHelper.startPage(page,size);
+        List<RefundVO> refundVOs = refundMapper.selectRefundVOsByStatusAndUserId(status, userId);
+        PageInfo<RefundVO> pageInfo = new PageInfo<>(refundVOs);
+        if (refundVOs.isEmpty()) {
+            return PageResult.empty(pageInfo);
+        }
+        for (RefundVO refundVO : refundVOs) {
+            enrichRefundVO(refundVO);
+        }
+        return PageResult.of(pageInfo, refundVOs);
+    }
+
+    /**
+     * 取消退款申请
+     * @param refundId
+     * @param userId
+     */
+    @Override
+    @Transactional
+    public void cancelRefundApply(Long refundId, Long userId) {
+        // 1. 判断退款单是否属于当前用户
+        Refund refund = refundMapper.selectRefundById(refundId);
+        if (refund == null || !refund.getUserId().equals(userId)) {
+            throw new BaseException(ErrorCode.REFUND_NOT_EXIST);
+        }
+        // 2. 只有待商家处理状态可以取消
+        if (refund.getStatus() == null || refund.getStatus() != 0) {
+            throw new BaseException(ErrorCode.REFUND_STATUS_ERROR);
+        }
+        if (refundMapper.updateRefundStatusById(refundId, 4, LocalDateTime.now()) != 1) {
+            throw new BaseException(ErrorCode.REFUND_CANCEL_FAILED);
+        }
+    }
+
+    private RefundVO buildRefundVO(Refund refund, List<RefundItem> items) {
+        return RefundVO.builder()
+                .refundId(refund.getId())
+                .refundNo(refund.getRefundNo())
+                .orderId(refund.getOrderId())
+                .orderNo(refund.getOrderNo())
+                .amount(refund.getAmount())
+                .status(refund.getStatus())
+                .statusText(refundStatusText(refund.getStatus(), refund.getRefundType(), refund.getReturnStatus()))
+                .reasonType(refund.getReasonType())
+                .reasonDesc(refund.getReasonDesc())
+                .rejectReason(refund.getRejectReason())
+                .refundType(refund.getRefundType())
+                .returnStatus(refund.getReturnStatus())
+                .returnStatusText(returnStatusText(refund.getReturnStatus()))
+                .returnCarrier(refund.getReturnCarrier())
+                .returnTrackingNo(refund.getReturnTrackingNo())
+                .returnShippedAt(refund.getReturnShippedAt())
+                .returnReceiver(refund.getReturnReceiver())
+                .returnPhone(refund.getReturnPhone())
+                .returnAddress(refund.getReturnAddress())
+                .receivedAt(refund.getReceivedAt())
+                .items(items)
+                .appliedAt(refund.getAppliedAt())
+                .auditedAt(refund.getAuditedAt())
+                .refundedAt(refund.getRefundedAt())
+                .build();
+    }
+
+    private void enrichRefundVO(RefundVO vo) {
+        vo.setStatusText(refundStatusText(vo.getStatus(), vo.getRefundType(), vo.getReturnStatus()));
+        vo.setReturnStatusText(returnStatusText(vo.getReturnStatus()));
+        vo.setItems(refundMapper.selectRefundItemsByRefundId(vo.getRefundId()));
+    }
+
+    private String refundStatusText(Integer status, Integer refundType, Integer returnStatus) {
+        if (refundType != null && refundType == 2 && status != null && status == 1) {
+            if (returnStatus != null && returnStatus == 1) {
+                return "待买家寄回";
+            }
+            if (returnStatus != null && returnStatus == 2) {
+                return "退货中";
+            }
+        }
+        return refundStatusText(status);
+    }
+
+    private String returnStatusText(Integer returnStatus) {
+        if (returnStatus == null || returnStatus == 0) {
+            return "";
+        }
+        return switch (returnStatus) {
+            case 1 -> "待买家寄回";
+            case 2 -> "买家已寄回";
+            case 3 -> "商家已收货";
+            default -> "";
+        };
+    }
+
+
+    // 售后退款状态文案
+    private String refundStatusText(Integer status) {
+        if (status == null) {
+            return "未知";
+        }
+        return switch (status) {
+            case 0 -> "待商家处理";
+            case 1 -> "退款中";
+            case 2 -> "退款成功";
+            case 3 -> "商家拒绝";
+            case 4 -> "用户撤销";
+            default -> "未知";
+        };
+    }
+}

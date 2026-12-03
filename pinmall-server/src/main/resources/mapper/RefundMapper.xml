@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.zeewoncode.pinmall.mapper.RefundMapper">
+    <select id="selectRefundVOsByStatusAndUserId" resultType="com.zeewoncode.pinmall.vo.RefundVO">
+        SELECT id AS refundId, order_id AS orderId, refund_no, order_no, amount, reason_type, reason_desc, status,
+            reject_reason, refund_type, return_status, return_carrier, return_tracking_no, return_shipped_at,
+            return_receiver, return_phone, return_address, received_at, applied_at, audited_at, refunded_at
+        FROM refund
+        WHERE user_id = #{userId}
+        <if test="status != null">
+             AND status = #{status}
+        </if>
+        ORDER BY applied_at DESC
+    </select>
+    <select id="selectRefundVOsByStatusAndMerchantId" resultType="com.zeewoncode.pinmall.vo.RefundVO">
+        SELECT id AS refundId, order_id AS orderId, refund_no, order_no, amount, reason_type, reason_desc, status,
+            reject_reason, refund_type, return_status, return_carrier, return_tracking_no, return_shipped_at,
+            return_receiver, return_phone, return_address, received_at, applied_at, audited_at, refunded_at
+        FROM refund
+        WHERE merchant_id = #{merchantId}
+        <if test="status != null">
+            AND status = #{status}
+        </if>
+        ORDER BY applied_at DESC
+    </select>
+    <select id="selectRefundVOsByStatus" resultType="com.zeewoncode.pinmall.vo.RefundVO">
+        SELECT id AS refundId, order_id AS orderId, refund_no, order_no, amount, reason_type, reason_desc, status,
+        reject_reason, refund_type, return_status, return_carrier, return_tracking_no, return_shipped_at,
+            return_receiver, return_phone, return_address, received_at, applied_at, audited_at, refunded_at
+        FROM refund
+        <where>
+            <if test="status != null">
+                AND status = #{status}
+            </if>
+        </where>
+        ORDER BY applied_at DESC
+    </select>
+</mapper>

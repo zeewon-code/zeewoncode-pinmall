@@ -7,14 +7,14 @@
         <artifactId>spring-boot-starter-parent</artifactId>
         <version>3.3.4</version>
     </parent>
-    <groupId>com.zeewon-code</groupId>
-    <artifactId>pdd_demo</artifactId>
+    <groupId>com.zeewoncode</groupId>
+    <artifactId>pinmall</artifactId>
     <packaging>pom</packaging>
     <version>0.0.1-SNAPSHOT</version>
     <modules>
-        <module>pdd_pojo</module>
-        <module>pdd_server</module>
-        <module>pdd_common</module>
+        <module>pinmall-pojo</module>
+        <module>pinmall-server</module>
+        <module>pinmall-common</module>
     </modules>
     <properties>
         <hutool.version>5.8.11</hutool.version>

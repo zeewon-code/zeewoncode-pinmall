@@ -1,0 +1,58 @@
+spring:
+  application:
+    name: pinmall
+  jackson:
+    time-zone: Asia/Shanghai
+  datasource:
+    url: jdbc:mysql://localhost:3306/pinmall?useUnicode=true&characterEncoding=utf-8&zeroDateTimeBehavior=convertToNull&transformedBitIsBoolean=true&allowMultiQueries=true&allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=Asia/Shanghai
+    username: root
+    password: 123456
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      database: 0
+      timeout: 3000ms
+      password: 123456
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 20MB
+
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  type-aliases-package: com.zeewoncode.pinmall.entity
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+
+jwt:
+  secret: abcdefghijklmnopqrstuvwxyz1234567890abcdefgh
+  expire-time: 7200000
+
+logging:
+  level:
+    root: info
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{50} - %msg%n"
+
+# application.yml
+pagehelper:
+  helper-dialect: mysql      # 必须指定数据库方言
+  reasonable: true           # 可选
+  support-methods-arguments: false
+  log-impl: org.apache.ibatis.logging.stdout.StdOutImpl  # 打印完整SQL（含分页）
+
+app:
+  cache:
+    enabled: true
+  order:
+    auto-receive-days: 7
+    auto-receive-batch-size: 100
+  upload:
+    dir: D:/Data/JAVA/pinmall/data/uploads
+    url-prefix: /uploads
+    max-size: 5242880
+    allowed-ext: jpg,jpeg,png,webp,gif
