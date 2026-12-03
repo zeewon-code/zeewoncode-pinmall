@@ -62,6 +62,7 @@ pinmall
 ├── pinmall-common        # 通用常量、异常、响应结果、工具与校验
 ├── pinmall-pojo          # DTO / Entity / VO
 ├── pinmall-server        # Spring Boot 后端服务
+│   ├── Dockerfile        # 后端镜像
 │   └── src/main/java/com/zeewoncode/pinmall
 │       ├── admin         # 管理端
 │       ├── merchant      # 商家端
@@ -73,6 +74,8 @@ pinmall
 │       ├── support       # 共享业务支撑
 │       └── task          # 定时任务
 ├── pinmall_web           # Vue 3 前端工程
+│   ├── Dockerfile        # 前端镜像
+│   ├── nginx.conf        # 生产环境 Nginx 配置
 │   └── src
 │       ├── api           # 接口封装（admin / merchant 及公共接口）
 │       ├── views         # 页面（admin / merchant / buyer）
@@ -80,8 +83,11 @@ pinmall
 │       ├── router        # 路由
 │       ├── stores        # Pinia 状态
 │       └── utils         # 请求封装与工具
+├── deploy                # 部署资源（MySQL 初始化脚本）
 ├── docs                  # OpenAPI 接口文档
 ├── scripts               # 接口测试脚本
+├── docker-compose.yml    # 一键启动 MySQL / Redis / 后端 / 前端
+├── .env.example          # 环境变量模板
 └── data/uploads          # 本地上传文件目录（运行时生成，不纳入版本控制）
 ```
 
@@ -89,62 +95,98 @@ pinmall
 
 ### 环境要求
 
-- JDK 21
-- Maven 3.9+
-- Node.js 20+（推荐 22）
-- MySQL 8
-- Redis 6+
+- Docker 方式：Docker Desktop（包含 Docker Compose）
+- 本地方式：JDK 21、Maven 3.9+、Node.js 20+（推荐 22）、MySQL 8、Redis 6+
 
-### 1. 数据库与 Redis
+### 方式一：Docker Compose（推荐）
 
-创建数据库：
+1. 准备环境变量
+
+```powershell
+Copy-Item .env.example .env
+```
+
+按需修改 `.env` 中的数据库密码、Redis 密码、端口等。`.env` 已被 `.gitignore` 忽略，不会提交。
+
+2. 构建并启动
+
+```powershell
+docker compose up -d --build
+```
+
+首次启动会自动拉取镜像、构建前后端，并在 MySQL 数据卷为空时执行 `deploy/mysql/init` 下的建表与初始化数据脚本。
+
+3. 访问
+
+- 前端：`http://localhost`
+- 后端接口：`http://localhost/api`
+- MySQL：`localhost:3307`（容器内 3306）
+- Redis：`localhost:6380`（容器内 6379）
+
+4. 查看状态与日志
+
+```powershell
+docker compose ps
+docker compose logs -f server
+```
+
+5. 停止与重置
+
+```powershell
+docker compose down       # 停止，保留数据
+docker compose down -v    # 停止并删除数据库、Redis 与上传数据卷
+```
+
+> 修改初始化 SQL 后需要 `docker compose down -v` 再启动，初始化脚本只在数据卷为空时执行。
+
+### 方式二：本地开发
+
+#### 1. 初始化数据库
 
 ```sql
 CREATE DATABASE pinmall DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ```
 
-在 `pinmall-server/src/main/resources/application.yml` 中配置数据库与 Redis 连接：
-
-```yaml
-spring:
-  datasource:
-    url: jdbc:mysql://localhost:3306/pinmall?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai
-    username: your_username
-    password: your_password
-  data:
-    redis:
-      host: localhost
-      port: 6379
-      database: 0
-      password: your_redis_password
+```powershell
+mysql -uroot -p pinmall -e "source deploy/mysql/init/01-schema.sql"
+mysql -uroot -p pinmall -e "source deploy/mysql/init/02-seed.sql"
 ```
 
-> 数据库表结构需按本地环境自行初始化；上传目录默认为 `data/uploads`，可通过 `app.upload.dir` 调整。
+#### 2. 配置连接
 
-### 2. 启动后端
+`pinmall-server/src/main/resources/application.yml` 支持环境变量覆盖，未设置时使用本地默认值：
 
-```bash
-# 方式一：IDE 中运行 PinMallServerApplication
-# 方式二：命令行
+| 变量 | 说明 | 默认值 |
+|---|---|---|
+| `DB_URL` | JDBC 地址 | `jdbc:mysql://localhost:3306/pinmall...` |
+| `DB_USERNAME` / `DB_PASSWORD` | 数据库账号 | `root` / `123456` |
+| `REDIS_HOST` / `REDIS_PORT` | Redis 地址 | `localhost` / `6379` |
+| `REDIS_PASSWORD` | Redis 密码 | `123456` |
+| `JWT_SECRET` | JWT 密钥 | 内置开发密钥 |
+| `UPLOAD_DIR` | 上传目录 | `D:/Data/JAVA/pinmall/data/uploads` |
+
+#### 3. 启动后端
+
+```powershell
 mvn -DskipTests package
 java -jar pinmall-server/target/pinmall-server-0.0.1-SNAPSHOT.jar
 ```
 
-后端默认端口：`http://localhost:8080`
+或在 IDE 中运行 `PinMallServerApplication`。后端默认端口 `8080`。
 
-### 3. 启动前端
+#### 4. 启动前端
 
-```bash
+```powershell
 cd pinmall_web
 npm install
 npm run dev
 ```
 
-前端默认端口：`http://localhost:5173`，开发服务器已将 `/api`、`/uploads` 代理到 `http://localhost:8080`。
+前端默认端口 `5173`，开发服务器已将 `/api`、`/uploads` 代理到 `http://localhost:8080`。
 
-### 4. 构建
+### 构建
 
-```bash
+```powershell
 # 后端
 mvn -DskipTests package
 
@@ -165,7 +207,7 @@ Authorization: Bearer <token>
 
 ## 测试脚本
 
-`scripts/` 下提供本地回归脚本，默认连接 `http://localhost:8080`：
+`scripts/` 下提供本地回归脚本：
 
 | 脚本 | 作用 | 是否写数据 |
 |---|---|---|
@@ -173,8 +215,16 @@ Authorization: Bearer <token>
 | `regression.ps1` | 加购→下单→支付→发货→收货→评价、退款、取消订单 | 是 |
 | `concurrency.ps1` | 库存并发扣减、重复领券、重复退款、重复支付 | 是 |
 
+本地后端（8080）：
+
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/smoke.ps1
+```
+
+Docker Compose 部署（Nginx 80）：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/smoke.ps1 -Base http://localhost/api
 ```
 
 默认测试账号：
@@ -190,3 +240,4 @@ powershell -ExecutionPolicy Bypass -File scripts/smoke.ps1
 - 项目采用前后端分离，前端三端共用一套工程，通过路由与角色区分入口。
 - Redis 缓存 key 统一使用 `pinmall:cache:` 前缀。
 - 金额字段统一使用 `BigDecimal`，下单、扣库存、拼团、退款等写操作均在事务内完成。
+- 生产部署由 Nginx 托管前端静态资源，并反向代理 `/api` 与 `/uploads` 到后端。
