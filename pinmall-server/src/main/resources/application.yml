@@ -4,17 +4,17 @@ spring:
   jackson:
     time-zone: Asia/Shanghai
   datasource:
-    url: jdbc:mysql://localhost:3306/pinmall?useUnicode=true&characterEncoding=utf-8&zeroDateTimeBehavior=convertToNull&transformedBitIsBoolean=true&allowMultiQueries=true&allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=Asia/Shanghai
-    username: root
-    password: 123456
+    url: "${DB_URL:jdbc:mysql://localhost:3306/pinmall?useUnicode=true&characterEncoding=utf-8&zeroDateTimeBehavior=convertToNull&transformedBitIsBoolean=true&allowMultiQueries=true&allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=Asia/Shanghai}"
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:123456}
     driver-class-name: com.mysql.cj.jdbc.Driver
   data:
     redis:
-      host: localhost
-      port: 6379
-      database: 0
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      database: ${REDIS_DATABASE:0}
       timeout: 3000ms
-      password: 123456
+      password: ${REDIS_PASSWORD:123456}
   servlet:
     multipart:
       max-file-size: 5MB
@@ -29,8 +29,8 @@ mybatis:
 
 
 jwt:
-  secret: abcdefghijklmnopqrstuvwxyz1234567890abcdefgh
-  expire-time: 7200000
+  secret: ${JWT_SECRET:abcdefghijklmnopqrstuvwxyz1234567890abcdefgh}
+  expire-time: ${JWT_EXPIRE_TIME:7200000}
 
 logging:
   level:
@@ -52,7 +52,7 @@ app:
     auto-receive-days: 7
     auto-receive-batch-size: 100
   upload:
-    dir: D:/Data/JAVA/pinmall/data/uploads
+    dir: ${UPLOAD_DIR:D:/Data/JAVA/pinmall/data/uploads}
     url-prefix: /uploads
     max-size: 5242880
     allowed-ext: jpg,jpeg,png,webp,gif

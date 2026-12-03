@@ -1,0 +1,16 @@
+.git
+.gitignore
+.idea
+.vscode
+**/target
+**/node_modules
+**/dist
+pinmall_web
+data
+docs
+scripts
+uploads
+.screenshots
+README.md
+.env
+.env.*
