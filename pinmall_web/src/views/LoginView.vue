@@ -47,7 +47,7 @@ async function handleLogin() {
     const data = await login(form)
     const user = data?.userVO ?? data?.user
     if (!data?.token || !user) {
-      ElMessage.error('登录响应异常')
+      ElMessage.error('登录失败，请稍后重试')
       return
     }
 

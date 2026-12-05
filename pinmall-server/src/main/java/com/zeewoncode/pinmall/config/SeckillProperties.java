@@ -1,0 +1,24 @@
+package com.zeewoncode.pinmall.config;
+
+import lombok.Data;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.stereotype.Component;
+
+/**
+ * 秒杀配置
+ */
+@Data
+@Component
+@ConfigurationProperties(prefix = "app.seckill")
+public class SeckillProperties {
+
+    /**
+     * 是否启用 RabbitMQ 异步下单；false 时走同步模式，便于本地调试
+     */
+    private boolean mqEnabled = false;
+
+    /**
+     * 同一用户抢购最小间隔（秒）
+     */
+    private long rateLimitSeconds = 5;
+}

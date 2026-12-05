@@ -128,13 +128,13 @@ onMounted(fetchList)
               </div>
               <div class="shop-info">
                 <span class="shop-name">{{ row.shopName }}</span>
-                <span class="shop-id">店铺 ID：{{ row.id }}</span>
+                <span class="shop-id">店铺编号：{{ row.id }}</span>
               </div>
             </div>
           </template>
         </el-table-column>
 
-        <el-table-column label="店主用户 ID" width="120">
+        <el-table-column label="店主编号" width="120">
           <template #default="{ row }">{{ row.userId }}</template>
         </el-table-column>
 

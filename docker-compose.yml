@@ -38,6 +38,25 @@ services:
       timeout: 5s
       retries: 12
 
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: pinmall-rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USERNAME:-pinmall}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+      TZ: Asia/Shanghai
+    ports:
+      - "${RABBITMQ_PORT:-5672}:5672"
+      - "${RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD-SHELL", "rabbitmq-diagnostics -q ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
   server:
     build:
       context: .
@@ -52,6 +71,12 @@ services:
       REDIS_PORT: 6379
       REDIS_DATABASE: 0
       REDIS_PASSWORD: ${REDIS_PASSWORD}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:-pinmall}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      RABBITMQ_VHOST: /
+      SECKILL_MQ_ENABLED: ${SECKILL_MQ_ENABLED:-true}
       JWT_SECRET: ${JWT_SECRET}
       JWT_EXPIRE_TIME: ${JWT_EXPIRE_TIME:-7200000}
       UPLOAD_DIR: ${UPLOAD_DIR:-/app/data/uploads}
@@ -60,6 +85,8 @@ services:
       mysql:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
     volumes:
       - uploads-data:/app/data/uploads
@@ -77,4 +104,5 @@ services:
 volumes:
   mysql-data:
   redis-data:
+  rabbitmq-data:
   uploads-data:

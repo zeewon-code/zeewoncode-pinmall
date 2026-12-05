@@ -3,6 +3,8 @@ package com.zeewoncode.pinmall.cache;
 import com.zeewoncode.pinmall.mapper.SpuMapper;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
+
 @Component
 public class MerchantCacheEvictor {
 
@@ -31,7 +33,13 @@ public class MerchantCacheEvictor {
     }
 
     private void evictDetails(Long merchantId) {
-        spuMapper.selectIdsByMerchantId(merchantId)
-                .forEach(spuId -> cacheClient.deleteAfterCommit(CacheKeys.spuDetail(spuId)));
+        List<Long> ids = spuMapper.selectIdsByMerchantId(merchantId);
+        if (ids == null || ids.isEmpty()) {
+            return;
+        }
+        String[] keys = ids.stream()
+                .map(CacheKeys::spuDetail)
+                .toArray(String[]::new);
+        cacheClient.deleteAfterCommit(keys);
     }
 }

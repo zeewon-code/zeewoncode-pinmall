@@ -38,6 +38,11 @@ const routes = [
         component: () => import('@/views/buyer/HomeView.vue')
       },
       {
+        path: 'seckill',
+        name: 'seckill',
+        component: () => import('@/views/buyer/SeckillView.vue')
+      },
+      {
         path: 'products',
         name: 'products',
         component: () => import('@/views/buyer/ProductListView.vue')
@@ -150,6 +155,11 @@ const routes = [
         component: () => import('@/views/merchant/GrouponView.vue')
       },
       {
+        path: 'seckills',
+        name: 'merchant-seckills',
+        component: () => import('@/views/merchant/SeckillView.vue')
+      },
+      {
         path: 'reviews',
         name: 'merchant-reviews',
         component: () => import('@/views/merchant/ReviewView.vue')
@@ -205,6 +215,11 @@ const routes = [
         path: 'coupons',
         name: 'admin-coupons',
         component: () => import('@/views/admin/CouponView.vue')
+      },
+      {
+        path: 'seckills',
+        name: 'admin-seckills',
+        component: () => import('@/views/admin/SeckillView.vue')
       },
       {
         path: 'reviews',

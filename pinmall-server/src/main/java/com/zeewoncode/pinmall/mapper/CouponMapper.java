@@ -24,15 +24,6 @@ public interface CouponMapper {
     Coupon selectById(Long couponId, LocalDateTime now);
 
     /**
-     * 根据id查询优惠券并加行锁（用于领券串行化，防止并发重复领取）
-     * @param couponId
-     * @return
-     */
-    @Select("SELECT * FROM coupon WHERE id = #{couponId} FOR UPDATE")
-    Coupon selectCouponByIdForUpdate(Long couponId);
-
-
-    /**
      * 根据id查询用户优惠券
      * @param userCouponId
      * @return
@@ -90,7 +81,8 @@ public interface CouponMapper {
      * @param couponId
      * @return
      */
-    @Update("UPDATE coupon SET issued = issued + 1 WHERE id = #{couponId} AND issued < total")
+    @Update("UPDATE coupon SET issued = issued + 1 " +
+            "WHERE id = #{couponId} AND issued < total")
     int updateCouponCountById(Long couponId);
 
     /**

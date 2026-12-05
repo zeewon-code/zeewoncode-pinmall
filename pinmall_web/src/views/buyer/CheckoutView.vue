@@ -372,7 +372,7 @@ async function handlePay() {
     return
   }
   if (!createdOrders.value.length) {
-    ElMessage.warning('订单信息异常，请重新提交')
+    ElMessage.warning('订单信息有误，请重新提交')
     return
   }
   if (balanceNotEnough.value) {

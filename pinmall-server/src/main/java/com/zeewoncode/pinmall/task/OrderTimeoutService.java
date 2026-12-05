@@ -9,6 +9,7 @@ import com.zeewoncode.pinmall.mapper.CouponMapper;
 import com.zeewoncode.pinmall.mapper.GrouponMapper;
 import com.zeewoncode.pinmall.mapper.OrderMapper;
 import com.zeewoncode.pinmall.mapper.SkuMapper;
+import com.zeewoncode.pinmall.support.SeckillOrderHook;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -27,6 +28,7 @@ public class OrderTimeoutService {
     private final GrouponMapper grouponMapper;
     private final GrouponExpireService grouponExpireService;
     private final PushNotificationService pushNotificationService;
+    private final SeckillOrderHook seckillOrderHook;
 
 
     @Transactional
@@ -51,6 +53,9 @@ public class OrderTimeoutService {
         for (OrderItem item : orderMapper.selectItemsByOrderId(orderId)) {
             skuMapper.releaseLockStock(item.getSkuId(), item.getQuantity());
         }
+
+        // 2.1 秒杀订单：回补秒杀库存（seckill_sku + Redis）
+        seckillOrderHook.restoreIfSeckill(orderId);
 
         // 3. 回退优惠券
         if (order.getDiscountAmount() != null

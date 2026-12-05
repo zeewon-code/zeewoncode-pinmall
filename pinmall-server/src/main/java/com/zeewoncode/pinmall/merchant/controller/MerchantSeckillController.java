@@ -1,0 +1,59 @@
+package com.zeewoncode.pinmall.merchant.controller;
+
+import com.zeewoncode.pinmall.dto.SeckillActivityCreateDTO;
+import com.zeewoncode.pinmall.dto.SeckillStatusDTO;
+import com.zeewoncode.pinmall.merchant.service.MerchantSeckillService;
+import com.zeewoncode.pinmall.result.Result;
+import com.zeewoncode.pinmall.security.LoginUser;
+import com.zeewoncode.pinmall.vo.SeckillActivityVO;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+/**
+ * B 端商家秒杀活动管理
+ */
+@Slf4j
+@RestController
+@RequestMapping("/api/b/seckill")
+@RequiredArgsConstructor
+public class MerchantSeckillController {
+
+    private final MerchantSeckillService seckillMerchantService;
+
+    @GetMapping("/activities")
+    public Result<List<SeckillActivityVO>> listActivities(
+            @AuthenticationPrincipal LoginUser loginUser) {
+        return Result.success(
+                seckillMerchantService.listActivities(loginUser.getUserId()));
+    }
+
+    @PostMapping("/activities")
+    public Result<Long> createActivity(
+            @RequestBody @Valid SeckillActivityCreateDTO dto,
+            @AuthenticationPrincipal LoginUser loginUser) {
+        log.info("商家创建秒杀活动: userId={}, title={}",
+                loginUser.getUserId(), dto.getTitle());
+        return Result.success(
+                seckillMerchantService.createActivity(dto, loginUser.getUserId()));
+    }
+
+    @PutMapping("/activities/{id}/status")
+    public Result<Void> updateStatus(
+            @PathVariable Long id,
+            @RequestBody @Valid SeckillStatusDTO dto,
+            @AuthenticationPrincipal LoginUser loginUser) {
+        seckillMerchantService.updateStatus(id, dto.getStatus(), loginUser.getUserId());
+        return Result.success();
+    }
+}

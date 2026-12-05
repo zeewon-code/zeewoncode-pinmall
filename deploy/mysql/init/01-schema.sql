@@ -418,7 +418,8 @@ CREATE TABLE `user_coupon` (
   PRIMARY KEY (`id`),
   KEY `idx_user` (`user_id`),
   KEY `idx_coupon` (`coupon_id`),
-  KEY `idx_status_notified` (`status`,`expire_notified`)
+  KEY `idx_status_notified` (`status`,`expire_notified`),
+  UNIQUE KEY `uk_user_coupon` (`user_id`,`coupon_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=22 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='用户优惠券表';
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `user_favorite`;
@@ -433,6 +434,7 @@ CREATE TABLE `user_favorite` (
   UNIQUE KEY `uk_user_spu` (`user_id`,`spu_id`),
   KEY `idx_user` (`user_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 

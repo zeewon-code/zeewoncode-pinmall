@@ -313,8 +313,8 @@ onMounted(fetchList)
       append-to-body
     >
       <el-table v-loading="recordsLoading" :data="records" size="small">
-        <el-table-column prop="userCouponId" label="记录 ID" width="100" />
-        <el-table-column prop="userId" label="用户 ID" width="90" />
+        <el-table-column prop="userCouponId" label="记录编号" width="100" />
+        <el-table-column prop="userId" label="用户编号" width="90" />
         <el-table-column prop="nickname" label="用户昵称" min-width="120" />
         <el-table-column label="状态" width="100">
           <template #default="{ row }">

@@ -8,6 +8,21 @@ spring:
     username: ${DB_USERNAME:root}
     password: ${DB_PASSWORD:123456}
     driver-class-name: com.mysql.cj.jdbc.Driver
+    druid:
+      initial-size: 5
+      min-idle: 5
+      max-active: 20
+      max-wait: 3000
+      validation-query: SELECT 1
+      test-while-idle: true
+      test-on-borrow: false
+      test-on-return: false
+      time-between-eviction-runs-millis: 60000
+      min-evictable-idle-time-millis: 300000
+      keep-alive: true
+      remove-abandoned: true
+      remove-abandoned-timeout: 180
+      log-abandoned: true
   data:
     redis:
       host: ${REDIS_HOST:localhost}
@@ -19,6 +34,18 @@ spring:
     multipart:
       max-file-size: 5MB
       max-request-size: 20MB
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:pinmall}
+    password: ${RABBITMQ_PASSWORD:123456}
+    virtual-host: ${RABBITMQ_VHOST:/}
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    listener:
+      simple:
+        acknowledge-mode: manual
+        prefetch: 10
 
 mybatis:
   mapper-locations: classpath:mapper/*.xml
@@ -51,6 +78,10 @@ app:
   order:
     auto-receive-days: 7
     auto-receive-batch-size: 100
+  seckill:
+    # true：走 RabbitMQ 异步下单（需启动 MQ）；false：同步下单，便于本地调试
+    mq-enabled: ${SECKILL_MQ_ENABLED:false}
+    rate-limit-seconds: 5
   upload:
     dir: ${UPLOAD_DIR:D:/Data/JAVA/pinmall/data/uploads}
     url-prefix: /uploads

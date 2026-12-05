@@ -1,9 +1,11 @@
 package com.zeewoncode.pinmall.task;
 
+import com.zeewoncode.pinmall.lock.LockKeys;
 import com.zeewoncode.pinmall.constant.NotificationType;
 import com.zeewoncode.pinmall.entity.Order;
 import com.zeewoncode.pinmall.entity.Shipment;
 import com.zeewoncode.pinmall.entity.ShipmentTrack;
+import com.zeewoncode.pinmall.lock.LockExecutor;
 import com.zeewoncode.pinmall.mapper.OrderMapper;
 import com.zeewoncode.pinmall.mapper.ShipmentMapper;
 import lombok.RequiredArgsConstructor;
@@ -26,32 +28,46 @@ public class ShipmentTrackTask {
     private PushNotificationService pushNotificationService;
     @Autowired
     private OrderMapper orderMapper;
+    @Autowired
+    private LockExecutor lockExecutor;
 
 
     /** 发货 1 分钟后：运输中 */
     @Scheduled(fixedDelay = 30_000)
     @Transactional
     public void markInTransit() {
-        LocalDateTime now = LocalDateTime.now();
-        for (Shipment shipment : shipmentMapper.selectTracking()) {
-            if (shipment.getShippedAt().plusMinutes(1).isAfter(now)) {
-                continue;
-            }
-            addTrack(shipment, 2, "快件运输中，已到达【广州转运中心】", now);
-        }
+        lockExecutor.tryRun(
+                LockKeys.task("shipment-in-transit"),
+                0,                 // 不等待
+                5 * 60_000L,       // 租期 5 分钟，要大于任务最长执行时间
+                () -> {
+                    LocalDateTime now = LocalDateTime.now();
+                    for (Shipment shipment : shipmentMapper.selectTracking()) {
+                        if (shipment.getShippedAt().plusMinutes(1).isAfter(now)) {
+                            continue;
+                        }
+                        addTrack(shipment, 2, "快件运输中，已到达【广州转运中心】", now);
+                    }
+                });
     }
 
     /** 发货 2 分钟后：派送中 */
     @Scheduled(fixedDelay = 30_000)
     @Transactional
     public void markDelivering() {
-        LocalDateTime now = LocalDateTime.now();
-        for (Shipment shipment : shipmentMapper.selectTracking()) {
-            if (shipment.getShippedAt().plusMinutes(2).isAfter(now)) {
-                continue;
-            }
-            addTrack(shipment, 3, "快件正在派送中，请保持电话畅通", now);
-        }
+        lockExecutor.tryRun(
+                LockKeys.task("shipment-delivering"),
+                0,                 // 不等待
+                5 * 60_000L,       // 租期 5 分钟，要大于任务最长执行时间
+                () -> {
+                    LocalDateTime now = LocalDateTime.now();
+                    for (Shipment shipment : shipmentMapper.selectTracking()) {
+                        if (shipment.getShippedAt().plusMinutes(2).isAfter(now)) {
+                            continue;
+                        }
+                        addTrack(shipment, 3, "快件正在派送中，请保持电话畅通", now);
+                    }
+                });
     }
 
     @Transactional

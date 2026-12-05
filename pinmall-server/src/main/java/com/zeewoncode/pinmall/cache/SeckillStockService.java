@@ -1,0 +1,171 @@
+package com.zeewoncode.pinmall.cache;
+
+import com.zeewoncode.pinmall.entity.SeckillActivity;
+import com.zeewoncode.pinmall.entity.SeckillSku;
+import com.zeewoncode.pinmall.mapper.SeckillActivityMapper;
+import com.zeewoncode.pinmall.mapper.SeckillSkuMapper;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.script.DefaultRedisScript;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.util.List;
+
+/**
+ * 秒杀库存：预热、预扣、回滚、回补
+ */
+@Slf4j
+@Service
+public class SeckillStockService {
+
+    private final StringRedisTemplate redisTemplate;
+    private final SeckillSkuMapper seckillSkuMapper;
+    private final SeckillActivityMapper activityMapper;
+    private final DefaultRedisScript<Long> deductScript;
+    private final DefaultRedisScript<Long> rollbackScript;
+
+    public SeckillStockService(StringRedisTemplate redisTemplate,
+                               SeckillSkuMapper seckillSkuMapper,
+                               SeckillActivityMapper activityMapper,
+                               @Qualifier("seckillDeductScript") DefaultRedisScript<Long> deductScript,
+                               @Qualifier("seckillRollbackScript") DefaultRedisScript<Long> rollbackScript) {
+        this.redisTemplate = redisTemplate;
+        this.seckillSkuMapper = seckillSkuMapper;
+        this.activityMapper = activityMapper;
+        this.deductScript = deductScript;
+        this.rollbackScript = rollbackScript;
+    }
+
+    /**
+     * 活动开始前/首次访问时预热
+     */
+    public void warmUp(Long seckillSkuId) {
+        SeckillSku sku = seckillSkuMapper.selectById(seckillSkuId);
+        if (sku == null) {
+            return;
+        }
+        SeckillActivity activity = activityMapper.selectById(sku.getActivityId());
+        Duration ttl = ttlOf(activity);
+        String stockKey = SeckillKeys.stock(seckillSkuId);
+        String usersKey = SeckillKeys.users(seckillSkuId);
+        try {
+            redisTemplate.opsForValue().setIfAbsent(
+                    stockKey, String.valueOf(sku.getAvailableStock()), ttl);
+            redisTemplate.expire(usersKey, ttl);
+        } catch (Exception e) {
+            log.warn("秒杀库存预热失败, seckillSkuId={}", seckillSkuId, e);
+        }
+    }
+
+    /**
+     * 读取剩余库存，Redis 未命中时回源数据库并预热
+     */
+    public int getStock(Long seckillSkuId) {
+        String key = SeckillKeys.stock(seckillSkuId);
+        try {
+            String value = redisTemplate.opsForValue().get(key);
+            if (value != null) {
+                return Integer.parseInt(value);
+            }
+        } catch (Exception e) {
+            log.warn("读取秒杀库存失败, seckillSkuId={}", seckillSkuId, e);
+        }
+        SeckillSku sku = seckillSkuMapper.selectById(seckillSkuId);
+        if (sku == null) {
+            return 0;
+        }
+        warmUp(seckillSkuId);
+        return sku.getAvailableStock();
+    }
+
+    /**
+     * Lua 原子预扣
+     *
+     * @return >=0 成功，-1 售罄，-2 已抢过
+     */
+    public long tryAcquire(Long seckillSkuId, Long userId) {
+        Long result = redisTemplate.execute(
+                deductScript,
+                List.of(SeckillKeys.stock(seckillSkuId),
+                        SeckillKeys.users(seckillSkuId)),
+                String.valueOf(userId));
+        return result == null ? -1 : result;
+    }
+
+    /**
+     * 回滚一次预扣：库存 +1，移除用户标记
+     */
+    public void rollback(Long seckillSkuId, Long userId) {
+        try {
+            redisTemplate.execute(
+                    rollbackScript,
+                    List.of(SeckillKeys.stock(seckillSkuId),
+                            SeckillKeys.users(seckillSkuId)),
+                    String.valueOf(userId));
+        } catch (Exception e) {
+            log.error("秒杀库存回滚失败, seckillSkuId={}, userId={}",
+                    seckillSkuId, userId, e);
+        }
+    }
+
+    /**
+     * 事务提交后回滚一次预扣
+     */
+    public void rollbackAfterCommit(Long seckillSkuId, Long userId) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(
+                    new TransactionSynchronization() {
+                        @Override
+                        public void afterCommit() {
+                            rollback(seckillSkuId, userId);
+                        }
+                    });
+        } else {
+            rollback(seckillSkuId, userId);
+        }
+    }
+
+    /**
+     * 取消订单回补库存，事务提交后执行
+     */
+    public void incrementAfterCommit(Long seckillSkuId) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(
+                    new TransactionSynchronization() {
+                        @Override
+                        public void afterCommit() {
+                            increment(seckillSkuId);
+                        }
+                    });
+        } else {
+            increment(seckillSkuId);
+        }
+    }
+
+    public void increment(Long seckillSkuId) {
+        String key = SeckillKeys.stock(seckillSkuId);
+        try {
+            if (Boolean.TRUE.equals(redisTemplate.hasKey(key))) {
+                redisTemplate.opsForValue().increment(key);
+            } else {
+                warmUp(seckillSkuId);
+            }
+        } catch (Exception e) {
+            log.warn("秒杀库存回补失败, seckillSkuId={}", seckillSkuId, e);
+        }
+    }
+
+    private Duration ttlOf(SeckillActivity activity) {
+        if (activity == null || activity.getEndTime() == null) {
+            return Duration.ofDays(1);
+        }
+        Duration ttl = Duration.between(LocalDateTime.now(), activity.getEndTime())
+                .plusDays(1);
+        return ttl.isNegative() ? Duration.ofDays(1) : ttl;
+    }
+}

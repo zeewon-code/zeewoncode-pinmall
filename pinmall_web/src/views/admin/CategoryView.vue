@@ -132,7 +132,7 @@ onMounted(fetchTree)
           <div class="group-head">
             <div class="group-title">
               <span class="cat-name">{{ root.name }}</span>
-              <span class="cat-meta">ID {{ root.id }} · 排序 {{ root.sort }} · 商品 {{ root.spuCount }} 件</span>
+              <span class="cat-meta">编号 {{ root.id }} · 排序 {{ root.sort }} · 商品 {{ root.spuCount }} 件</span>
             </div>
             <div class="group-actions">
               <el-button link type="primary" @click="openCreateChild(root)">新增子分类</el-button>
@@ -146,7 +146,7 @@ onMounted(fetchTree)
               <div class="child-info">
                 <span class="child-name">{{ child.name }}</span>
                 <span class="child-meta">
-                  ID {{ child.id }} · 排序 {{ child.sort }} · 商品 {{ child.spuCount }} 件
+                 编号 {{ child.id }} · 排序 {{ child.sort }} · 商品 {{ child.spuCount }} 件
                 </span>
               </div>
               <div class="child-actions">

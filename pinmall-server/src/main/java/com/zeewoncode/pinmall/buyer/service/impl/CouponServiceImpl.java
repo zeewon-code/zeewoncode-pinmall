@@ -14,6 +14,7 @@ import com.zeewoncode.pinmall.vo.CouponOptionVO;
 import com.zeewoncode.pinmall.vo.CouponVO;
 import com.zeewoncode.pinmall.vo.UserCouponVO;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -57,16 +58,14 @@ public class CouponServiceImpl implements CouponService {
     @Override
     @Transactional
     public CouponClaimVO claimCoupon(Long id, Long userId) {
-        // 对券行加锁，串行化同一张券的领取请求，避免并发下重复领取
-        if (couponMapper.selectCouponByIdForUpdate(id) == null)
+        // 1. 校验券存在且在有效期内
+        Coupon coupon = couponMapper.selectById(id, LocalDateTime.now());
+        if (coupon == null) {
             throw new BaseException(ErrorCode.COUPON_NOT_EXIST);
+        }
         // 判断用户是否已经领取过该优惠券
         if (couponMapper.selectUserCouponByCouponId(id, userId) != null)
             throw new BaseException(ErrorCode.COUPON_CLAIMED);
-        // 根据优惠券id查询优惠券是否存在
-        Coupon coupon = couponMapper.selectById(id, LocalDateTime.now());
-        if (coupon == null)
-            throw new BaseException(ErrorCode.COUPON_NOT_EXIST);
         // 根据优惠券id对优惠券已领数量+1，每人限领一张
         if (couponMapper.updateCouponCountById(id) != 1)
             throw new BaseException(ErrorCode.COUPON_STOCK_UPDATE_FAILED);
@@ -76,14 +75,18 @@ public class CouponServiceImpl implements CouponService {
                 .couponId(id)
                 .status(0)
                 .build();
-        if (couponMapper.insertUserCoupon(userCoupon) != 1)
-            throw new BaseException(ErrorCode.USER_COUPON_CREATE_FAILED);
-        Long userCouponId = userCoupon.getId();
-        if (userCouponId == null) return null;
-        CouponClaimVO vo = CouponClaimVO.builder()
-                .userCouponId(userCouponId)
+        try {
+            if (couponMapper.insertUserCoupon(userCoupon) != 1) {
+                throw new BaseException(ErrorCode.USER_COUPON_CREATE_FAILED);
+            }
+        } catch (DuplicateKeyException e) {
+            // 并发下同一用户重复领取：抛异常触发事务回滚，issued+1 自动回滚
+            throw new BaseException(ErrorCode.COUPON_CLAIMED);
+        }
+
+        return CouponClaimVO.builder()
+                .userCouponId(userCoupon.getId())
                 .build();
-        return vo;
     }
 
     /**

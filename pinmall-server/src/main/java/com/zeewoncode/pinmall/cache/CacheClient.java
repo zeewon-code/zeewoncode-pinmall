@@ -3,6 +3,8 @@ package com.zeewoncode.pinmall.cache;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
+import org.redisson.api.RLock;
+import org.redisson.api.RedissonClient;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.Cursor;
 import org.springframework.data.redis.core.ScanOptions;
@@ -11,10 +13,13 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
 
 /**
  * C 端热点数据缓存工具（Cache-Aside）
@@ -26,14 +31,21 @@ public class CacheClient {
     private final StringRedisTemplate redisTemplate;
     private final ObjectMapper objectMapper;
     private final boolean enabled;
+    private final RedissonClient redissonClient;
+
 
     public CacheClient(StringRedisTemplate redisTemplate,
                        ObjectMapper objectMapper,
+                       RedissonClient redissonClient,
                        @Value("${app.cache.enabled:true}") boolean enabled) {
         this.redisTemplate = redisTemplate;
         this.objectMapper = objectMapper;
         this.enabled = enabled;
+        this.redissonClient = redissonClient;
+
     }
+
+    private static final String NULL_VALUE = "__NULL__";
 
     /**
      * 读缓存，任何异常都降级为 null（回查数据库）
@@ -44,7 +56,10 @@ public class CacheClient {
         }
         try {
             String json = redisTemplate.opsForValue().get(key);
-            return json == null ? null : objectMapper.readValue(json, type);
+            if (json == null || NULL_VALUE.equals(json)) {
+                return null;
+            }
+            return objectMapper.readValue(json, type);
         } catch (Exception e) {
             log.warn("读取缓存失败，降级查库，key={}", key, e);
             return null;
@@ -67,16 +82,31 @@ public class CacheClient {
     }
 
     /**
-     * 立即删除缓存
+     * 立即删除缓存，最多重试 3 次
      */
     public void delete(String... keys) {
         if (!enabled || keys == null || keys.length == 0) {
             return;
         }
-        try {
-            redisTemplate.delete(List.of(keys));
-        } catch (Exception e) {
-            log.warn("删除缓存失败，keys={}", String.join(",", keys), e);
+        for (int attempt = 1; attempt <= 3; attempt++) {
+            try {
+                redisTemplate.delete(List.of(keys));
+                return;
+            } catch (Exception e) {
+                if (attempt == 3) {
+                    log.error("删除缓存失败，已重试 {} 次，等待 TTL 过期兜底, keys={}",
+                            attempt, String.join(",", keys), e);
+                } else {
+                    log.warn("删除缓存失败，第 {} 次重试, keys={}",
+                            attempt, String.join(",", keys), e);
+                    try {
+                        Thread.sleep(100L * attempt);
+                    } catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        return;
+                    }
+                }
+            }
         }
     }
 
@@ -100,34 +130,95 @@ public class CacheClient {
     }
 
     /**
-     * 按前缀删除（用于店铺改名等需要清空全部商品详情的场景）
-     * 使用 SCAN，禁止使用 KEYS
+     * 基础 TTL + ±10%随机抖动
      */
-    public void deleteByPrefix(String prefix) {
-        if (!enabled) {
-            return;
-        }
+    public Duration jitter(Duration base) {
+        // ±10%
+        double factor = 0.9 + ThreadLocalRandom.current().nextDouble(0.2);
+        return Duration.ofMillis((long) (base.toMillis() * factor));
+    }
+
+    /**
+     * 判断缓存是否为 __NULL__ （空值）
+     */
+    public boolean isNullCached(String key) {
+        if (!enabled) return false;
         try {
-            List<String> keys = new ArrayList<>();
-            ScanOptions options = ScanOptions.scanOptions()
-                    .match(prefix + "*")
-                    .count(500)
-                    .build();
-            try (Cursor<String> cursor = redisTemplate.scan(options)) {
-                cursor.forEachRemaining(keys::add);
-            }
-            if (!keys.isEmpty()) {
-                redisTemplate.delete(keys);
-            }
+            return NULL_VALUE.equals(redisTemplate.opsForValue().get(key));
         } catch (Exception e) {
-            log.warn("按前缀删除缓存失败，prefix={}", prefix, e);
+            log.warn("读取空值缓存失败，key={}", key, e);
+            return false;
         }
     }
 
     /**
-     * 基础 TTL + 0~60 秒随机抖动
+     * 设置缓存为空值
      */
-    public Duration jitter(Duration base) {
-        return base.plusSeconds(ThreadLocalRandom.current().nextLong(0, 61));
+    public void setNull(String key, Duration ttl) {
+        if (!enabled) return;
+        try {
+            redisTemplate.opsForValue().set(key, NULL_VALUE, ttl);
+        } catch (Exception e) {
+            log.warn("写入空值缓存失败，key={}", key, e);
+        }
+    }
+
+    /**
+     * 互斥锁，防止热点key缓存击穿
+     */
+    public <T> T getWithMutex(String key,
+                              TypeReference<T> type,
+                              Duration ttl,
+                              Supplier<T> loader) {
+        T cached = get(key, type);
+        if (cached != null) return cached;
+        if (!enabled) return loader.get();
+
+        RLock lock = redissonClient.getLock(CacheKeys.lockOf(key));
+        boolean locked = false;
+        try {
+            // 最多等 300ms，锁租期 10 秒
+            locked = lock.tryLock(300, 10_000, TimeUnit.MILLISECONDS);
+            if (locked) {
+                // 双重检查，可能其他线程刚写完缓存
+                cached = get(key, type);
+                if (cached != null) return cached;
+
+                T value = loader.get();
+                if (value != null) {
+                    set(key, value, jitter(ttl));
+                }
+                return value;
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (Exception e) {
+            log.warn("缓存互斥锁异常，降级查库，key={}", key, e);
+            return loader.get();
+        }
+        finally {
+            if (locked) {
+                try {
+                    if (lock.isHeldByCurrentThread()) {
+                        lock.unlock();
+                    }
+                } catch (Exception e) {
+                    log.warn("释放缓存互斥锁失败，key={}", key, e);
+                }
+            }
+        }
+
+        // 没抢到锁：短暂等待缓存，再兜底查库
+        for (int i = 0; i < 3; i++) {
+            try {
+                Thread.sleep(50);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+            cached = get(key, type);
+            if (cached != null) return cached;
+        }
+        return loader.get();
     }
 }

@@ -49,25 +49,20 @@ public class SpuServiceImpl implements SpuService {
      */
     @Override
     public List<CategoryNodeVO> getCategoryTree() {
-        List<CategoryNodeVO> cached = cacheClient.get(
+        return cacheClient.getWithMutex(
                 CacheKeys.CATEGORY_TREE,
-                new TypeReference<List<CategoryNodeVO>>() {});
-        if (cached != null) {
-            return cached;
-        }
-        List<CategoryNodeVO> root = loadCategoryTree();
-        cacheClient.set(CacheKeys.CATEGORY_TREE, root,
-                cacheClient.jitter(Duration.ofMinutes(10)));
-        return root;
+                new TypeReference<List<CategoryNodeVO>>() {},
+                Duration.ofMinutes(10),
+                this::loadCategoryTree);
     }
 
     private List<CategoryNodeVO> loadCategoryTree() {
         // 1. 将所有的商品分类查询出来，按sort升序
-        List<Category> List = spuMapper.selectListOrderByAsc();
+        List<Category> categories  = spuMapper.selectListOrderByAsc();
         // 2. 转成VO，并建立map方便挂载
         Map<Long, CategoryNodeVO> NodeMap = new LinkedHashMap<>();
         List<CategoryNodeVO> root = new ArrayList<>();
-        for (Category c : List) {
+        for (Category c : categories ) {
             CategoryNodeVO categoryNodeVO = new CategoryNodeVO();
             categoryNodeVO.setId(c.getId());
             categoryNodeVO.setName(c.getName());
@@ -76,7 +71,7 @@ public class SpuServiceImpl implements SpuService {
             NodeMap.put(c.getId(), categoryNodeVO);
         }
         //3.按 parent_id 组装父子关系
-        for (Category c : List) {
+        for (Category c : categories ) {
             CategoryNodeVO nodeVO = NodeMap.get(c.getId());
             if (c.getParentId() == 0L) {
                 // 代表是一级分类
@@ -91,6 +86,8 @@ public class SpuServiceImpl implements SpuService {
         }
         return root;
     }
+
+
     /**
      * 获取商品列表
      * @param req
@@ -109,41 +106,50 @@ public class SpuServiceImpl implements SpuService {
 
         boolean cacheable = isHomeFirstPage(req);
 
-        if (cacheable) {
-            PageResult<SpuCard> cached = cacheClient.get(
-                    CacheKeys.HOME_SPU_LIST,
-                    new TypeReference<PageResult<SpuCard>>() {});
-            if (cached != null) {
-                // 缓存主体不含拼团字段，命中后实时补全
-                fillActiveGroupons(cached.getRecords());
-                return cached;
-            }
+        // 非首页条件：不走缓存，直接查库
+        if (!cacheable) {
+            return loadSpuListFromDb(req);
         }
-        // 注意：startPage 必须在缓存未命中后再调用，避免 PageHelper 的 ThreadLocal 残留
-        PageHelper.startPage(req.getPage(), req.getPageSize(), true);
-        List<SpuCard> list = spuMapper.selectSpuList(req);
-        PageInfo<SpuCard> pageInfo = new PageInfo<>(list);
 
-        PageResult<SpuCard> result = list.isEmpty()
-                ? PageResult.empty(pageInfo)
-                : PageResult.of(pageInfo, list);
+        // 首页第一页：互斥重建 + 缓存主体（不含拼团）
+        PageResult<SpuCard> result = cacheClient.getWithMutex(
+                CacheKeys.HOME_SPU_LIST,
+                new TypeReference<PageResult<SpuCard>>() {},
+                Duration.ofMinutes(5),
+                () -> loadHomeSpuListForCache(req));
 
-        if (cacheable) {
-            // 缓存里只放不带拼团字段的副本，拼团展示每次实时查询
-            PageResult<SpuCard> cachePayload = new PageResult<>(
-                    result.getTotal(),
-                    result.getSize(),
-                    result.getPage(),
-                    result.getPages(),
-                    result.getRecords().stream()
-                            .map(this::copyWithoutGroupon)
-                            .toList());
-            cacheClient.set(CacheKeys.HOME_SPU_LIST, cachePayload,
-                    cacheClient.jitter(Duration.ofMinutes(5)));
-        }
+        // 无论缓存命中还是刚重建，都实时补拼团
+        fillActiveGroupons(result.getRecords());
         return result;
     }
 
+    /**
+     * 普通查询：不再在方法内操作缓存
+     */
+    private PageResult<SpuCard> loadSpuListFromDb(SpuListQueryDTO req) {
+        PageHelper.startPage(req.getPage(), req.getPageSize(), true);
+        List<SpuCard> list = spuMapper.selectSpuList(req);
+        PageInfo<SpuCard> pageInfo = new PageInfo<>(list);
+        return list.isEmpty()
+                ? PageResult.empty(pageInfo)
+                : PageResult.of(pageInfo, list);
+    }
+
+    /**
+     * 首页缓存 loader：返回不带拼团字段的副本
+     * getWithMutex 会把返回值写入缓存
+     */
+    private PageResult<SpuCard> loadHomeSpuListForCache(SpuListQueryDTO req) {
+        PageResult<SpuCard> result = loadSpuListFromDb(req);
+        return new PageResult<>(
+                result.getTotal(),
+                result.getSize(),
+                result.getPage(),
+                result.getPages(),
+                result.getRecords().stream()
+                        .map(this::copyWithoutGroupon)
+                        .toList());
+    }
 
     /**
      * 只缓存首页默认第一页，避免关键词/分类/排序导致 key 泛滥
@@ -205,51 +211,61 @@ public class SpuServiceImpl implements SpuService {
      */
     @Override
     public SpuDetail getSpuDetail(Long id) {
-        SpuDetail cached = cacheClient.get(
-                CacheKeys.spuDetail(id),
-                new TypeReference<SpuDetail>() {});
-        if (cached != null) {
-            // 缓存主体不含拼团，命中后实时查询当前进行中的活动
-            cached.setGroupons(grouponMapper.selectGrouponDefineListBySpuId(id));
-            return cached;
+        // 参数校验
+        if (id == null || id <= 0) {
+            throw new BaseException(ErrorCode.PARAM_ERROR);
         }
-
-        // a. 根据spuid查询sku商品规格，封装成skus集合
-        List<Sku> skus = skuMapper.selectSkuListBySpuId(id);
-        // b. 根据spuid查询当前进行中的拼团活动
-        List<GrouponDefine> groupons = grouponMapper.selectGrouponDefineListBySpuId(id);
-        SpuDetail spuDetail = spuMapper.getSpuDetailById(id);
-        if (spuDetail == null) {
+        String key = CacheKeys.spuDetail(id);
+        // 判断是否是缓存了空值，否则 get 返回 null 无法区分"未命中"和"已缓存空值"
+        if (cacheClient.isNullCached(key)) {
             throw new BaseException(ErrorCode.SPU_DETAIL_NOT_EXIST);
         }
+        SpuDetail detail = cacheClient.getWithMutex(
+                key,
+                new TypeReference<SpuDetail>() {
+                },
+                Duration.ofMinutes(10),
+                () -> loadSpuDetailFromDb(id, key));
+        // 每次返回前刷新拼团，缓存中永远不保存拼团
+        detail.setGroupons(grouponMapper.selectGrouponDefineListBySpuId(id));
+        return detail;
+    }
+
+    // 从数据库加载商品详情
+    private SpuDetail loadSpuDetailFromDb(Long id, String key) {
+        // 不再读缓存：getWithMutex 已做首次读 + 双重检查
+        List<Sku> skus = skuMapper.selectSkuListBySpuId(id);
+        SpuDetail spuDetail = spuMapper.getSpuDetailById(id);
+        if (spuDetail == null) {
+            cacheClient.setNull(key, Duration.ofSeconds(60));
+            throw new BaseException(ErrorCode.SPU_DETAIL_NOT_EXIST);
+        }
+
         List<Spu> spus = spuMapper.selectSpuByIds(new ArrayList<>(List.of(id)));
         if (spus == null || spus.isEmpty()) {
+            cacheClient.setNull(key, Duration.ofSeconds(60));
             throw new BaseException(ErrorCode.SPU_NOT_EXIST);
         }
+
         Spu spu = spus.get(0);
-        String images = spu.getImages();
-        if (images != null) {
-            List<String> list = Arrays.stream(images.split(","))
+        if (spu.getImages() != null) {
+            spuDetail.setImages(Arrays.stream(spu.getImages().split(","))
                     .filter(item -> !item.isEmpty())
-                    .collect(Collectors.toList());
-            spuDetail.setImages(list);
+                    .collect(Collectors.toList()));
         }
+
         Merchant merchant = merchantMapper.selectMerchantById(spuDetail.getMerchantId());
         if (merchant == null
                 || !Integer.valueOf(1).equals(merchant.getStatus())
                 || !Integer.valueOf(0).equals(merchant.getDeletedFlag())) {
             throw new BaseException(ErrorCode.SPU_NOT_SALE);
         }
+
         spuDetail.setShopName(merchant.getShopName());
         spuDetail.setSkus(skus);
-
-        // 写入缓存前清空拼团，避免活动时间边界滞后
         spuDetail.setGroupons(null);
-        cacheClient.set(CacheKeys.spuDetail(id), spuDetail,
-                cacheClient.jitter(Duration.ofMinutes(10)));
 
-        // 当前请求返回实时拼团数据
-        spuDetail.setGroupons(groupons);
+        // 不再手动 set 缓存，由 getWithMutex 统一写入
         return spuDetail;
     }
 }

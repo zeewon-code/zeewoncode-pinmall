@@ -53,6 +53,9 @@ async function handleLogout() {
         <router-link to="/admin/coupons" class="menu-item" active-class="active">
           优惠券管理
         </router-link>
+        <router-link to="/admin/seckills" class="menu-item" active-class="active">
+          秒杀看板
+        </router-link>
         <router-link to="/admin/reviews" class="menu-item" active-class="active">
           评价监管
         </router-link>

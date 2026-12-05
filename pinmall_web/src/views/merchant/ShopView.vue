@@ -123,7 +123,7 @@ onMounted(loadShop)
               {{ statusText }}
             </span>
           </div>
-          <p class="shop-meta">店铺 ID：{{ shop.id }}</p>
+          <p class="shop-meta">店铺编号：{{ shop.id }}</p>
         </div>
 
         <div class="status-switch">

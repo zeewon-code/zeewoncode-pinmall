@@ -37,6 +37,7 @@ async function handleLogout() {
 
         <nav class="nav">
           <router-link to="/" class="nav-link" exact-active-class="active">首页</router-link>
+          <router-link to="/seckill" class="nav-link" active-class="active">限时秒杀</router-link>
           <router-link to="/products" class="nav-link" active-class="active">全部商品</router-link>
           <router-link to="/coupons" class="nav-link" active-class="active">领券中心</router-link>
           <router-link to="/cart" class="nav-link" active-class="active">购物车</router-link>

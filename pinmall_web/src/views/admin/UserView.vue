@@ -161,7 +161,7 @@ onMounted(fetchList)
               </div>
               <div class="user-info">
                 <span class="user-name">{{ row.nickname }}</span>
-                <span class="user-id">ID：{{ row.id }}</span>
+                <span class="user-id">用户编号：{{ row.id }}</span>
               </div>
             </div>
           </template>

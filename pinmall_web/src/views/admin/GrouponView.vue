@@ -48,7 +48,7 @@ onMounted(fetchList)
       <el-table v-loading="loading" :data="list" style="width: 100%">
         <el-table-column prop="title" label="商品" min-width="180" />
 
-        <el-table-column label="活动 ID" width="100">
+        <el-table-column label="活动编号" width="100">
           <template #default="{ row }">{{ row.id }}</template>
         </el-table-column>
 

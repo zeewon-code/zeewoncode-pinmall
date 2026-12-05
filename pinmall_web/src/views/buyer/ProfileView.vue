@@ -126,7 +126,7 @@ onMounted(fetchBalance)
       <div class="avatar">{{ avatarText }}</div>
       <div class="user-info">
         <h1>{{ userStore.nickname || '买家' }}</h1>
-        <p>买家 · ID {{ userStore.user?.id ?? '-' }}</p>
+        <p>买家账号</p>
       </div>
       <button type="button" class="logout-btn" @click="handleLogout">退出登录</button>
     </div>

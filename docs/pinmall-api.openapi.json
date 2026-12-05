@@ -2,8 +2,8 @@
   "openapi": "3.0.1",
   "info": {
     "title": "拼汇商城（PinMall）三端接口库（A管理端 / B商家端 / C买家端）",
-    "description": "拼汇商城（PinMall）接口库（OpenAPI 3.0.1），覆盖 A 管理端 / B 商家端 / C 买家端全部接口，可直接导入 Apifox / Postman 调试。\n\n## 技术栈\n- 后端：Spring Boot 3.3.4 + Java 21 + MyBatis-Plus/MyBatis + MySQL + Redis，JWT 鉴权\n- 前端：Vue 3 + Vite + Element Plus + Pinia，目录 `pinmall_web`\n\n## 通用约定\n- 鉴权：登录后携带 `Authorization: Bearer <token>`；JWT 内含 userId 与 userType。\n- 路径前缀：C端 `/api/**`（userType=1）；B端 `/api/b/**`（userType=2）；A端 `/api/a/**`（userType=9）。\n- 统一响应：`{ code, msg, data }`，`code=200` 成功；分页出参 `{ records, total, page, size }`。\n- HTTP 状态与 body.code：未登录/冻结 401；角色不匹配 403；参数校验失败 400；服务端异常 500；业务失败为 HTTP 200 + 业务码。\n- 业务错误码分段：1xxx 用户/地址/身份，2xxx 商品/SKU/分类/店铺，3xxx 购物车/订单/物流/支付，34xx 售后退款，4xxx 优惠券，5xxx 拼团，6xxx 评价，7xxx 消息通知。\n- 写操作（下单、扣库存、拼团、发货、领券、退款）均在事务内完成；软删表统一过滤 `deleted_flag=0`。\n- `/api/categories`（C端商品分类树）为登录即可访问，买家与商家共用；`/api/a/categories` 仅管理员。\n\n## 测试账号\n| 角色 | 手机号 | 密码 | 首页 |\n|---|---|---|---|\n| 买家 | 13900000001 | 123456 | `/` |\n| 商家 | 13923514689 | 123456 | `/merchant` |\n| 管理员 | 13900000009 | 123456 | `/admin` |\n\n## 前端页面清单\n- 买家端：首页、商品列表/详情、购物车、确认订单、订单列表/详情、物流轨迹、退款/售后、待评价、消息中心、收货地址、个人中心、领券中心、我的优惠券、我的拼团、我的收藏\n- 商家端：工作台、订单管理、商品管理（发布/编辑/上下架/SKU）、退款管理、拼团管理、评价管理、店铺信息\n- 管理端：平台看板、用户管理、店铺管理、分类管理、商品监督、订单监管（订单/退款）、拼团监控、优惠券管理、评价监管\n\n## 状态机\n- 订单 `status`：0待付款 1待发货 2待收货 3已完成 4已取消 5已关闭；`cancel_type`：1用户取消 2超时 3拼团失败 4退款\n- 退款单 `status`：0待商家处理 1退款中 2退款成功 3商家拒绝 4用户撤销\n- 拼团实例 `status`：0拼团中 1拼团成功 2拼团失败 3已取消\n- 优惠券 `user_coupon.status`：0未使用 1已使用 2已过期；券类型 `type`：1满减 2折扣\n\n## 关键业务规则\n- 退款：仅订单 `status=1`（待发货）可申请，全额退款；同一订单同一时间只允许一条进行中退款单。\n- 退款成功副作用：订单置 5 + cancel_type=4、恢复库存、支付单置已退款、优惠券回退未使用、团长退款整团失败/团员退款人数-1、推送站内消息。\n- 优惠券：每人每券限领一张；**不支持跨店铺用券**（多店铺结算时后端拒绝）；折扣券同样校验使用门槛。\n- 评价：仅已完成订单可评价；评价内容不能包含空格或换行。\n- 拼团：开团/参团生成待付款订单，需到订单列表支付；人数达标自动成团并推送通知。\n- 消息通知：`GET /api/notifications` 支持 `isRead` 过滤；未读数接口用于前端角标。\n- C端体验：搜索历史存于前端 localStorage（最多 10 条，不落库）；「再次购买」按订单明细中的 `skuId` 逐项加购；商品收藏使用 `user_favorite` 表，唯一键 `(user_id, spu_id)` 保证重复收藏幂等。\n",
-    "version": "1.2.0"
+    "description": "拼汇商城（PinMall）接口库（OpenAPI 3.0.1），覆盖 A 管理端 / B 商家端 / C 买家端全部接口，可直接导入 Apifox / Postman 调试。\n\n## 技术栈\n- 后端：Spring Boot 3.3.4 + Java 21 + MyBatis-Plus/MyBatis + MySQL + Redis，JWT 鉴权\n- 前端：Vue 3 + Vite + Element Plus + Pinia，目录 `pinmall_web`\n\n## 通用约定\n- 鉴权：登录后携带 `Authorization: Bearer <token>`；JWT 内含 userId 与 userType。\n- 路径前缀：C端 `/api/**`（userType=1）；B端 `/api/b/**`（userType=2）；A端 `/api/a/**`（userType=9）。\n- 统一响应：`{ code, msg, data }`，`code=200` 成功；分页出参 `{ records, total, page, size }`。\n- HTTP 状态与 body.code：未登录/冻结 401；角色不匹配 403；参数校验失败 400；服务端异常 500；业务失败为 HTTP 200 + 业务码。\n- 业务错误码分段：1xxx 用户/地址/身份，2xxx 商品/SKU/分类/店铺，3xxx 购物车/订单/物流/支付，34xx 售后退款，4xxx 优惠券，41xx 秒杀，5xxx 拼团，6xxx 评价，7xxx 消息通知。\n- 写操作（下单、扣库存、拼团、发货、领券、退款）均在事务内完成；软删表统一过滤 `deleted_flag=0`。\n- `/api/categories`（C端商品分类树）为登录即可访问，买家与商家共用；`/api/a/categories` 仅管理员。\n\n## 测试账号\n| 角色 | 手机号 | 密码 | 首页 |\n|---|---|---|---|\n| 买家 | 13900000001 | 123456 | `/` |\n| 商家 | 13923514689 | 123456 | `/merchant` |\n| 管理员 | 13900000009 | 123456 | `/admin` |\n\n## 前端页面清单\n- 买家端：首页、商品列表/详情、限时秒杀、购物车、确认订单、订单列表/详情、物流轨迹、退款/售后、待评价、消息中心、收货地址、个人中心、领券中心、我的优惠券、我的拼团、我的收藏\n- 商家端：工作台、订单管理、商品管理（发布/编辑/上下架/SKU）、秒杀管理、退款管理、拼团管理、评价管理、店铺信息\n- 管理端：平台看板、用户管理、店铺管理、分类管理、商品监督、订单监管（订单/退款）、拼团监控、优惠券管理、评价监管、秒杀看板\n\n## 状态机\n- 订单 `status`：0待付款 1待发货 2待收货 3已完成 4已取消 5已关闭；`cancel_type`：1用户取消 2超时 3拼团失败 4退款\n- 退款单 `status`：0待商家处理 1退款中 2退款成功 3商家拒绝 4用户撤销\n- 拼团实例 `status`：0拼团中 1拼团成功 2拼团失败 3已取消\n- 优惠券 `user_coupon.status`：0未使用 1已使用 2已过期；券类型 `type`：1满减 2折扣\n\n## 关键业务规则\n- 退款：仅订单 `status=1`（待发货）可申请，全额退款；同一订单同一时间只允许一条进行中退款单。\n- 退款成功副作用：订单置 5 + cancel_type=4、恢复库存、支付单置已退款、优惠券回退未使用、团长退款整团失败/团员退款人数-1、推送站内消息。\n- 优惠券：每人每券限领一张；**不支持跨店铺用券**（多店铺结算时后端拒绝）；折扣券同样校验使用门槛。\n- 评价：仅已完成订单可评价；评价内容不能包含空格或换行。\n- 拼团：开团/参团生成待付款订单，需到订单列表支付；人数达标自动成团并推送通知。\n- 消息通知：`GET /api/notifications` 支持 `isRead` 过滤；未读数接口用于前端角标。\n- C端体验：搜索历史存于前端 localStorage（最多 10 条，不落库）；「再次购买」按订单明细中的 `skuId` 逐项加购；商品收藏使用 `user_favorite` 表，唯一键 `(user_id, spu_id)` 保证重复收藏幂等。\n",
+    "version": "1.3.0"
   },
   "tags": [
     {
@@ -92,6 +92,15 @@
     },
     {
       "name": "C端-消息通知"
+    },
+    {
+      "name": "C端-限时秒杀"
+    },
+    {
+      "name": "B端-秒杀管理"
+    },
+    {
+      "name": "A端-秒杀看板"
     }
   ],
   "paths": {
@@ -8513,6 +8522,534 @@
           }
         }
       }
+    },
+    "/api/seckill/activities": {
+      "get": {
+        "summary": "秒杀活动列表（含实时库存）",
+        "deprecated": false,
+        "description": "返回进行中与即将开始的秒杀活动，库存优先读取 Redis",
+        "operationId": "listSeckillActivities",
+        "tags": [
+          "C端-限时秒杀"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "活动列表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "example": 200
+                    },
+                    "msg": {
+                      "type": "string",
+                      "example": "ok"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/SeckillActivityVO"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized",
+            "description": "未登录 / token 失效"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError",
+            "description": "服务端异常"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth1": []
+          }
+        ]
+      }
+    },
+    "/api/seckill/activities/{id}": {
+      "get": {
+        "summary": "秒杀活动详情",
+        "deprecated": false,
+        "description": "",
+        "operationId": "getSeckillActivity",
+        "tags": [
+          "C端-限时秒杀"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "活动 id",
+            "required": true,
+            "example": 1,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "活动详情",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "example": 200
+                    },
+                    "msg": {
+                      "type": "string",
+                      "example": "ok"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SeckillActivityVO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized",
+            "description": "未登录 / token 失效"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound",
+            "description": "秒杀活动不存在"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError",
+            "description": "服务端异常"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth1": []
+          }
+        ]
+      }
+    },
+    "/api/seckill/orders": {
+      "post": {
+        "summary": "提交秒杀请求",
+        "deprecated": false,
+        "description": "Redis Lua 原子预扣库存后进入下单流程；异步模式返回 QUEUED，需轮询结果接口",
+        "operationId": "submitSeckillOrder",
+        "tags": [
+          "C端-限时秒杀"
+        ],
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeckillRequestDTO"
+              },
+              "example": {
+                "seckillSkuId": 1,
+                "requestId": "8f37ddd8a3654dd79f3cf2c4ba651939"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "抢购请求已受理",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "example": 200
+                    },
+                    "msg": {
+                      "type": "string",
+                      "example": "ok"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SeckillResultVO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest",
+            "description": "请求参数校验失败"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized",
+            "description": "未登录 / token 失效"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden",
+            "description": "无权限"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError",
+            "description": "服务端异常"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth1": []
+          }
+        ]
+      }
+    },
+    "/api/seckill/orders/result/{requestId}": {
+      "get": {
+        "summary": "查询秒杀结果",
+        "deprecated": false,
+        "description": "优先读取结果缓存，未命中时查询 seckill_order 表",
+        "operationId": "getSeckillResult",
+        "tags": [
+          "C端-限时秒杀"
+        ],
+        "parameters": [
+          {
+            "name": "requestId",
+            "in": "path",
+            "description": "前端生成的请求编号",
+            "required": true,
+            "example": "8f37ddd8a3654dd79f3cf2c4ba651939",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "抢购结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "example": 200
+                    },
+                    "msg": {
+                      "type": "string",
+                      "example": "ok"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SeckillResultVO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized",
+            "description": "未登录 / token 失效"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError",
+            "description": "服务端异常"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth1": []
+          }
+        ]
+      }
+    },
+    "/api/b/seckill/activities": {
+      "get": {
+        "summary": "商家秒杀活动列表（仅本店铺）",
+        "deprecated": false,
+        "description": "",
+        "operationId": "listMerchantSeckillActivities",
+        "tags": [
+          "B端-秒杀管理"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "本店铺秒杀活动列表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "example": 200
+                    },
+                    "msg": {
+                      "type": "string",
+                      "example": "ok"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/SeckillActivityVO"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized",
+            "description": "未登录 / token 失效"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden",
+            "description": "无权限（非商家角色）"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError",
+            "description": "服务端异常"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth1": []
+          }
+        ]
+      },
+      "post": {
+        "summary": "商家创建秒杀活动",
+        "deprecated": false,
+        "description": "只能选择本店铺、状态为启售的 SKU，秒杀价必须低于原价",
+        "operationId": "createMerchantSeckillActivity",
+        "tags": [
+          "B端-秒杀管理"
+        ],
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeckillActivityCreateDTO"
+              },
+              "example": {
+                "title": "店铺限时秒杀",
+                "startTime": "2026-12-06T20:00:00",
+                "endTime": "2026-12-07T20:00:00",
+                "items": [
+                  {
+                    "skuId": 117,
+                    "seckillPrice": 2500.0,
+                    "stock": 5,
+                    "perUserLimit": 1
+                  }
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "创建成功，返回活动 id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "example": 200
+                    },
+                    "msg": {
+                      "type": "string",
+                      "example": "ok"
+                    },
+                    "data": {
+                      "type": "integer",
+                      "format": "int64",
+                      "example": 3
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest",
+            "description": "请求参数校验失败"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized",
+            "description": "未登录 / token 失效"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden",
+            "description": "无权限或选择了其他店铺商品"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError",
+            "description": "服务端异常"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth1": []
+          }
+        ]
+      }
+    },
+    "/api/b/seckill/activities/{id}/status": {
+      "put": {
+        "summary": "商家启用 / 停用秒杀活动",
+        "deprecated": false,
+        "description": "0 停用，1 启用；只能操作本店铺活动",
+        "operationId": "updateMerchantSeckillStatus",
+        "tags": [
+          "B端-秒杀管理"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "活动 id",
+            "required": true,
+            "example": 3,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeckillStatusDTO"
+              },
+              "example": {
+                "status": 0
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "操作成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "example": 200
+                    },
+                    "msg": {
+                      "type": "string",
+                      "example": "ok"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest",
+            "description": "请求参数校验失败"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized",
+            "description": "未登录 / token 失效"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden",
+            "description": "无权限或操作其他店铺活动"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError",
+            "description": "服务端异常"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth1": []
+          }
+        ]
+      }
+    },
+    "/api/a/seckill/dashboard": {
+      "get": {
+        "summary": "秒杀数据看板（只读）",
+        "deprecated": false,
+        "description": "返回全平台秒杀活动、商家、库存、成功订单与已支付金额汇总",
+        "operationId": "getSeckillDashboard",
+        "tags": [
+          "A端-秒杀看板"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "秒杀看板数据",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "example": 200
+                    },
+                    "msg": {
+                      "type": "string",
+                      "example": "ok"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SeckillDashboardVO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized",
+            "description": "未登录 / token 失效"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden",
+            "description": "无权限（非管理员）"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError",
+            "description": "服务端异常"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth1": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -10765,6 +11302,325 @@
             "format": "date-time"
           }
         }
+      },
+      "SeckillSkuVO": {
+        "type": "object",
+        "properties": {
+          "seckillSkuId": {
+            "type": "integer",
+            "format": "int64",
+            "example": 1
+          },
+          "activityId": {
+            "type": "integer",
+            "format": "int64",
+            "example": 1
+          },
+          "skuId": {
+            "type": "integer",
+            "format": "int64",
+            "example": 117
+          },
+          "spuId": {
+            "type": "integer",
+            "format": "int64",
+            "example": 2
+          },
+          "title": {
+            "type": "string",
+            "example": "测试智能电视"
+          },
+          "specs": {
+            "type": "string",
+            "example": "绿色"
+          },
+          "image": {
+            "type": "string",
+            "example": "https://loremflickr.com/400/400?lock=291553311062220.png"
+          },
+          "originalPrice": {
+            "type": "number",
+            "format": "double",
+            "example": 3000.00
+          },
+          "seckillPrice": {
+            "type": "number",
+            "format": "double",
+            "example": 2599.00
+          },
+          "stock": {
+            "type": "integer",
+            "description": "Redis 中的剩余库存",
+            "example": 50
+          },
+          "totalStock": {
+            "type": "integer",
+            "example": 50
+          },
+          "soldCount": {
+            "type": "integer",
+            "example": 0
+          },
+          "perUserLimit": {
+            "type": "integer",
+            "example": 1
+          }
+        }
+      },
+      "SeckillActivityVO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "example": 1
+          },
+          "merchantId": {
+            "type": "integer",
+            "format": "int64",
+            "example": 1
+          },
+          "merchantName": {
+            "type": "string",
+            "example": "测试数码旗舰店"
+          },
+          "title": {
+            "type": "string",
+            "example": "限时秒杀 · 测试智能电视"
+          },
+          "startTime": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-06T20:00:00"
+          },
+          "endTime": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-07T20:00:00"
+          },
+          "status": {
+            "type": "integer",
+            "description": "0 停用，1 启用",
+            "example": 1
+          },
+          "phase": {
+            "type": "string",
+            "description": "活动阶段",
+            "enum": [
+              "ONGOING",
+              "NOT_STARTED",
+              "ENDED",
+              "DISABLED"
+            ],
+            "example": "ONGOING"
+          },
+          "serverTime": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-06T20:00:00"
+          },
+          "successOrderCount": {
+            "type": "integer",
+            "example": 0
+          },
+          "paidAmount": {
+            "type": "number",
+            "format": "double",
+            "example": 0.00
+          },
+          "skus": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SeckillSkuVO"
+            }
+          }
+        }
+      },
+      "SeckillResultVO": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "example": "8f37ddd8a3654dd79f3cf2c4ba651939"
+          },
+          "status": {
+            "type": "string",
+            "description": "抢购状态",
+            "enum": [
+              "QUEUED",
+              "SUCCESS",
+              "FAILED",
+              "SOLD_OUT"
+            ],
+            "example": "QUEUED"
+          },
+          "orderId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "example": 103
+          },
+          "failReason": {
+            "type": "string",
+            "nullable": true,
+            "example": "库存不足"
+          },
+          "userId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "example": 13
+          }
+        }
+      },
+      "SeckillRequestDTO": {
+        "type": "object",
+        "required": [
+          "seckillSkuId",
+          "requestId"
+        ],
+        "properties": {
+          "seckillSkuId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "秒杀商品 id",
+            "example": 1
+          },
+          "requestId": {
+            "type": "string",
+            "description": "前端生成的请求编号，16~64 位字母数字或短横线",
+            "pattern": "^[a-zA-Z0-9-]{16,64}$",
+            "example": "8f37ddd8a3654dd79f3cf2c4ba651939"
+          }
+        }
+      },
+      "SeckillItemCreateDTO": {
+        "type": "object",
+        "required": [
+          "skuId",
+          "seckillPrice",
+          "stock"
+        ],
+        "properties": {
+          "skuId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "本店铺 SKU id",
+            "example": 117
+          },
+          "seckillPrice": {
+            "type": "number",
+            "format": "double",
+            "description": "秒杀价，必须低于 SKU 原价",
+            "example": 2500.00
+          },
+          "stock": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "秒杀库存",
+            "example": 5
+          },
+          "perUserLimit": {
+            "type": "integer",
+            "minimum": 1,
+            "default": 1,
+            "example": 1
+          }
+        }
+      },
+      "SeckillActivityCreateDTO": {
+        "type": "object",
+        "required": [
+          "title",
+          "startTime",
+          "endTime",
+          "items"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 64,
+            "example": "店铺限时秒杀"
+          },
+          "startTime": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-06T20:00:00"
+          },
+          "endTime": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-07T20:00:00"
+          },
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/components/schemas/SeckillItemCreateDTO"
+            }
+          }
+        }
+      },
+      "SeckillStatusDTO": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "integer",
+            "description": "0 停用，1 启用",
+            "enum": [
+              0,
+              1
+            ],
+            "example": 0
+          }
+        }
+      },
+      "SeckillDashboardVO": {
+        "type": "object",
+        "properties": {
+          "activityCount": {
+            "type": "integer",
+            "example": 2
+          },
+          "ongoingCount": {
+            "type": "integer",
+            "example": 1
+          },
+          "merchantCount": {
+            "type": "integer",
+            "example": 1
+          },
+          "skuCount": {
+            "type": "integer",
+            "example": 2
+          },
+          "totalStock": {
+            "type": "integer",
+            "example": 80
+          },
+          "soldCount": {
+            "type": "integer",
+            "example": 0
+          },
+          "successOrderCount": {
+            "type": "integer",
+            "example": 0
+          },
+          "paidAmount": {
+            "type": "number",
+            "format": "double",
+            "example": 0.00
+          },
+          "activities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SeckillActivityVO"
+            }
+          }
+        }
       }
     },
     "responses": {
@@ -10834,6 +11690,24 @@
     }
   ],
   "x-changelog": [
+    {
+      "version": "1.3.0",
+      "date": "2026-12-06",
+      "type": "新增",
+      "summary": "新增秒杀模块：商家活动管理、买家抢购与平台数据看板",
+      "added": [
+        "接口：GET /api/seckill/activities、GET /api/seckill/activities/{id}、POST /api/seckill/orders、GET /api/seckill/orders/result/{requestId}",
+        "接口：GET /api/b/seckill/activities、POST /api/b/seckill/activities、PUT /api/b/seckill/activities/{id}/status",
+        "接口：GET /api/a/seckill/dashboard",
+        "数据表：seckill_activity、seckill_sku、seckill_order",
+        "Redis + Lua 原子预扣、MySQL 条件扣减、RabbitMQ 异步下单与失败补偿"
+      ],
+      "changed": [
+        "买家端新增限时秒杀页；商家端新增秒杀管理；管理端新增只读秒杀数据看板",
+        "补充 SeckillActivityVO、SeckillSkuVO、SeckillResultVO、SeckillDashboardVO 等 8 个 Schema"
+      ],
+      "fixed": []
+    },
     {
       "version": "1.2.0",
       "date": "2026-11-30",

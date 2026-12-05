@@ -3,6 +3,7 @@ package com.zeewoncode.pinmall.buyer.service.impl;
 
 import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
+import com.zeewoncode.pinmall.lock.LockKeys;
 import com.zeewoncode.pinmall.constant.ErrorCode;
 import com.zeewoncode.pinmall.constant.NotificationType;
 import com.zeewoncode.pinmall.dto.RefundApplyDTO;
@@ -12,6 +13,7 @@ import com.zeewoncode.pinmall.exception.BaseException;
 import com.zeewoncode.pinmall.entity.*;
 import com.zeewoncode.pinmall.buyer.service.OrderReceiveService;
 import com.zeewoncode.pinmall.buyer.service.OrderService;
+import com.zeewoncode.pinmall.lock.LockExecutor;
 import com.zeewoncode.pinmall.mapper.*;
 import com.zeewoncode.pinmall.dto.OrderCreateDTO;
 import com.zeewoncode.pinmall.dto.OrderItemDTO;
@@ -21,6 +23,7 @@ import com.zeewoncode.pinmall.support.MerchantGuard;
 import com.zeewoncode.pinmall.support.ShipmentAssembler;
 import com.zeewoncode.pinmall.task.PushNotificationService;
 import com.zeewoncode.pinmall.result.PageResult;
+import com.zeewoncode.pinmall.support.SeckillOrderHook;
 import com.zeewoncode.pinmall.utils.SnowflakeIdGenerator;
 import com.zeewoncode.pinmall.vo.*;
 import lombok.extern.slf4j.Slf4j;
@@ -76,6 +79,10 @@ public class OrderServiceImpl implements OrderService {
     private MerchantMapper merchantMapper;
     @Autowired
     private BalanceService balanceService;
+    @Autowired
+    private LockExecutor lockExecutor;
+    @Autowired
+    private SeckillOrderHook seckillOrderHook;
 
 
     //定义超时时长为 15 分钟
@@ -91,6 +98,15 @@ public class OrderServiceImpl implements OrderService {
     @Transactional
     @Override
     public OrderCreateBatchVO createOrder(OrderCreateDTO req, Long userId) {
+        return lockExecutor.withLock(
+                LockKeys.orderCreate(userId),
+                0,              // 不等待，抢不到立即失败
+                10_000,         // 租期 10 秒
+                () -> doCreateOrder(req, userId));
+    }
+
+    // 创建订单（按店铺拆单）
+    private OrderCreateBatchVO doCreateOrder(OrderCreateDTO req, Long userId) {
         // 1. 校验商品并按商家分组（一个商家一个子订单）
         Map<Long, List<OrderItemDTO>> itemsByMerchant = new LinkedHashMap<>();
         Map<Long, Sku> skuMap = new HashMap<>();
@@ -339,12 +355,17 @@ public class OrderServiceImpl implements OrderService {
         for (OrderItem orderItem : orderItems) {
             skuMapper.releaseLockStock(orderItem.getSkuId(), orderItem.getQuantity());
         }
+        // 3.1 秒杀订单：回补秒杀库存（seckill_sku + Redis）
+        seckillOrderHook.restoreIfSeckill(orderId);
         // 4.退还优惠券(将优惠券状态改为未使用，status=0, used_at=null, order_id = null)
-        // 判断是否使用了优惠券
+        // 判断是否使用了优惠券（秒杀订单的优惠来自秒杀价差，不存在用户券，不能直接按优惠金额退款）
         if (order.getDiscountAmount() != null && order.getDiscountAmount().compareTo(BigDecimal.ZERO) > 0) {
-            UserCoupon userCoupon = UserCoupon.builder().userId(userId).orderId(orderId).status(0).usedAt(null).build();
-            if (couponMapper.updateUserCouponStatusAndUsedAt(userCoupon) != 1) {
-                throw new BaseException(ErrorCode.COUPON_RETURN_FAILED);
+            UserCoupon usedCoupon = couponMapper.selectUserCouponByUserIdAndOrderId(userId, orderId);
+            if (usedCoupon != null) {
+                UserCoupon userCoupon = UserCoupon.builder().userId(userId).orderId(orderId).status(0).usedAt(null).build();
+                if (couponMapper.updateUserCouponStatusAndUsedAt(userCoupon) != 1) {
+                    throw new BaseException(ErrorCode.COUPON_RETURN_FAILED);
+                }
             }
         }
         // 5.删掉order_item表的数据

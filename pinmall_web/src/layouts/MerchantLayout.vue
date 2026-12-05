@@ -70,6 +70,9 @@ onMounted(loadShop)
         <router-link to="/merchant/groupons" class="menu-item" active-class="active">
           拼团管理
         </router-link>
+        <router-link to="/merchant/seckills" class="menu-item" active-class="active">
+          秒杀管理
+        </router-link>
         <router-link to="/merchant/reviews" class="menu-item" active-class="active">
           评价管理
         </router-link>

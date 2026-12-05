@@ -183,7 +183,7 @@ onMounted(() => {
               </div>
               <div class="product-info">
                 <span class="product-title">{{ row.title }}</span>
-                <span class="product-id">商品 ID：{{ row.id }}</span>
+                <span class="product-id">商品编号：{{ row.id }}</span>
               </div>
             </div>
           </template>

@@ -1,0 +1,528 @@
+<script setup>
+import { computed, onMounted, reactive, ref } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import {
+  getSeckillActivities,
+  createSeckillActivity,
+  updateSeckillStatus
+} from '@/api/merchant/seckill'
+
+const loading = ref(false)
+const list = ref([])
+const dialogVisible = ref(false)
+const saving = ref(false)
+const formRef = ref()
+
+const phaseText = {
+  ONGOING: '进行中',
+  NOT_STARTED: '未开始',
+  ENDED: '已结束',
+  DISABLED: '已停用'
+}
+
+const phaseClass = {
+  ONGOING: 'success',
+  NOT_STARTED: 'info',
+  ENDED: 'ended',
+  DISABLED: 'disabled'
+}
+
+function newItem() {
+  return {
+    skuId: null,
+    seckillPrice: null,
+    stock: 10,
+    perUserLimit: 1
+  }
+}
+
+const form = reactive({
+  title: '',
+  timeRange: [],
+  items: [newItem()]
+})
+
+const rules = {
+  title: [{ required: true, message: '请输入活动名称', trigger: 'blur' }],
+  timeRange: [{ required: true, message: '请选择活动时间', trigger: 'change' }]
+}
+
+const skuCount = computed(() =>
+  list.value.reduce((total, activity) => total + (activity.skus?.length || 0), 0)
+)
+
+function formatDate(value) {
+  if (!value) return ''
+  return String(value).replace('T', ' ').slice(0, 16)
+}
+
+function toInputValue(date) {
+  const pad = (num) => String(num).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(
+    date.getHours()
+  )}:${pad(date.getMinutes())}:00`
+}
+
+function resetForm() {
+  const now = new Date()
+  const end = new Date(now.getTime() + 24 * 60 * 60 * 1000)
+  form.title = ''
+  form.timeRange = [toInputValue(now), toInputValue(end)]
+  form.items = [newItem()]
+}
+
+function openCreate() {
+  resetForm()
+  dialogVisible.value = true
+}
+
+function addItem() {
+  form.items.push(newItem())
+}
+
+function removeItem(index) {
+  if (form.items.length <= 1) {
+    ElMessage.warning('至少保留一个秒杀商品')
+    return
+  }
+  form.items.splice(index, 1)
+}
+
+async function submitForm() {
+  const valid = await formRef.value.validate().catch(() => false)
+  if (!valid) return
+  if (!form.timeRange?.[0] || !form.timeRange?.[1]) {
+    ElMessage.warning('请选择活动时间')
+    return
+  }
+  if (!form.items.length) {
+    ElMessage.warning('至少添加一个秒杀商品')
+    return
+  }
+
+  const seen = new Set()
+  for (let i = 0; i < form.items.length; i += 1) {
+    const item = form.items[i]
+    const skuId = Number(item.skuId)
+    if (!skuId) {
+      ElMessage.warning(`第 ${i + 1} 行请输入规格编号`)
+      return
+    }
+    if (seen.has(skuId)) {
+      ElMessage.warning(`规格编号 ${skuId} 重复添加`)
+      return
+    }
+    seen.add(skuId)
+    if (!(Number(item.seckillPrice) > 0)) {
+      ElMessage.warning(`第 ${i + 1} 行秒杀价必须大于 0`)
+      return
+    }
+    if (!(Number(item.stock) >= 1)) {
+      ElMessage.warning(`第 ${i + 1} 行库存至少为 1`)
+      return
+    }
+    if (!(Number(item.perUserLimit) >= 1)) {
+      ElMessage.warning(`第 ${i + 1} 行限购至少为 1`)
+      return
+    }
+  }
+
+  const payload = {
+    title: form.title.trim(),
+    startTime: form.timeRange[0],
+    endTime: form.timeRange[1],
+    items: form.items.map((item) => ({
+      skuId: Number(item.skuId),
+      seckillPrice: Number(item.seckillPrice),
+      stock: Number(item.stock),
+      perUserLimit: Number(item.perUserLimit)
+    }))
+  }
+
+  saving.value = true
+  try {
+    await createSeckillActivity(payload)
+    ElMessage.success('秒杀活动创建成功，商品已上架')
+    dialogVisible.value = false
+    await fetchList()
+  } catch (e) {
+    // 错误提示由拦截器统一处理
+  } finally {
+    saving.value = false
+  }
+}
+
+async function toggleStatus(row) {
+  const next = row.status === 1 ? 0 : 1
+  const action = next === 1 ? '启用' : '停用'
+  try {
+    await ElMessageBox.confirm(`确定${action}活动「${row.title}」吗？`, '提示', {
+      type: 'warning'
+    })
+  } catch (e) {
+    return
+  }
+  try {
+    await updateSeckillStatus(row.id, next)
+    ElMessage.success(`${action}成功`)
+    await fetchList()
+  } catch (e) {
+    // 拦截器已提示
+  }
+}
+
+async function fetchList() {
+  loading.value = true
+  try {
+    const data = await getSeckillActivities()
+    list.value = data || []
+  } catch (e) {
+    list.value = []
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(fetchList)
+</script>
+
+<template>
+  <div class="merchant-seckill">
+    <div class="page-head">
+      <div class="head-left">
+        <h1>秒杀管理</h1>
+        <span class="head-count">
+          共 {{ list.length }} 场活动 · {{ skuCount }} 个秒杀商品（仅本店铺）
+        </span>
+      </div>
+      <div class="head-actions">
+        <el-button :loading="loading" @click="fetchList">刷新</el-button>
+        <el-button type="primary" @click="openCreate">创建秒杀活动</el-button>
+      </div>
+    </div>
+
+    <div class="panel table-panel">
+      <el-table v-loading="loading" :data="list" row-key="id" style="width: 100%">
+        <el-table-column type="expand">
+          <template #default="{ row }">
+            <div class="expand-wrap">
+              <el-table :data="row.skus || []" size="small" class="sku-table">
+                <el-table-column prop="seckillSkuId" label="秒杀商品编号" width="110" />
+                <el-table-column prop="skuId" label="规格编号" width="90" />
+                <el-table-column prop="title" label="商品" min-width="180" />
+                <el-table-column prop="specs" label="规格" min-width="120" />
+                <el-table-column label="原价" width="100">
+                  <template #default="{ row: sku }">¥{{ sku.originalPrice }}</template>
+                </el-table-column>
+                <el-table-column label="秒杀价" width="100">
+                  <template #default="{ row: sku }">
+                    <span class="price">¥{{ sku.seckillPrice }}</span>
+                  </template>
+                </el-table-column>
+                <el-table-column label="剩余 / 总库存" width="130">
+                  <template #default="{ row: sku }">
+                    <span class="stock">{{ sku.stock }} / {{ sku.totalStock }}</span>
+                  </template>
+                </el-table-column>
+                <el-table-column label="已售" width="80">
+                  <template #default="{ row: sku }">{{ sku.soldCount }}</template>
+                </el-table-column>
+                <el-table-column label="限购" width="70">
+                  <template #default="{ row: sku }">{{ sku.perUserLimit }}</template>
+                </el-table-column>
+                <template #empty>
+                  <el-empty description="暂无秒杀商品" :image-size="50" />
+                </template>
+              </el-table>
+            </div>
+          </template>
+        </el-table-column>
+
+        <el-table-column prop="id" label="编号" width="70" />
+
+        <el-table-column label="活动名称" min-width="220">
+          <template #default="{ row }">
+            <div class="title-cell">
+              <span class="activity-title">{{ row.title }}</span>
+              <span class="phase-tag" :class="phaseClass[row.phase]">
+                {{ phaseText[row.phase] || '未知' }}
+              </span>
+            </div>
+          </template>
+        </el-table-column>
+
+        <el-table-column label="活动时间" min-width="290">
+          <template #default="{ row }">
+            <span class="time-text">
+              {{ formatDate(row.startTime) }} ~ {{ formatDate(row.endTime) }}
+            </span>
+          </template>
+        </el-table-column>
+
+        <el-table-column label="商品数" width="90">
+          <template #default="{ row }">{{ row.skus?.length || 0 }}</template>
+        </el-table-column>
+
+        <el-table-column label="状态" width="90">
+          <template #default="{ row }">
+            <span class="status-dot" :class="row.status === 1 ? 'on' : 'off'">
+              {{ row.status === 1 ? '启用' : '停用' }}
+            </span>
+          </template>
+        </el-table-column>
+
+        <el-table-column label="操作" width="130" align="right">
+          <template #default="{ row }">
+            <el-button
+              link
+              :type="row.status === 1 ? 'danger' : 'primary'"
+              @click="toggleStatus(row)"
+            >
+              {{ row.status === 1 ? '停用' : '启用' }}
+            </el-button>
+          </template>
+        </el-table-column>
+
+        <template #empty>
+          <el-empty description="暂无秒杀活动，点击右上角创建" :image-size="70" />
+        </template>
+      </el-table>
+    </div>
+
+    <el-dialog v-model="dialogVisible" title="创建秒杀活动" width="760px" append-to-body>
+      <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
+        <el-form-item label="活动名称" prop="title">
+          <el-input v-model="form.title" maxlength="64" placeholder="如：店铺双十二限时秒杀" />
+        </el-form-item>
+
+        <el-form-item label="活动时间" prop="timeRange">
+          <el-date-picker
+            v-model="form.timeRange"
+            type="datetimerange"
+            range-separator="至"
+            start-placeholder="开始时间"
+            end-placeholder="结束时间"
+            value-format="YYYY-MM-DDTHH:mm:ss"
+            style="width: 100%"
+          />
+        </el-form-item>
+
+        <el-form-item label="秒杀商品">
+          <div class="item-list">
+            <div v-for="(item, index) in form.items" :key="index" class="item-row">
+              <div class="item-index">{{ index + 1 }}</div>
+              <el-input
+                v-model="item.skuId"
+                class="item-field sku-field"
+                placeholder="本店铺规格编号"
+              />
+              <el-input
+                v-model="item.seckillPrice"
+                class="item-field"
+                placeholder="秒杀价"
+              >
+                <template #prepend>¥</template>
+              </el-input>
+              <el-input-number
+                v-model="item.stock"
+                class="item-number"
+                :min="1"
+                :max="999999"
+                controls-position="right"
+              />
+              <el-input-number
+                v-model="item.perUserLimit"
+                class="item-number"
+                :min="1"
+                :max="10"
+                controls-position="right"
+              />
+              <el-button link type="danger" @click="removeItem(index)">删除</el-button>
+            </div>
+            <div class="item-tip">
+              依次填写：规格编号、秒杀价、秒杀库存、每人限购。规格编号可在「商品管理」中查看；
+              只能选择本店铺商品，且秒杀价需低于原价。
+            </div>
+            <el-button plain class="add-item-btn" @click="addItem">+ 添加商品</el-button>
+          </div>
+        </el-form-item>
+      </el-form>
+
+      <template #footer>
+        <el-button @click="dialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="saving" @click="submitForm">创建并上架</el-button>
+      </template>
+    </el-dialog>
+  </div>
+</template>
+
+<style scoped>
+.merchant-seckill {
+  width: 100%;
+}
+
+.page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.head-left {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.page-head h1 {
+  margin: 0;
+  font-size: 22px;
+  color: #222;
+}
+
+.head-count {
+  font-size: 13px;
+  color: #999;
+}
+
+.head-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.panel {
+  background: #fff;
+  border-radius: 14px;
+  border: 1px solid #f2f2f2;
+  box-shadow: 0 4px 16px rgba(17, 24, 39, 0.04);
+}
+
+.table-panel {
+  padding: 10px 16px 16px;
+}
+
+.title-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.activity-title {
+  font-size: 14px;
+  font-weight: 500;
+  color: #333;
+}
+
+.phase-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+}
+
+.phase-tag.success {
+  background: #edf9f1;
+  color: #1f9d63;
+}
+
+.phase-tag.info {
+  background: #eef4ff;
+  color: #2f6fed;
+}
+
+.phase-tag.ended,
+.phase-tag.disabled {
+  background: #f5f7fa;
+  color: #909399;
+}
+
+.time-text {
+  font-size: 12px;
+  color: #666;
+}
+
+.status-dot {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+}
+
+.status-dot.on {
+  background: #edf9f1;
+  color: #1f9d63;
+}
+
+.status-dot.off {
+  background: #f5f7fa;
+  color: #909399;
+}
+
+.expand-wrap {
+  padding: 6px 12px 12px 48px;
+}
+
+.sku-table {
+  background: #fafbfc;
+  border-radius: 10px;
+}
+
+.price {
+  color: #e02e24;
+  font-weight: 600;
+}
+
+.stock {
+  color: #1f9d63;
+  font-weight: 500;
+}
+
+.item-list {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.item-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.item-index {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #eef4ff;
+  color: #2f6fed;
+  font-size: 11px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.item-field {
+  flex: 1;
+}
+
+.sku-field {
+  max-width: 160px;
+}
+
+.item-number {
+  width: 120px;
+  flex-shrink: 0;
+}
+
+.item-tip {
+  font-size: 12px;
+  color: #a8abb2;
+  line-height: 1.6;
+}
+
+.add-item-btn {
+  align-self: flex-start;
+}
+</style>

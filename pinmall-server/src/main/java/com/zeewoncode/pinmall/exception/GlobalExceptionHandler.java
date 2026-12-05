@@ -92,7 +92,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<Result<Void>> handleNotReadable(HttpMessageNotReadableException e) {
         log.warn("请求体解析失败: {}", e.getMessage());
-        return ResponseEntity.badRequest().body(Result.error(ErrorCode.PARAM_ERROR, "请求体格式错误"));
+        return ResponseEntity.badRequest().body(Result.error(ErrorCode.PARAM_ERROR, "提交的数据格式有误，请重试"));
     }
 
     /** 缺少必填请求参数 */
@@ -100,7 +100,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Result<Void>> handleMissingParam(MissingServletRequestParameterException e) {
         log.warn("缺少请求参数: {}", e.getParameterName());
         return ResponseEntity.badRequest()
-                .body(Result.error(ErrorCode.PARAM_ERROR, "缺少参数: " + e.getParameterName()));
+                .body(Result.error(ErrorCode.PARAM_ERROR, "请求信息不完整，请刷新后重试"));
     }
 
     /** 方法级权限不足（@PreAuthorize 抛出） */
