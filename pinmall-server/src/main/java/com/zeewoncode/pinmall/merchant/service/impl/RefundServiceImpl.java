@@ -20,7 +20,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -170,14 +169,8 @@ public class RefundServiceImpl implements RefundService {
             if (paymentMapper.updateAlreadyRefundStatusByOrderId(refund.getOrderId(), 3) != 1) {
                 throw new BaseException(ErrorCode.PAYMENT_STATUS_UPDATE_FAILED);
             }
-            if (orderDb.getDiscountAmount() != null
-                    && orderDb.getDiscountAmount().compareTo(BigDecimal.ZERO) > 0) {
-                UserCoupon userCoupon = UserCoupon.builder().status(0).usedAt(null)
-                        .userId(refund.getUserId()).orderId(refund.getOrderId()).build();
-                if (couponMapper.updateUserCouponStatusAndUsedAt(userCoupon) != 1) {
-                    throw new BaseException(ErrorCode.COUPON_UPDATE_FAILED);
-                }
-            }
+            // 按订单查券，避免把拼团/秒杀差价误判为优惠券
+            restoreCouponIfUsed(refund.getUserId(), refund.getOrderId());
         }
 
         try {
@@ -219,14 +212,8 @@ public class RefundServiceImpl implements RefundService {
         if (paymentMapper.updateAlreadyRefundStatusByOrderId(refund.getOrderId(), 3) != 1) {
             throw new BaseException(ErrorCode.PAYMENT_STATUS_UPDATE_FAILED);
         }
-        if (orderDb.getDiscountAmount() != null
-                && orderDb.getDiscountAmount().compareTo(BigDecimal.ZERO) > 0) {
-            UserCoupon userCoupon = UserCoupon.builder().status(0).usedAt(null)
-                    .userId(refund.getUserId()).orderId(refund.getOrderId()).build();
-            if (couponMapper.updateUserCouponStatusAndUsedAt(userCoupon) != 1) {
-                throw new BaseException(ErrorCode.COUPON_UPDATE_FAILED);
-            }
-        }
+        // 按订单查券，避免把拼团/秒杀差价误判为优惠券
+        restoreCouponIfUsed(refund.getUserId(), refund.getOrderId());
         if (orderDb.getGrouponInstanceId() != null) {
             GrouponInstance instance = grouponMapper.selectGrouponInstanceById(orderDb.getGrouponInstanceId());
             if (instance != null && instance.getStatus() == 0) {
@@ -247,6 +234,25 @@ public class RefundServiceImpl implements RefundService {
                     refund.getOrderId());
         } catch (Exception e) {
             log.warn("发送站内订单消息失败: userId={}", refund.getUserId(), e);
+        }
+    }
+
+    /**
+     * 订单实际使用过优惠券时才退券，拼团/秒杀订单的差价不计入优惠券。
+     */
+    private void restoreCouponIfUsed(Long userId, Long orderId) {
+        UserCoupon usedCoupon = couponMapper.selectUserCouponByUserIdAndOrderId(userId, orderId);
+        if (usedCoupon == null) {
+            return;
+        }
+        UserCoupon userCoupon = UserCoupon.builder()
+                .status(0)
+                .usedAt(null)
+                .userId(userId)
+                .orderId(orderId)
+                .build();
+        if (couponMapper.updateUserCouponStatusAndUsedAt(userCoupon) != 1) {
+            throw new BaseException(ErrorCode.COUPON_UPDATE_FAILED);
         }
     }
 
