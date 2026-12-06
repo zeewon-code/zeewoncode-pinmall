@@ -226,9 +226,8 @@ npm run build
 
 ## 文档
 
-- 接口定义：`docs/pinmall-api.openapi.json`（OpenAPI 3.0.1，已包含秒杀接口），可导入 Apifox、Postman 或 Swagger UI 调试。
-- 秒杀实现说明：`docs/秒杀功能实现说明.md`，包含数据库设计、Redis / Lua、RabbitMQ、补偿与测试记录。
-- 技术深化实施指南：`docs/技术深化实施指南.md`，包含缓存治理、库存防超卖、MQ、支付等专题。
+- 接口定义：`docs/pinmall-api.openapi.json`（OpenAPI 3.0.1），可导入 Apifox、Postman 或 Swagger UI 调试。
+
 
 鉴权方式：登录后携带请求头
 
