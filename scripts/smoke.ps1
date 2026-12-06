@@ -4,7 +4,7 @@ param(
     [string]$Base = 'http://localhost:8080/api',
     [string]$BuyerPhone = '13900000001',
     [string]$BuyerPwd = '123456',
-    [string]$SellerPhone = '13923514689',
+    [string]$SellerPhone = '13900000003',
     [string]$SellerPwd = '123456',
     [string]$AdminPhone = '13900000009',
     [string]$AdminPwd = '123456'

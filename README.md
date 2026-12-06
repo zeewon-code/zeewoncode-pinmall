@@ -262,7 +262,7 @@ powershell -ExecutionPolicy Bypass -File scripts/smoke.ps1 -Base http://localhos
 | 角色 | 手机号 | 密码 |
 |---|---|---|
 | 买家 | 13900000001 | 123456 |
-| 商家 | 13923514689 | 123456 |
+| 商家 | 13900000003 | 123456 |
 | 管理员 | 13900000009 | 123456 |
 
 ## 说明
@@ -270,5 +270,6 @@ powershell -ExecutionPolicy Bypass -File scripts/smoke.ps1 -Base http://localhos
 - 项目采用前后端分离，前端三端共用一套工程，通过路由与角色区分入口。
 - Redis 缓存 key 统一使用 `pinmall:cache:` 前缀，秒杀库存与结果使用 `pinmall:seckill:` 前缀。
 - 秒杀默认支持同步 / 异步两种模式：本地默认同步，Docker Compose 默认异步（RabbitMQ）。
+- Docker Compose 中 MySQL、Redis、RabbitMQ 端口只绑定 `127.0.0.1`，仅宿主机可访问，不暴露到局域网或公网。
 - 金额字段统一使用 `BigDecimal`，下单、扣库存、拼团、退款等写操作均在事务内完成。
 - 生产部署由 Nginx 托管前端静态资源，并反向代理 `/api` 与 `/uploads` 到后端。
