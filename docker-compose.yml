@@ -89,7 +89,7 @@ services:
       rabbitmq:
         condition: service_healthy
     volumes:
-      - uploads-data:/app/data/uploads
+      - ./data/uploads:/app/data/uploads
 
   web:
     build:
@@ -105,4 +105,3 @@ volumes:
   mysql-data:
   redis-data:
   rabbitmq-data:
-  uploads-data:
