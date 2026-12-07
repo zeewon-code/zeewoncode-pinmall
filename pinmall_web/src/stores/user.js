@@ -40,5 +40,10 @@ export const useUserStore = defineStore('user', () => {
     localStorage.removeItem('user')
   }
 
-  return { token, user, userType, nickname, avatar, setLogin, logout }
+  function updateProfile(data) {
+    user.value = { ...(user.value || {}), ...data }
+    localStorage.setItem('user', JSON.stringify(user.value))
+  }
+
+  return { token, user, userType, nickname, avatar, setLogin, logout, updateProfile }
 })

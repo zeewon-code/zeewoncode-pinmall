@@ -66,7 +66,7 @@ public interface GrouponMapper {
      * @param userId
      * @return
      */
-    @Select("select * from groupon_instance where define_id = #{defineId} and leader_user_id = #{userId}")
+    @Select("select * from groupon_instance where define_id = #{defineId} and leader_user_id = #{userId} and status in (0, 4) order by id desc limit 1")
     GrouponInstance selectGrouponInstanceByDefineIdAndLeaderUserId(Long defineId, Long userId);
 
     /**
@@ -75,7 +75,7 @@ public interface GrouponMapper {
      * @param instanceId
      * @return
      */
-    @Select("select * from orders where user_id = #{userId} and groupon_instance_id = #{instanceId}")
+    @Select("select * from orders where user_id = #{userId} and groupon_instance_id = #{instanceId} and status in (0, 1, 6) limit 1")
     Order selectOrderByUserIdAndInstanceId(Long userId, Long instanceId);
 
     /**
@@ -117,7 +117,7 @@ public interface GrouponMapper {
      * @param defineId
      * @return
      */
-    @Select("select id from groupon_instance where define_id = #{defineId}")
+    @Select("select id from groupon_instance where define_id = #{defineId} and status = 0")
     List<Long> selectGrouponInstanceByDefineId(Long defineId);
 
     /**
@@ -211,4 +211,17 @@ public interface GrouponMapper {
 
     @Update("UPDATE groupon_instance SET status = #{target} WHERE id = #{id} AND status = 0")
     int closeInstance(@Param("id") Long id, @Param("target") Integer target);
+
+    /**
+     * 支付成功后激活待支付拼团实例
+     */
+    @Update("UPDATE groupon_instance SET status = 0, current_count = 1, expire_at = #{expireAt} " +
+            "WHERE id = #{id} AND status = 4")
+    int activatePendingInstance(@Param("id") Long id, @Param("expireAt") LocalDateTime expireAt);
+
+    /**
+     * 关闭未支付的拼团实例
+     */
+    @Update("UPDATE groupon_instance SET status = 3 WHERE id = #{id} AND status = 4")
+    int closePendingInstance(@Param("id") Long id);
 }

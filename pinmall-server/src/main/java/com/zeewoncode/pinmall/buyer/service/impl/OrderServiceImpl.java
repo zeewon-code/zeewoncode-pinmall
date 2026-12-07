@@ -34,6 +34,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -83,6 +84,8 @@ public class OrderServiceImpl implements OrderService {
     private LockExecutor lockExecutor;
     @Autowired
     private SeckillOrderHook seckillOrderHook;
+    @Autowired
+    private GrouponMapper grouponMapper;
 
 
     //定义超时时长为 15 分钟
@@ -218,8 +221,18 @@ public class OrderServiceImpl implements OrderService {
             order.setDiscountAmount(BigDecimal.ZERO);
         }
 
+        // 运费：同一店铺内全部包邮则为 0，否则取不包邮商品中最高的固定运费
+        List<Spu> orderSpus = new ArrayList<>();
+        for (OrderItemDTO item : items) {
+            Spu spu = spuMap.get(skuMap.get(item.getSkuId()).getSpuId());
+            if (spu != null) {
+                orderSpus.add(spu);
+            }
+        }
+        BigDecimal shippingFee = calcShippingFee(orderSpus);
+        order.setShippingFee(shippingFee);
         order.setPayableAmount(order.getTotalAmount().subtract(order.getDiscountAmount())
-                .setScale(2, RoundingMode.HALF_UP));
+                .add(shippingFee).setScale(2, RoundingMode.HALF_UP));
         order.setPaymentId(null);
         order.setGrouponInstanceId(null);
         order.setStatus(0);
@@ -281,15 +294,20 @@ public class OrderServiceImpl implements OrderService {
     @Override
     public OrderPreviewVO previewOrder(OrderPreviewDTO orderPreviewDTO) {
         // orderPreviewReq中包含 商品规格id和数量的数组，以及用户优惠券id（可能为null）
-        // 1、计算订单总金额 totalAmount
+        // 1、计算订单总金额 totalAmount，并按店铺汇总商品用于计算运费
         OrderPreviewVO orderPreviewVO = new OrderPreviewVO();
         BigDecimal totalAmount = BigDecimal.ZERO;
+        Map<Long, List<Spu>> spusByMerchant = new LinkedHashMap<>();
         for (OrderItemDTO item : orderPreviewDTO.getItems()) {
             Long skuId = item.getSkuId();
             Integer quantity = item.getQuantity();
             Sku sku = skuMapper.selectSkuById(skuId);
             totalAmount = totalAmount.add(sku.getPrice().setScale(2, RoundingMode.HALF_UP)
                     .multiply(BigDecimal.valueOf(quantity)));
+            Spu spu = spuMapper.getSpuById(sku.getSpuId());
+            if (spu != null) {
+                spusByMerchant.computeIfAbsent(spu.getMerchantId(), k -> new ArrayList<>()).add(spu);
+            }
         }
         BigDecimal payableAmount = totalAmount;
         // 填充totalAmount字段
@@ -325,9 +343,36 @@ public class OrderServiceImpl implements OrderService {
                 orderPreviewVO.setDiscountAmount(discountAmount);
             }
         }
-        // 3. 设置实付金额 payableAmount
-        orderPreviewVO.setPayableAmount(payableAmount);
+        // 3. 计算运费（按店铺分别计算后汇总）
+        BigDecimal shippingFee = BigDecimal.ZERO;
+        for (List<Spu> merchantSpus : spusByMerchant.values()) {
+            shippingFee = shippingFee.add(calcShippingFee(merchantSpus));
+        }
+        shippingFee = shippingFee.setScale(2, RoundingMode.HALF_UP);
+        orderPreviewVO.setShippingFee(shippingFee);
+        // 4. 设置实付金额 payableAmount（商品金额 - 优惠 + 运费）
+        orderPreviewVO.setPayableAmount(payableAmount.add(shippingFee)
+                .setScale(2, RoundingMode.HALF_UP));
         return orderPreviewVO;
+    }
+
+    /**
+     * 计算同一店铺商品的运费：
+     * 全部包邮则为 0；存在不包邮商品时，取其中最高的固定运费（运费不叠加）
+     */
+    private BigDecimal calcShippingFee(Collection<Spu> spus) {
+        BigDecimal fee = BigDecimal.ZERO;
+        for (Spu spu : spus) {
+            if (spu == null || Integer.valueOf(1).equals(spu.getFreeShipping())) {
+                continue;
+            }
+            BigDecimal value = spu.getShippingFee() == null
+                    ? BigDecimal.ZERO : spu.getShippingFee();
+            if (value.compareTo(fee) > 0) {
+                fee = value;
+            }
+        }
+        return fee.setScale(2, RoundingMode.HALF_UP);
     }
 
     /**
@@ -357,6 +402,14 @@ public class OrderServiceImpl implements OrderService {
         }
         // 3.1 秒杀订单：回补秒杀库存（seckill_sku + Redis）
         seckillOrderHook.restoreIfSeckill(orderId);
+        // 3.2 团长取消未支付订单：关闭待支付拼团实例；团员未支付不占名额，无需减人数
+        if (order.getGrouponInstanceId() != null) {
+            GrouponInstance instance = grouponMapper.selectGrouponInstanceById(order.getGrouponInstanceId());
+            if (instance != null && instance.getStatus() == 4
+                    && instance.getLeaderUserId().equals(userId)) {
+                grouponMapper.closePendingInstance(instance.getId());
+            }
+        }
         // 4.退还优惠券(将优惠券状态改为未使用，status=0, used_at=null, order_id = null)
         // 判断是否使用了优惠券（秒杀订单的优惠来自秒杀价差，不存在用户券，不能直接按优惠金额退款）
         if (order.getDiscountAmount() != null && order.getDiscountAmount().compareTo(BigDecimal.ZERO) > 0) {
@@ -368,10 +421,7 @@ public class OrderServiceImpl implements OrderService {
                 }
             }
         }
-        // 5.删掉order_item表的数据
-        if (orderMapper.deleteByOrderId(orderId) != orderItems.size()) {
-            throw new BaseException(ErrorCode.ORDER_ITEMS_DELETE_FAILED);
-        }
+        // 5.保留 order_item 作为订单快照，取消后订单卡片仍能回显商品和图片
     }
 
     /**
@@ -432,6 +482,72 @@ public class OrderServiceImpl implements OrderService {
     }
 
     /**
+     * 支付成功后的订单状态：普通订单待发货；拼团订单待成团，成团后转待发货
+     */
+    private Integer resolvePaidOrderStatus(Order order, Long userId) {
+        Long instanceId = order.getGrouponInstanceId();
+        if (instanceId == null) {
+            return 1;
+        }
+        GrouponInstance instance = grouponMapper.selectGrouponInstanceById(instanceId);
+        if (instance == null) {
+            throw new BaseException(ErrorCode.GROUPON_INSTANCE_NOT_EXIST);
+        }
+        GrouponDefine define = grouponMapper.selectGrouponDefineById(instance.getDefineId());
+        if (define == null) {
+            throw new BaseException(ErrorCode.GROUPON_DEFINE_NOT_EXIST);
+        }
+        LocalDateTime now = LocalDateTime.now();
+        if (instance.getStatus() == 4) {
+            // 团长支付：激活拼团，成团倒计时从支付成功开始
+            if (grouponMapper.activatePendingInstance(instanceId,
+                    now.plusHours(define.getExpireHours())) != 1) {
+                throw new BaseException(ErrorCode.GROUPON_INSTANCE_STATUS_FALSE);
+            }
+            instance = grouponMapper.selectGrouponInstanceById(instanceId);
+            if (instance.getCurrentCount() >= instance.getTargetCount()) {
+                grouponMapper.updateGrouponInstanceStatus(instanceId, 1);
+                return 1;
+            }
+            return 6;
+        }
+        if (instance.getStatus() != 0) {
+            throw new BaseException(ErrorCode.GROUPON_INSTANCE_STATUS_FALSE);
+        }
+        if (instance.getExpireAt().isBefore(now)) {
+            throw new BaseException(ErrorCode.GROUPON_INSTANCE_EXPIRED);
+        }
+        // 团员支付：占用一个拼团名额
+        if (grouponMapper.addGrouponInstanceCurrentCount(instanceId) != 1) {
+            throw new BaseException(ErrorCode.GROUPON_INSTANCE_COUNT_ENOUGH);
+        }
+        GrouponInstance updated = grouponMapper.selectGrouponInstanceById(instanceId);
+        if (updated.getStatus() == 1) {
+            // 刚好成团：所有已支付待成团订单转为待发货
+            orderMapper.updateOrdersStatusByInstanceIdAndStatus(instanceId, 6, 1);
+            notifyGrouponSuccess(instanceId);
+            return 1;
+        }
+        return 6;
+    }
+
+    private void notifyGrouponSuccess(Long instanceId) {
+        for (Order paidOrder : orderMapper.selectOrdersByInstanceIdAndStatus(instanceId, 1)) {
+            try {
+                pushNotificationService.send(
+                        paidOrder.getUserId(),
+                        NotificationType.GROUPON.getType(),
+                        "拼团成功",
+                        "已成团，等待发货",
+                        NotificationType.GROUPON.getBizType(),
+                        instanceId);
+            } catch (Exception e) {
+                log.warn("发送拼团成功通知失败, userId={}", paidOrder.getUserId(), e);
+            }
+        }
+    }
+
+    /**
      * 支付单个订单（单个支付与批量支付共用）
      */
     private PayVO doPay(Long id, Long userId) {
@@ -478,8 +594,9 @@ public class OrderServiceImpl implements OrderService {
         if (paymentMapper.insert(payment) != 1) {
             throw new BaseException(ErrorCode.PAYMENT_CREATE_FAILED);
         }
-        // 4.订单状态修改为1 （待发货）
-        Order build = Order.builder().id(id).status(1).userId(userId).build();
+        // 4.拼团订单支付成功后进入待成团，普通订单进入待发货
+        Integer paidStatus = resolvePaidOrderStatus(order, userId);
+        Order build = Order.builder().id(id).status(paidStatus).userId(userId).build();
         if (orderMapper.update(build) != 1) {
             throw new BaseException(ErrorCode.ORDER_STATUS_UPDATE_FAILED);
         }
@@ -491,9 +608,9 @@ public class OrderServiceImpl implements OrderService {
             }
         }
         try {
-            String content = String.format(
-                    "订单：「%s」，您已支付，请等待发货",
-                    order.getOrderNo());
+            String content = paidStatus == 6
+                    ? String.format("订单：「%s」，您已支付，等待拼团成功", order.getOrderNo())
+                    : String.format("订单：「%s」，您已支付，请等待发货", order.getOrderNo());
             pushNotificationService.send(
                     userId,
                     NotificationType.ORDER.getType(),
@@ -628,8 +745,8 @@ public class OrderServiceImpl implements OrderService {
         BigDecimal amount;
         List<RefundItem> refundItems = new ArrayList<>();
 
-        if (order.getStatus() == 1) {
-            // 待发货：仅退款，整单
+        if (order.getStatus() == 1 || order.getStatus() == 6) {
+            // 待发货/待成团：仅退款，整单
             refundType = 1;
             amount = order.getPayableAmount();
         } else if (order.getStatus() == 2 || order.getStatus() == 3) {

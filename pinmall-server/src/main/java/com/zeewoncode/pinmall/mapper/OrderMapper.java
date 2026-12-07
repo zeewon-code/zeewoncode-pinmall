@@ -84,11 +84,11 @@ public interface OrderMapper {
      */
     @Insert("INSERT INTO orders (order_no, user_id, merchant_id, address_id, " +
             "receiver_name, receiver_phone, receiver_address, total_amount, " +
-            "discount_amount, payable_amount, payment_id, groupon_instance_id, " +
+            "discount_amount, shipping_fee, payable_amount, payment_id, groupon_instance_id, " +
             "status, cancel_type, paid_at, completed_at) " +
             "VALUES (#{orderNo}, #{userId}, #{merchantId}, #{addressId}, " +
             "#{receiverName}, #{receiverPhone}, #{receiverAddress}, #{totalAmount}, " +
-            "#{discountAmount}, #{payableAmount}, #{paymentId}, #{grouponInstanceId}, " +
+            "#{discountAmount}, #{shippingFee}, #{payableAmount}, #{paymentId}, #{grouponInstanceId}, " +
             "#{status}, #{cancelType}, #{paidAt}, #{completedAt})")
     @Options(useGeneratedKeys = true, keyProperty = "id", keyColumn = "id")
     int insert(Order order);
@@ -250,11 +250,17 @@ public interface OrderMapper {
     @Update("UPDATE orders SET status = 5, cancel_type = 2 WHERE id = #{id} AND status = 0")
     int closeTimeoutOrder(@Param("id") Long id);
 
-    @Select("SELECT * FROM orders WHERE groupon_instance_id = #{instanceId} AND status IN (0, 1)")
+    @Select("SELECT * FROM orders WHERE groupon_instance_id = #{instanceId} AND status IN (0, 1, 6)")
     List<Order> selectGrouponOrders(@Param("instanceId") Long instanceId);
 
-    @Update("UPDATE orders SET status = 4, cancel_type = 3 WHERE id = #{id} AND status IN (0, 1)")
+    @Update("UPDATE orders SET status = 4, cancel_type = 3 WHERE id = #{id} AND status IN (0, 1, 6)")
     int cancelGrouponOrder(@Param("id") Long id);
+
+    @Update("UPDATE orders SET status = #{toStatus} " +
+            "WHERE groupon_instance_id = #{instanceId} AND status = #{fromStatus}")
+    int updateOrdersStatusByInstanceIdAndStatus(@Param("instanceId") Long instanceId,
+                                                @Param("fromStatus") Integer fromStatus,
+                                                @Param("toStatus") Integer toStatus);
 
     @Select("SELECT * FROM orders " +
             "WHERE groupon_instance_id = #{instanceId} AND status = #{status}")

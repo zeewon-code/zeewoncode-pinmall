@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getOrders, payOrder, cancelOrder, receiveOrder } from '@/api/order'
@@ -13,11 +13,36 @@ const orders = ref([])
 const total = ref(0)
 const brokenImages = ref(new Set())
 const pageSize = 5
+const now = ref(Date.now())
+let countdownTimer = null
+
+onMounted(() => {
+  countdownTimer = setInterval(() => {
+    now.value = Date.now()
+  }, 1000)
+})
+
+onUnmounted(() => {
+  if (countdownTimer) clearInterval(countdownTimer)
+})
+
+function countdownText(order) {
+  if (!order?.payExpireTime) return ''
+  const end = new Date(order.payExpireTime).getTime()
+  const diff = end - now.value
+  if (!Number.isFinite(end)) return ''
+  if (diff <= 0) return '已超时'
+  const totalSeconds = Math.floor(diff / 1000)
+  const minutes = Math.floor(totalSeconds / 60)
+  const seconds = totalSeconds % 60
+  return `剩余 ${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
+}
 
 const statusTabs = [
   { label: '全部', value: null },
   { label: '待付款', value: 0 },
   { label: '待发货', value: 1 },
+  { label: '待成团', value: 6 },
   { label: '待收货', value: 2 },
   { label: '已完成', value: 3 },
   { label: '已取消', value: 4 },
@@ -204,9 +229,12 @@ async function handleReceive(order) {
             <span class="order-no">订单号 {{ order.orderNo }}</span>
             <span class="order-date">{{ formatDate(order.createAt) }}</span>
           </div>
-          <span class="status-tag" :class="`status-${order.status}`">
-            {{ order.statusText }}
-          </span>
+          <div class="order-head-right">
+            <span v-if="order.status === 0" class="pay-countdown">{{ countdownText(order) }}</span>
+            <span class="status-tag" :class="`status-${order.status}`">
+              {{ order.statusText }}
+            </span>
+          </div>
         </div>
 
         <div class="order-items">
@@ -258,7 +286,7 @@ async function handleReceive(order) {
                 去支付
               </button>
             </template>
-            <template v-else-if="order.status === 1">
+            <template v-else-if="order.status === 1 || order.status === 6">
               <button type="button" class="btn btn-plain" @click="goRefund(order)">
                 申请退款
               </button>
@@ -269,7 +297,10 @@ async function handleReceive(order) {
               </button>
             </template>
             <template v-else-if="order.status === 3">
-              <button type="button" class="btn btn-plain" @click="router.push('/orders/unreviewed')">
+              <button v-if="order.reviewed" type="button" class="btn btn-ghost" disabled>
+                已评价
+              </button>
+              <button v-else type="button" class="btn btn-plain" @click="router.push('/orders/unreviewed')">
                 去评价
               </button>
             </template>
@@ -431,6 +462,18 @@ async function handleReceive(order) {
 .order-date {
   font-size: 12px;
   color: #a8abb2;
+}
+
+.order-head-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.pay-countdown {
+  font-size: 12px;
+  color: #e02e24;
 }
 
 .status-tag {

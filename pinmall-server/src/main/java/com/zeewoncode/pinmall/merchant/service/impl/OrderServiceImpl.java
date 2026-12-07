@@ -228,7 +228,7 @@ public class OrderServiceImpl implements OrderService {
                     "商家已发货",
                     content,
                     NotificationType.SHIPMENT.getBizType(),
-                    shipment.getId());
+                    orderDb.getId());
         } catch (Exception e) {
             log.warn("发送站内订单消息失败: userId={}", orderDb.getUserId(), e);
         }

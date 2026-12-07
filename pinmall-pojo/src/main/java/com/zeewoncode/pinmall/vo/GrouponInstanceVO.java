@@ -26,6 +26,7 @@ public class GrouponInstanceVO implements Serializable {
     private Integer remainCount;
     private Integer status;
     private LocalDateTime expireAt;
+    private Long orderId;
     private String orderNo;
     private Integer role; // 角色 1:团长（我发起的拼团） 2:参与者（我参加的拼团）
 }

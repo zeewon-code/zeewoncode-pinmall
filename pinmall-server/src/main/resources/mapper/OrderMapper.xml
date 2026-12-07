@@ -20,6 +20,8 @@
         <result property="statusText" column="status_text"/>
         <result property="totalAmount" column="total_amount"/>
         <result property="payableAmount" column="payable_amount"/>
+        <result property="reviewed" column="reviewed"/>
+        <result property="payExpireTime" column="pay_expire_time"/>
         <result property="createAt" column="created_at"/>
 <!--        collection 嵌套 ResultMap: 一条订单 -> 多条明细-->
         <collection property="items"
@@ -30,6 +32,7 @@
     <!-- ==================== 主查询：已完成但未评价的订单 ==================== -->
     <select id="selectUnreviewedOrdersPage" resultMap="OrderCardMap">
         SELECT id, order_no, status, total_amount, payable_amount, created_at,
+            0 AS reviewed,
             CASE status
                 WHEN 0 THEN '待付款'
                 WHEN 1 THEN '待发货'
@@ -76,8 +79,11 @@
                    WHEN 3 THEN '已完成'
                    WHEN 4 THEN '已取消'
                    WHEN 5 THEN '已关闭'
+                   WHEN 6 THEN '待成团'
                    ELSE '未知状态'
-                   END AS status_text
+                   END AS status_text,
+               DATE_ADD(created_at, INTERVAL 15 MINUTE) AS pay_expire_time,
+               EXISTS(SELECT 1 FROM product_review pr WHERE pr.order_id = orders.id) AS reviewed
         FROM orders
         <where>
             <if test="userId != null">
@@ -105,8 +111,10 @@
         <result property="orderNo" column="order_no"/>
         <result property="status" column="status"/>
         <result property="statusText" column="status_text"/>
+        <result property="reviewed" column="reviewed"/>
         <result property="createAt" column="created_at"/>
         <result property="totalAmount" column="total_amount"/>
+        <result property="shippingFee" column="shipping_fee"/>
         <result property="payableAmount" column="payable_amount"/>
         <!--        collection 嵌套 ResultMap: 一条订单 -> 多条明细-->
         <collection property="items"
@@ -114,7 +122,7 @@
                     select="com.zeewoncode.pinmall.mapper.OrderMapper.selectItemsByOrderId"/>
     </resultMap>
     <select id="selectOrderDetail" resultType="com.zeewoncode.pinmall.entity.OrderDetail" resultMap="OrderDetailMap">
-        SELECT id, order_no, status, total_amount, discount_amount, payable_amount, created_at,
+        SELECT id, order_no, status, total_amount, discount_amount, shipping_fee, payable_amount, created_at,
             CASE status
                 WHEN 0 THEN '待付款'
                 WHEN 1 THEN '待发货'
@@ -122,8 +130,10 @@
                 WHEN 3 THEN '已完成'
                 WHEN 4 THEN '已取消'
                 WHEN 5 THEN '已关闭'
+                WHEN 6 THEN '待成团'
             ELSE '未知状态'
-            END AS status_text
+            END AS status_text,
+            EXISTS(SELECT 1 FROM product_review pr WHERE pr.order_id = orders.id) AS reviewed
         FROM orders
         WHERE id = #{orderId}
         <if test="userId != null">
@@ -143,6 +153,7 @@
             <if test="receiverAddress != null">receiver_address = #{receiverAddress},</if>
             <if test="totalAmount != null">total_amount = #{totalAmount},</if>
             <if test="discountAmount != null">discount_amount = #{discountAmount},</if>
+            <if test="shippingFee != null">shipping_fee = #{shippingFee},</if>
             <if test="payableAmount != null">payable_amount = #{payableAmount},</if>
             <if test="paymentId != null">payment_id = #{paymentId},</if>
             <if test="grouponInstanceId != null">groupon_instance_id = #{grouponInstanceId},</if>
@@ -206,7 +217,7 @@
     <select id="selectGmv" resultType="java.math.BigDecimal">
         select COALESCE(sum(payable_amount), 0)
         from orders
-        where status in (1,2,3)
+        where status in (1,2,3,6)
         <if test="now != null and nowPlusOneDay != null">
             AND created_at &gt;= #{now} AND created_at &lt; #{nowPlusOneDay}
         </if>
@@ -227,6 +238,7 @@
                 WHEN 2 THEN '待收货'
                 WHEN 3 THEN '已完成'
                 WHEN 4 THEN '已取消'
+                WHEN 6 THEN '待成团'
                 ELSE '已关闭'
            END AS statusName
         from orders

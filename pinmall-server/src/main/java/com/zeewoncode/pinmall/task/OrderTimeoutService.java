@@ -68,9 +68,14 @@ public class OrderTimeoutService {
                     .build());
         }
 
-        // 4. 拼团订单减少人数
+        // 4. 团长未支付超时：关闭待支付拼团实例；团员未支付不占名额
         if (order.getGrouponInstanceId() != null) {
-            grouponMapper.reduceGrouponInstanceCurrentCount(order.getGrouponInstanceId());
+            GrouponInstance instance =
+                    grouponMapper.selectGrouponInstanceById(order.getGrouponInstanceId());
+            if (instance != null && instance.getStatus() == 4
+                    && instance.getLeaderUserId().equals(order.getUserId())) {
+                grouponMapper.closePendingInstance(instance.getId());
+            }
         }
 
         log.info("超时关闭订单: orderId={}", orderId);

@@ -1550,6 +1550,141 @@
         ]
       }
     },
+    "/api/reviews/my": {
+      "get": {
+        "summary": "我的评价记录",
+        "deprecated": false,
+        "description": "当前登录买家发表过的评价，支持按评分筛选。",
+        "operationId": "listMyReviews",
+        "tags": [
+          "C端-评价"
+        ],
+        "parameters": [
+          {
+            "name": "rating",
+            "in": "query",
+            "description": "评分筛选（1~5），不传为全部",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "integer",
+              "default": 1
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "",
+            "required": false,
+            "example": "",
+            "schema": {
+              "type": "integer",
+              "default": 10
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "我的评价记录（分页）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "example": 200
+                    },
+                    "msg": {
+                      "type": "string",
+                      "example": "ok"
+                    },
+                    "data": {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/PageResult"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "records": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "integer"
+                                  },
+                                  "spuId": {
+                                    "type": "integer"
+                                  },
+                                  "spuTitle": {
+                                    "type": "string"
+                                  },
+                                  "spuMainImage": {
+                                    "type": "string"
+                                  },
+                                  "specs": {
+                                    "type": "string"
+                                  },
+                                  "rating": {
+                                    "type": "integer"
+                                  },
+                                  "content": {
+                                    "type": "string"
+                                  },
+                                  "images": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "createdAt": {
+                                    "type": "string"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {}
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized",
+            "description": "未登录 / token 失效"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden",
+            "description": "无权限（角色不匹配，如买家访问商家接口）"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError",
+            "description": "服务端异常"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth1": []
+          }
+        ]
+      }
+    },
     "/api/reviews": {
       "post": {
         "summary": "发表评价",

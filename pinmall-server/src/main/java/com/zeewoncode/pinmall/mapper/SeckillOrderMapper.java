@@ -44,6 +44,11 @@ public interface SeckillOrderMapper {
     int markFailed(@Param("requestId") String requestId,
                    @Param("reason") String reason);
 
+    @Update("UPDATE seckill_order SET status = 2, fail_reason = #{reason} " +
+            "WHERE order_id = #{orderId} AND status = 1")
+    int markClosedByOrderId(@Param("orderId") Long orderId,
+                            @Param("reason") String reason);
+
     @Select("SELECT * FROM seckill_order " +
             "WHERE status = 0 AND created_at < #{deadline} LIMIT 200")
     List<SeckillOrder> selectStaleProcessing(LocalDateTime deadline);

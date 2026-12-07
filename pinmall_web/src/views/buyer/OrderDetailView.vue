@@ -32,7 +32,7 @@ const activeRefund = computed(() =>
 
 const canApplyRefund = computed(
   () =>
-    [1, 2, 3].includes(detail.value?.status) &&
+    [1, 2, 3, 6].includes(detail.value?.status) &&
     !activeRefund.value
 )
 
@@ -56,6 +56,8 @@ const statusDesc = computed(() => {
       return '订单已取消'
     case 5:
       return '订单已关闭'
+    case 6:
+      return '拼团进行中，成团后商家会尽快发货'
     default:
       return ''
   }
@@ -71,6 +73,8 @@ const statusTheme = computed(() => {
       return 'theme-transit'
     case 3:
       return 'theme-done'
+    case 6:
+      return 'theme-pending'
     default:
       return 'theme-closed'
   }
@@ -318,7 +322,7 @@ watch(() => route.params.id, fetchDetail, { immediate: true })
               去支付
             </button>
           </template>
-          <template v-else-if="detail.status === 1 && canApplyRefund">
+          <template v-else-if="(detail.status === 1 || detail.status === 6) && canApplyRefund">
             <button type="button" class="hero-btn solid" @click="openRefundDialog">
               申请退款
             </button>
@@ -337,7 +341,20 @@ watch(() => route.params.id, fetchDetail, { immediate: true })
             </button>
           </template>
           <template v-else-if="detail.status === 3">
-            <button type="button" class="hero-btn solid" @click="router.push('/orders/unreviewed')">
+            <button
+              v-if="detail.reviewed"
+              type="button"
+              class="hero-btn ghost"
+              disabled
+            >
+              已评价
+            </button>
+            <button
+              v-else
+              type="button"
+              class="hero-btn solid"
+              @click="router.push('/orders/unreviewed')"
+            >
               去评价
             </button>
             <button
@@ -437,6 +454,10 @@ watch(() => route.params.id, fetchDetail, { immediate: true })
         <div v-if="discountAmount > 0" class="amount-row">
           <span>优惠金额</span>
           <span class="discount">- ¥{{ detail.discountAmount }}</span>
+        </div>
+        <div class="amount-row">
+          <span>运费</span>
+          <span>{{ Number(detail.shippingFee || 0) > 0 ? `+ ¥${detail.shippingFee}` : '包邮' }}</span>
         </div>
         <div class="amount-row total">
           <span>实付金额</span>

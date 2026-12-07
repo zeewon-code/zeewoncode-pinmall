@@ -190,7 +190,8 @@ onMounted(fetchList)
             <button
               type="button"
               class="btn btn-ghost"
-              @click="router.push('/orders')"
+              :disabled="!row.orderId"
+              @click="row.orderId && router.push(`/orders/${row.orderId}`)"
             >
               查看订单
             </button>

@@ -24,6 +24,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -142,6 +143,11 @@ public class SeckillOrderService {
         if (discount.compareTo(BigDecimal.ZERO) < 0) {
             discount = BigDecimal.ZERO;
         }
+        // 秒杀商品同样按商品设置的包邮规则计算运费
+        BigDecimal shippingFee = Integer.valueOf(1).equals(spu.getFreeShipping())
+                ? BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP)
+                : (spu.getShippingFee() == null ? BigDecimal.ZERO : spu.getShippingFee())
+                        .setScale(2, RoundingMode.HALF_UP);
 
         String receiverName = address == null ? "秒杀用户" : address.getReceiverName();
         String receiverPhone = address == null ? "00000000000" : address.getReceiverPhone();
@@ -163,7 +169,9 @@ public class SeckillOrderService {
                 .receiverAddress(receiverAddress)
                 .totalAmount(original)
                 .discountAmount(discount)
-                .payableAmount(seckillPrice)
+                .shippingFee(shippingFee)
+                .payableAmount(seckillPrice.add(shippingFee)
+                        .setScale(2, RoundingMode.HALF_UP))
                 .status(0)
                 .build();
     }

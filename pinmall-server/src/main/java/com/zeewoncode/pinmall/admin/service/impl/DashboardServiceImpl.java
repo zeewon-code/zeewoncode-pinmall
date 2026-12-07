@@ -178,7 +178,8 @@ public class DashboardServiceImpl implements DashboardService {
         WAIT_RECEIVE(2, "待收货"),
         COMPLETED(3, "已完成"),
         CANCELLED(4, "已取消"),
-        CLOSED_TIMEOUT(5, "已关闭(超时)");
+        CLOSED_TIMEOUT(5, "已关闭(超时)"),
+        WAIT_GROUPON(6, "待成团");
 
         private final Integer code;
         private final String desc;

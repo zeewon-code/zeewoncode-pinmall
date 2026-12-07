@@ -129,4 +129,23 @@ public class ReviewServiceImpl implements ReviewService {
         ReviewCreateResult result = ReviewCreateResult.builder().reviewId(productReview.getId()).build();
         return result;
     }
+
+    /**
+     * 我的评价记录
+     * @param page
+     * @param size
+     * @param rating
+     * @param userId
+     * @return
+     */
+    @Override
+    public PageResult<ReviewVO> getMyReviews(Integer page, Integer size, Integer rating, Long userId) {
+        PageHelper.startPage(page, size);
+        List<ReviewVO> reviewList = reviewMapper.selectMyReviewList(userId, rating);
+        PageInfo<ReviewVO> pageInfo = new PageInfo<>(reviewList);
+        if (reviewList.isEmpty()) {
+            return PageResult.empty(pageInfo);
+        }
+        return PageResult.of(pageInfo, reviewList);
+    }
 }

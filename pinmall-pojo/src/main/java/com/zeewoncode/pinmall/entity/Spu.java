@@ -6,6 +6,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.io.Serializable;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Data
@@ -22,6 +23,8 @@ public class Spu implements Serializable {
     private String mainImage;
     private String images;
     private String details;
+    private Integer freeShipping;
+    private BigDecimal shippingFee;
     private Integer sales;
     private Integer status;
     private LocalDateTime createdAt;

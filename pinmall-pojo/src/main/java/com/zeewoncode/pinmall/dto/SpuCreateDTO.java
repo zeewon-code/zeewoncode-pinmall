@@ -11,6 +11,7 @@ import lombok.NoArgsConstructor;
 
 import javax.validation.constraints.NotNull;
 import java.io.Serializable;
+import java.math.BigDecimal;
 import java.util.List;
 
 @Data
@@ -31,6 +32,8 @@ public class SpuCreateDTO implements Serializable {
     private String mainImage;
     private List<String> images;
     private String details;
+    private Integer freeShipping; // 是否包邮 1是 0否
+    private BigDecimal shippingFee; // 不包邮时的固定运费
     @NotEmpty(message = "所创建的规格至少为1个")
     private List<SkuDTO> skus;
 }

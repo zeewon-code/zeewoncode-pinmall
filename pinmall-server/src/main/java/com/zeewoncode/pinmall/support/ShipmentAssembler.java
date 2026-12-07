@@ -97,6 +97,7 @@ public class ShipmentAssembler {
             case 3 -> "已完成";
             case 4 -> "已取消";
             case 5 -> "已关闭";
+            case 6 -> "待成团";
             default -> "未知状态";
         };
     }

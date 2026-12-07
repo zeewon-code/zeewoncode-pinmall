@@ -71,7 +71,7 @@ CREATE TABLE IF NOT EXISTS `seckill_order` (
   `activity_id` bigint unsigned NOT NULL,
   `seckill_sku_id` bigint unsigned NOT NULL,
   `order_id` bigint unsigned DEFAULT NULL COMMENT '创建成功后的订单id',
-  `status` tinyint NOT NULL DEFAULT '0' COMMENT '0处理中 1成功 2失败',
+  `status` tinyint NOT NULL DEFAULT '0' COMMENT '0处理中 1成功 2失败/已关闭',
   `fail_reason` varchar(128) DEFAULT NULL,
   `success_key` varchar(64)
       GENERATED ALWAYS AS (

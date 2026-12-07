@@ -1,5 +1,6 @@
 package com.zeewoncode.pinmall.support;
 
+import com.zeewoncode.pinmall.cache.SeckillResultCache;
 import com.zeewoncode.pinmall.cache.SeckillStockService;
 import com.zeewoncode.pinmall.entity.SeckillOrder;
 import com.zeewoncode.pinmall.mapper.SeckillOrderMapper;
@@ -9,7 +10,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 /**
- * 秒杀订单取消/超时后的库存回补钩子
+ * 秒杀订单取消/退款后的库存回补钩子
  */
 @Slf4j
 @Service
@@ -19,21 +20,29 @@ public class SeckillOrderHook {
     private final SeckillOrderMapper seckillOrderMapper;
     private final SeckillSkuMapper seckillSkuMapper;
     private final SeckillStockService stockService;
+    private final SeckillResultCache resultCache;
 
     /**
-     * 普通取消/超时关闭订单后调用：
-     * 如果是秒杀订单，回补 seckill_sku 库存和 Redis 库存
+     * 普通取消/超时关闭/退款后调用：
+     * 如果是秒杀订单，回补 seckill_sku 库存、Redis 库存，并释放用户购买资格
      */
     public void restoreIfSeckill(Long orderId) {
         SeckillOrder record = seckillOrderMapper.selectByOrderId(orderId);
-        if (record == null) {
+        if (record == null || !Integer.valueOf(1).equals(record.getStatus())) {
             return;
         }
-        int restored = seckillSkuMapper.restoreStock(record.getSeckillSkuId());
-        if (restored == 1) {
-            stockService.incrementAfterCommit(record.getSeckillSkuId());
-            log.info("秒杀库存已回补, orderId={}, seckillSkuId={}",
-                    orderId, record.getSeckillSkuId());
+        // 先原子地把成功记录关闭，避免取消和退款并发时重复回补
+        if (seckillOrderMapper.markClosedByOrderId(orderId, "订单取消或退款") != 1) {
+            return;
         }
+        if (seckillSkuMapper.restoreStock(record.getSeckillSkuId()) != 1) {
+            log.warn("秒杀库存回补失败, orderId={}, seckillSkuId={}",
+                    orderId, record.getSeckillSkuId());
+            return;
+        }
+        stockService.restoreAfterCommit(record.getSeckillSkuId(), record.getUserId());
+        resultCache.delete(record.getRequestId());
+        log.info("秒杀库存已回补并释放购买资格, orderId={}, seckillSkuId={}, userId={}",
+                orderId, record.getSeckillSkuId(), record.getUserId());
     }
 }

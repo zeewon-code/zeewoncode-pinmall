@@ -6,12 +6,15 @@ import {
   createSeckillActivity,
   updateSeckillStatus
 } from '@/api/merchant/seckill'
+import { getMerchantSpus, getMerchantSpuDetail } from '@/api/merchant/spu'
 
 const loading = ref(false)
 const list = ref([])
 const dialogVisible = ref(false)
 const saving = ref(false)
 const formRef = ref()
+const spuOptions = ref([])
+const spuLoading = ref(false)
 
 const phaseText = {
   ONGOING: '进行中',
@@ -29,7 +32,10 @@ const phaseClass = {
 
 function newItem() {
   return {
+    spuId: null,
     skuId: null,
+    skuOptions: [],
+    skusLoading: false,
     seckillPrice: null,
     stock: 10,
     perUserLimit: 1
@@ -73,7 +79,48 @@ function resetForm() {
 
 function openCreate() {
   resetForm()
+  loadSpuOptions()
   dialogVisible.value = true
+}
+
+async function loadSpuOptions() {
+  spuLoading.value = true
+  try {
+    const data = await getMerchantSpus({ page: 1, size: 200, status: 1 })
+    spuOptions.value = data?.records || []
+  } catch (e) {
+    spuOptions.value = []
+  } finally {
+    spuLoading.value = false
+  }
+}
+
+async function handleSpuChange(item) {
+  item.skuId = null
+  item.skuOptions = []
+  if (!item.spuId) return
+  item.skusLoading = true
+  try {
+    const data = await getMerchantSpuDetail(item.spuId)
+    item.skuOptions = data?.skus || []
+  } catch (e) {
+    item.skuOptions = []
+  } finally {
+    item.skusLoading = false
+  }
+}
+
+function formatSkuLabel(sku) {
+  let specs = sku?.specs || ''
+  try {
+    const parsed = JSON.parse(specs)
+    if (parsed && typeof parsed === 'object') {
+      specs = Object.values(parsed).join(' / ')
+    }
+  } catch (e) {
+    // 非 JSON 规格原样展示
+  }
+  return specs ? `${specs}（¥${sku.price}）` : `规格 ${sku?.id}（¥${sku?.price}）`
 }
 
 function addItem() {
@@ -103,9 +150,13 @@ async function submitForm() {
   const seen = new Set()
   for (let i = 0; i < form.items.length; i += 1) {
     const item = form.items[i]
+    if (!item.spuId) {
+      ElMessage.warning(`第 ${i + 1} 行请选择商品`)
+      return
+    }
     const skuId = Number(item.skuId)
     if (!skuId) {
-      ElMessage.warning(`第 ${i + 1} 行请输入规格编号`)
+      ElMessage.warning(`第 ${i + 1} 行请选择商品规格`)
       return
     }
     if (seen.has(skuId)) {
@@ -311,11 +362,34 @@ onMounted(fetchList)
           <div class="item-list">
             <div v-for="(item, index) in form.items" :key="index" class="item-row">
               <div class="item-index">{{ index + 1 }}</div>
-              <el-input
+              <el-select
+                v-model="item.spuId"
+                class="item-field spu-field"
+                placeholder="选择商品"
+                filterable
+                :loading="spuLoading"
+                @change="handleSpuChange(item)"
+              >
+                <el-option
+                  v-for="spu in spuOptions"
+                  :key="spu.id"
+                  :label="spu.title"
+                  :value="spu.id"
+                />
+              </el-select>
+              <el-select
                 v-model="item.skuId"
                 class="item-field sku-field"
-                placeholder="本店铺规格编号"
-              />
+                placeholder="选择规格"
+                :loading="item.skusLoading"
+              >
+                <el-option
+                  v-for="sku in item.skuOptions"
+                  :key="sku.id"
+                  :label="formatSkuLabel(sku)"
+                  :value="sku.id"
+                />
+              </el-select>
               <el-input
                 v-model="item.seckillPrice"
                 class="item-field"
@@ -340,7 +414,7 @@ onMounted(fetchList)
               <el-button link type="danger" @click="removeItem(index)">删除</el-button>
             </div>
             <div class="item-tip">
-              依次填写：规格编号、秒杀价、秒杀库存、每人限购。规格编号可在「商品管理」中查看；
+              先选择商品，再选择商品规格，填写秒杀价、库存和每人限购；
               只能选择本店铺商品，且秒杀价需低于原价。
             </div>
             <el-button plain class="add-item-btn" @click="addItem">+ 添加商品</el-button>
@@ -508,7 +582,11 @@ onMounted(fetchList)
 }
 
 .sku-field {
-  max-width: 160px;
+  max-width: 190px;
+}
+
+.spu-field {
+  max-width: 190px;
 }
 
 .item-number {

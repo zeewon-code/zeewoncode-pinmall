@@ -131,19 +131,23 @@ public class SeckillStockService {
     }
 
     /**
-     * 取消订单回补库存，事务提交后执行
+     * 取消/退款后回补库存并释放用户购买资格，事务提交后执行
      */
-    public void incrementAfterCommit(Long seckillSkuId) {
+    public void restoreAfterCommit(Long seckillSkuId, Long userId) {
+        Runnable action = () -> {
+            increment(seckillSkuId);
+            releaseUser(seckillSkuId, userId);
+        };
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(
                     new TransactionSynchronization() {
                         @Override
                         public void afterCommit() {
-                            increment(seckillSkuId);
+                            action.run();
                         }
                     });
         } else {
-            increment(seckillSkuId);
+            action.run();
         }
     }
 
@@ -157,6 +161,19 @@ public class SeckillStockService {
             }
         } catch (Exception e) {
             log.warn("秒杀库存回补失败, seckillSkuId={}", seckillSkuId, e);
+        }
+    }
+
+    /**
+     * 释放用户的秒杀购买资格，允许取消/退款后再次抢购
+     */
+    private void releaseUser(Long seckillSkuId, Long userId) {
+        try {
+            redisTemplate.opsForSet().remove(
+                    SeckillKeys.users(seckillSkuId), String.valueOf(userId));
+        } catch (Exception e) {
+            log.warn("释放秒杀购买资格失败, seckillSkuId={}, userId={}",
+                    seckillSkuId, userId, e);
         }
     }
 

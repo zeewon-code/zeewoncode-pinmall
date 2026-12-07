@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.zeewoncode.pinmall.cache.CacheClient;
 import com.zeewoncode.pinmall.cache.CacheKeys;
 
+import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -114,6 +115,8 @@ public class SpuServiceImpl implements SpuService {
             throw new BaseException(ErrorCode.CATEGORY_NOT_EXIST);
         // 涉及到的数据表，spu,sku
         List<String> images = dto.getImages();
+        Integer freeShipping = dto.getFreeShipping() == null ? 1 : dto.getFreeShipping();
+        BigDecimal shippingFee = normalizeShippingFee(freeShipping, dto.getShippingFee());
         Spu spu = Spu.builder()
                 .title(dto.getTitle())
                 .subtitle(dto.getSubtitle())
@@ -122,6 +125,8 @@ public class SpuServiceImpl implements SpuService {
                 .merchantId(merchant.getId())
                 .categoryId(dto.getCategoryId())
                 .details(dto.getDetails())
+                .freeShipping(freeShipping)
+                .shippingFee(shippingFee)
                 .status(0)
                 .deletedFlag(0)
                 .build();
@@ -211,6 +216,9 @@ public class SpuServiceImpl implements SpuService {
         }
         Spu spu = new Spu();
         BeanUtils.copyProperties(dto, spu);
+        if (dto.getFreeShipping() != null) {
+            spu.setShippingFee(normalizeShippingFee(dto.getFreeShipping(), dto.getShippingFee()));
+        }
         spu.setImages(images);
         spu.setId(id);
         if (spuMapper.update(spu) == 0) {
@@ -260,6 +268,19 @@ public class SpuServiceImpl implements SpuService {
         if (spuMapper.listAndDelist(id, dto.getStatus()) == (0)) throw new BaseException(ErrorCode.SPU_UPDATE_FAILED);
 
         cacheClient.deleteAfterCommit(CacheKeys.spuDetail(id), CacheKeys.HOME_SPU_LIST);
+    }
+
+    /**
+     * 归一化运费：包邮统一为 0；不包邮时必须设置大于 0 的固定运费
+     */
+    private BigDecimal normalizeShippingFee(Integer freeShipping, BigDecimal shippingFee) {
+        if (Integer.valueOf(1).equals(freeShipping)) {
+            return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        }
+        if (shippingFee == null || shippingFee.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new BaseException(ErrorCode.PARAM_ERROR, "不包邮时请设置大于 0 的运费");
+        }
+        return shippingFee.setScale(2, RoundingMode.HALF_UP);
     }
 
     /**

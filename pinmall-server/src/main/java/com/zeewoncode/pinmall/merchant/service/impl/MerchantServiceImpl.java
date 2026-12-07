@@ -110,7 +110,7 @@ public class MerchantServiceImpl implements MerchantService {
         InfoValidator.validateName(shopUpdateDTO.getShopName());
         InfoValidator.validateAvatarUrl(shopUpdateDTO.getLogo());
         Merchant merchantDb = merchantMapper.selectMerchantByShopName(shopUpdateDTO.getShopName());
-        if (merchantDb != null)
+        if (merchantDb != null && !merchantDb.getUserId().equals(userId))
             throw new BaseException(ErrorCode.MERCHANT_NAME_EXIST_ALREADY);
         Merchant merchant = new Merchant();
         BeanUtils.copyProperties(shopUpdateDTO, merchant);

@@ -40,4 +40,14 @@ public interface ReviewService {
      * @return
      */
     ReviewCreateResult addReview(ReviewCreateDTO req, Long userId);
+
+    /**
+     * 我的评价记录
+     * @param page
+     * @param size
+     * @param rating
+     * @param userId
+     * @return
+     */
+    PageResult<ReviewVO> getMyReviews(Integer page, Integer size, Integer rating, Long userId);
 }

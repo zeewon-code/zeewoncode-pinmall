@@ -20,9 +20,11 @@ public class OrderDetail implements Serializable {
     private String orderNo;
     private Integer status;
     private String statusText;
+    private Boolean reviewed;
     private String createAt;
     private BigDecimal totalAmount;
     private BigDecimal discountAmount;
+    private BigDecimal shippingFee;
     private BigDecimal payableAmount;
     private Receiver receiver;
     private List<OrderItemVO> items;

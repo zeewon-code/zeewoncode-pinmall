@@ -75,4 +75,20 @@ public class ReviewController {
         log.info("发表评价:{}", req);
         return Result.success(reviewService.addReview(req, loginUser.getUserId()));
     }
+
+    /**
+     * 我的评价记录
+     * @param rating
+     * @param page
+     * @param size
+     * @return
+     */
+    @GetMapping("/reviews/my")
+    public Result<PageResult<ReviewVO>> getMyReviews(@RequestParam(required = false) Integer rating,
+                                                     @RequestParam(defaultValue = "1") Integer page,
+                                                     @RequestParam(defaultValue = "10") Integer size,
+                                                     @AuthenticationPrincipal LoginUser loginUser) {
+        log.info("获取我的评价记录, rating:{}, page:{}, size:{}", rating, page, size);
+        return Result.success(reviewService.getMyReviews(page, size, rating, loginUser.getUserId()));
+    }
 }

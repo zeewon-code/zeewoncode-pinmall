@@ -14,7 +14,9 @@ import com.zeewoncode.pinmall.buyer.service.GrouponService;
 import com.zeewoncode.pinmall.mapper.*;
 import com.zeewoncode.pinmall.mapper.po.InstanceRef;
 import com.zeewoncode.pinmall.support.MerchantGuard;
+import com.zeewoncode.pinmall.support.BalanceService;
 import com.zeewoncode.pinmall.task.PushNotificationService;
+import com.zeewoncode.pinmall.task.GrouponExpireService;
 import com.zeewoncode.pinmall.result.PageResult;
 import com.zeewoncode.pinmall.utils.SafeCollectors;
 import com.zeewoncode.pinmall.utils.SnowflakeIdGenerator;
@@ -54,6 +56,12 @@ public class GrouponServiceImpl implements GrouponService {
     @Autowired
     private PushNotificationService pushNotificationService;
     @Autowired
+    private PaymentMapper paymentMapper;
+    @Autowired
+    private BalanceService balanceService;
+    @Autowired
+    private GrouponExpireService grouponExpireService;
+    @Autowired
     private MerchantGuard merchantGuard;
 
     /**
@@ -77,7 +85,8 @@ public class GrouponServiceImpl implements GrouponService {
         // 判断是否已经用户目前是否已经开起了拼团活动，
         // 如果已经发起该款商品活动且同商品拼团未结束；则不允许再发起新的同款商品的拼团活动
         GrouponInstance instanceDb = grouponMapper.selectGrouponInstanceByDefineIdAndLeaderUserId(defineId, userId);
-        if (instanceDb != null && instanceDb.getStatus() == 0) throw new BaseException(ErrorCode.GROUPON_INSTANCE_USING);
+        if (instanceDb != null && (instanceDb.getStatus() == 0 || instanceDb.getStatus() == 4))
+            throw new BaseException(ErrorCode.GROUPON_INSTANCE_USING);
         List<OrderItemDTO> list = new ArrayList<>();
         list.add(OrderItemDTO.builder()
                 .skuId(define.getSkuId())
@@ -91,9 +100,9 @@ public class GrouponServiceImpl implements GrouponService {
         GrouponInstance grouponInstance = GrouponInstance.builder()
                 .defineId(defineId)
                 .leaderUserId(userId)
-                .currentCount(1)
+                .currentCount(0)
                 .targetCount(targetCount)
-                .status(0)
+                .status(4)
                 .expireAt(now.plusHours(define.getExpireHours()).truncatedTo(ChronoUnit.SECONDS))
                 .build();
         if (grouponMapper.insertGrouponInstance(grouponInstance) != 1)
@@ -126,8 +135,8 @@ public class GrouponServiceImpl implements GrouponService {
         Order order = new Order();
         order.setUserId(userId);
         order.setOrderNo(String.valueOf(snowflakeIdGenerator.nextId()));
-        Long merchantId = spuMapper.getSpuById(define.getSpuId()).getMerchantId();
-        order.setMerchantId(merchantId);
+        Spu spu = spuMapper.getSpuById(define.getSpuId());
+        order.setMerchantId(spu.getMerchantId());
         order.setAddressId(addressId);
         UserAddress userAddress = addressMapper.selectById(addressId);
         order.setReceiverName(userAddress.getReceiverName());
@@ -135,13 +144,19 @@ public class GrouponServiceImpl implements GrouponService {
         order.setReceiverAddress(userAddress.getProvince() + userAddress.getCity() +
                 userAddress.getDistrict() + userAddress.getDetail());
         BigDecimal quantityValue = BigDecimal.valueOf(quantity);
-        BigDecimal payableAmount = define.getGroupPrice().multiply(quantityValue)
+        BigDecimal goodsAmount = define.getGroupPrice().multiply(quantityValue)
                 .setScale(2, RoundingMode.HALF_UP);
-        order.setPayableAmount(payableAmount);
+        // 拼团商品同样按商品设置的包邮规则计算运费
+        BigDecimal shippingFee = Integer.valueOf(1).equals(spu.getFreeShipping())
+                ? BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP)
+                : (spu.getShippingFee() == null ? BigDecimal.ZERO : spu.getShippingFee())
+                        .setScale(2, RoundingMode.HALF_UP);
+        order.setShippingFee(shippingFee);
+        order.setPayableAmount(goodsAmount.add(shippingFee).setScale(2, RoundingMode.HALF_UP));
         BigDecimal price = skuMapper.selectSkuById(define.getSkuId()).getPrice();
         BigDecimal totalAmount = price.multiply(quantityValue).setScale(2, RoundingMode.HALF_UP);
         order.setTotalAmount(totalAmount);
-        order.setDiscountAmount(totalAmount.subtract(payableAmount).setScale(2, RoundingMode.HALF_UP));
+        order.setDiscountAmount(totalAmount.subtract(goodsAmount).setScale(2, RoundingMode.HALF_UP));
         order.setGrouponInstanceId(grouponInstance.getId());
         order.setStatus(0);
         if (orderMapper.insert(order) != 1) throw new BaseException(ErrorCode.ORDER_CREATE_FAILED);
@@ -196,6 +211,8 @@ public class GrouponServiceImpl implements GrouponService {
             throw new BaseException(ErrorCode.GROUPON_INSTANCE_EXPIRED);
         if (grouponInstance.getStatus() != 0)
             throw new BaseException(ErrorCode.GROUPON_INSTANCE_STATUS_FALSE);
+        if (grouponInstance.getCurrentCount() >= grouponInstance.getTargetCount())
+            throw new BaseException(ErrorCode.GROUPON_INSTANCE_COUNT_ENOUGH);
 
         // 用户只能占用一个拼团事务中的一个名额
         // 通过拼团实例跟用户id查询订单，判断用户是否已经占用该拼团事务的名额
@@ -208,40 +225,16 @@ public class GrouponServiceImpl implements GrouponService {
                 .build());
         int lock = skuMapper.lockStock(list);
         if (lock == 0) throw new BaseException(ErrorCode.SKU_NOT_ENOUGH);
-        // 乐观锁解决超员问题， 更新拼团实例当前拼团人数
-        if (!updateGrouponInstanceCurrentCount(instanceId)) {
-            throw new BaseException(ErrorCode.GROUPON_INSTANCE_COUNT_ENOUGH);
-        }
-        GrouponInstance updated = grouponMapper.selectGrouponInstanceById(instanceId);
-        // 如果拼团人数达到目标人数，修改拼团实例状态为成团，向团内人推送拼团成功通知
-        if (updated.getCurrentCount() >= updated.getTargetCount()
-                && updated.getStatus() == 0) {
-            grouponMapper.updateGrouponInstanceStatus(instanceId, 1);
-            List<Order> orders = orderMapper.selectOrdersByInstanceIdAndStatus(instanceId, 1);
-            for (Order order : orders) {
-                Long orderUserId = order.getUserId();
-                try {
-                    pushNotificationService.send(
-                            orderUserId,
-                            NotificationType.GROUPON.getType(),
-                            "拼团成功",
-                            "已成团，等待发货",
-                            NotificationType.GROUPON.getBizType(),
-                            instanceId);
-                } catch (Exception e) {
-                    log.warn("发送站内订单消息失败: userId={}", orderUserId, e);
-                }
-            }
-        }
-        // 团员插入订单表
+        // 团员插入订单表（未支付，暂不占拼团名额）
         Long addressId = grouponJoinDTO.getAddressId();
         Integer quantity = grouponJoinDTO.getQuantity();
         Order order = insertOrder(userId, define, addressId, quantity, grouponInstance);
         insertOrderItem(order, define, quantity);
+        // 未支付不占名额：支付成功后再增加拼团人数、判断是否成团
         GrouponJoinVO grouponJoinVO = new GrouponJoinVO();
-        grouponJoinVO.setTargetCount(updated.getTargetCount());
-        grouponJoinVO.setGroupStatus(updated.getStatus());
-        grouponJoinVO.setCurrentCount(updated.getCurrentCount());
+        grouponJoinVO.setTargetCount(grouponInstance.getTargetCount());
+        grouponJoinVO.setGroupStatus(grouponInstance.getStatus());
+        grouponJoinVO.setCurrentCount(grouponInstance.getCurrentCount());
         grouponJoinVO.setInstanceId(instanceId);
         grouponJoinVO.setOrderNo(order.getOrderNo());
         return grouponJoinVO;
@@ -271,25 +264,10 @@ public class GrouponServiceImpl implements GrouponService {
         // 验证当前用户的id是否为团长id，且拼团状态是否为进行中， 且拼团名额小于成团人数
         Long instanceId = dto.getInstanceId();
         GrouponInstance instance = grouponMapper.selectGrouponInstanceById(instanceId);
+        if (instance == null) throw new BaseException(ErrorCode.GROUPON_INSTANCE_NOT_EXIST);
         if (instance.getStatus() != 0)
             throw new BaseException(ErrorCode.GROUPON_INSTANCE_STATUS_FALSE);
-        if (instance.getCurrentCount().equals(instance.getTargetCount()))
-            throw new BaseException(ErrorCode.GROUPON_INSTANCE_SUCCESS);
-        if (instance.getExpireAt().isBefore(LocalDateTime.now()))
-            throw new BaseException(ErrorCode.GROUPON_INSTANCE_EXPIRED);
-        // 修改拼团实例状态
-        if (grouponMapper.updateGrouponInstanceStatus(instanceId, 3) != 1)
-            throw new BaseException(ErrorCode.GROUPON_INSTANCE_STATUS_UPDATE_FAILED);
-        // 通过拼团实例id找到该拼团实例下的所有订单并修改订单状态，并取出订单id
-        List<Long> orderIds = orderMapper.selectOrderIdsByInstanceIdAndUserId(instanceId,null);
-        if (orderMapper.updateOrderStatusAndCancelTypeByInstanceIdAndUserId(instanceId, null, 4, 3) != orderIds.size())
-            throw new BaseException(ErrorCode.ORDER_STATUS_UPDATE_FAILED);
-        // 释放预占库存，通过订单id去找到订单明细表中对应的下单的商品数量
-        Integer quantity = orderMapper.selectQuantityByOrderIds(orderIds);
-        // 通过拼团实例id找到拼团活动define，找到skuId,然后到sku表进行预占库存的释放
-        Long skuId = grouponMapper.selectGrouponDefineById(instance.getDefineId()).getSkuId();
-        if (skuMapper.releaseLockStock(skuId, quantity) != 1)
-            throw new BaseException(ErrorCode.SKU_STOCK_RELEASE_FAILED);
+        grouponExpireService.cancelInstance(instanceId);
     }
 
     /**
@@ -305,8 +283,20 @@ public class GrouponServiceImpl implements GrouponService {
         if (instance.getStatus() != 0) throw new BaseException(ErrorCode.GROUPON_INSTANCE_STATUS_FALSE);
         if (instance.getExpireAt().isBefore(LocalDateTime.now())) throw new BaseException(ErrorCode.GROUPON_INSTANCE_EXPIRED);
         if (instance.getCurrentCount().equals(instance.getTargetCount())) throw new BaseException(ErrorCode.GROUPON_INSTANCE_SUCCESS);
-        // 修改groupon_instance中的current_count-1
-        if (grouponMapper.reduceGrouponInstanceCurrentCount(instanceId) != 1) throw new BaseException(ErrorCode.GROUPON_INSTANCE_COUNT_REDUCE_FAILED);
+        // 只有支付成功（待成团）的订单才真正占用过名额；未支付订单不占名额
+        Order paidOrder = orderMapper.selectOrderByInstanceIdAndUserIdAndStatus(instanceId, userId, 6);
+        if (paidOrder == null) {
+            paidOrder = orderMapper.selectOrderByInstanceIdAndUserIdAndStatus(instanceId, userId, 1);
+        }
+        if (paidOrder != null) {
+            if (grouponMapper.reduceGrouponInstanceCurrentCount(instanceId) != 1) {
+                throw new BaseException(ErrorCode.GROUPON_INSTANCE_COUNT_REDUCE_FAILED);
+            }
+            paymentMapper.refundByOrderId(paidOrder.getId());
+            balanceService.add(userId, paidOrder.getPayableAmount(),
+                    BalanceService.TYPE_GROUPON_REFUND, BalanceService.BIZ_GROUPON,
+                    instanceId, "退出拼团退款");
+        }
         // 通过拼团实例id找到该拼团实例下的当前用户id的订单并修改订单状态，并取出订单id
         if (orderMapper.updateOrderStatusAndCancelTypeByInstanceIdAndUserId(instanceId, userId, 4, 3) != 1)
             throw new BaseException(ErrorCode.ORDER_STATUS_UPDATE_FAILED);
@@ -315,7 +305,11 @@ public class GrouponServiceImpl implements GrouponService {
         Integer quantity = orderMapper.selectQuantityByOrderIds(orderIds);
         // 通过拼团实例id找到拼团活动define，找到skuId,然后到sku表进行预占库存的释放
         Long skuId = grouponMapper.selectGrouponDefineById(instance.getDefineId()).getSkuId();
-        if (skuMapper.releaseLockStock(skuId, quantity) != 1) {
+        if (paidOrder != null) {
+            if (skuMapper.restoreStock(skuId, quantity) != 1) {
+                throw new BaseException(ErrorCode.SKU_STOCK_RESTORE_FAILED);
+            }
+        } else if (skuMapper.releaseLockStock(skuId, quantity) != 1) {
             throw new BaseException(ErrorCode.SKU_STOCK_RELEASE_FAILED);
         }
     }
@@ -388,6 +382,7 @@ public class GrouponServiceImpl implements GrouponService {
             Long targetUserId = (ref.getRole() == 1) ? grouponInstance.getLeaderUserId() : userId;
             Order targetOrder = instOrders.get(targetUserId);
             if (targetOrder != null) {
+                vo.setOrderId(targetOrder.getId());
                 vo.setOrderNo(targetOrder.getOrderNo());
             }
             // remainCount

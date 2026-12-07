@@ -5,6 +5,7 @@ import com.zeewoncode.pinmall.vo.ReviewVO;
 import com.zeewoncode.pinmall.dto.ReviewsListQueryDTO;
 import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 
 import java.util.List;
@@ -66,4 +67,13 @@ public interface ReviewMapper {
      */
     @Delete("DELETE FROM product_review WHERE id = #{reviewId}")
     int deleteById(Long reviewId);
+
+    /**
+     * 查询当前用户发表过的评价（可按评分筛选）
+     * @param userId
+     * @param rating
+     * @return
+     */
+    List<ReviewVO> selectMyReviewList(@Param("userId") Long userId,
+                                      @Param("rating") Integer rating);
 }

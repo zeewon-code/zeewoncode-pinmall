@@ -54,6 +54,8 @@ const spuForm = reactive({
   mainImage: '',
   images: [],
   details: '',
+  freeShipping: 1,
+  shippingFee: null,
   skus: [{ specs: '', price: null, stock: 1, image: '' }]
 })
 
@@ -67,6 +69,20 @@ const spuRules = {
   subtitle: [
     { pattern: /^\S+$/, message: '副标题不能包含空格', trigger: 'blur' },
     { max: 10, message: '副标题最多 10 个字符', trigger: 'blur' }
+  ],
+  shippingFee: [
+    {
+      validator: (rule, value, callback) => {
+        if (Number(spuForm.freeShipping) === 1) return callback()
+        const num = Number(value)
+        if (!(num > 0)) return callback(new Error('请输入大于 0 的运费'))
+        if (!/^\d+(\.\d{1,2})?$/.test(String(value))) {
+          return callback(new Error('金额最多两位小数'))
+        }
+        callback()
+      },
+      trigger: 'blur'
+    }
   ]
 }
 
@@ -262,6 +278,8 @@ function resetSpuForm() {
     mainImage: '',
     images: [],
     details: '',
+    freeShipping: 1,
+    shippingFee: null,
     skus: [{ specs: '', price: null, stock: 1, image: '' }]
   })
 }
@@ -283,11 +301,14 @@ async function openEditSpu(row) {
   try {
     const data = await getMerchantSpuDetail(row.id)
     Object.assign(spuForm, {
+      categoryId: data.categoryId ?? row.categoryId ?? null,
       title: data.title || '',
       subtitle: data.subtitle || '',
       mainImage: data.mainImage || '',
       images: Array.isArray(data.images) ? data.images : [],
-      details: data.details || ''
+      details: data.details || '',
+      freeShipping: data.freeShipping ?? 1,
+      shippingFee: data.shippingFee != null ? Number(data.shippingFee) : null
     })
   } catch (e) {
     spuDialogVisible.value = false
@@ -348,7 +369,10 @@ async function submitSpu() {
     subtitle: spuForm.subtitle.trim() || undefined,
     mainImage: spuForm.mainImage.trim() || undefined,
     images: spuForm.images,
-    details: spuForm.details.trim() || undefined
+    details: spuForm.details.trim() || undefined,
+    freeShipping: Number(spuForm.freeShipping),
+    shippingFee:
+      Number(spuForm.freeShipping) === 1 ? 0 : Number(spuForm.shippingFee || 0)
   }
 
   spuSaving.value = true
@@ -695,6 +719,25 @@ onMounted(fetchList)
         <el-form-item label="图集">
           <ImageUploader v-model="spuForm.images" scene="product" :limit="5" multiple />
         </el-form-item>
+        <el-form-item label="运费" prop="shippingFee">
+          <div class="shipping-field">
+            <el-switch
+              v-model="spuForm.freeShipping"
+              :active-value="1"
+              :inactive-value="0"
+              active-text="包邮"
+              inactive-text="不包邮"
+            />
+            <el-input
+              v-if="Number(spuForm.freeShipping) === 0"
+              v-model="spuForm.shippingFee"
+              placeholder="固定运费"
+              style="width: 150px"
+            >
+              <template #prefix>¥</template>
+            </el-input>
+          </div>
+        </el-form-item>
         <el-form-item label="商品详情">
           <el-input
             v-model="spuForm.details"
@@ -984,6 +1027,12 @@ onMounted(fetchList)
   font-size: 14px;
   font-weight: 600;
   color: #333;
+}
+
+.shipping-field {
+  display: flex;
+  align-items: center;
+  gap: 14px;
 }
 
 .section-title-row {

@@ -111,6 +111,8 @@ const goodsAmount = computed(
 
 const discountAmount = computed(() => Number(preview.value?.discountAmount || 0))
 
+const shippingFee = computed(() => Number(preview.value?.shippingFee || 0))
+
 const payableAmount = computed(
   () => preview.value?.payableAmount ?? fallbackTotal.value.toFixed(2)
 )
@@ -517,6 +519,12 @@ init()
           <div class="amount-row">
             <span>优惠金额</span>
             <span class="discount">- ¥{{ discountAmount.toFixed(2) }}</span>
+          </div>
+          <div class="amount-row">
+            <span>运费</span>
+            <span :class="{ discount: shippingFee <= 0 }">
+              {{ shippingFee > 0 ? `+ ¥${shippingFee.toFixed(2)}` : '包邮' }}
+            </span>
           </div>
           <div class="amount-row total">
             <span>应付金额</span>

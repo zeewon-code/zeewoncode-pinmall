@@ -91,11 +91,11 @@ public class ShipmentTrackTask {
                 if (stage == 2) {
                     pushNotificationService.send(order.getUserId(),
                             NotificationType.SHIPMENT.getType(), "物流更新", "您的商品已开始运输，已到达【广州转运中心】",
-                            NotificationType.SHIPMENT.getBizType(), shipment.getId());
+                            NotificationType.SHIPMENT.getBizType(), orderId);
                 } else {
                     pushNotificationService.send(order.getUserId(),
                             NotificationType.SHIPMENT.getType(), "物流更新", "快件正在派送中，请保持电话畅通",
-                            NotificationType.SHIPMENT.getBizType(), shipment.getId());
+                            NotificationType.SHIPMENT.getBizType(), orderId);
                 }
             } catch (Exception e) {
                 log.warn("发送站内订单消息失败: userId={}", order.getUserId(), e);

@@ -1,10 +1,11 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useUserStore } from '@/stores/user'
 import { useNotificationStore } from '@/stores/notification'
-import { getMyBalance, rechargeMyBalance, getMyBalanceLogs } from '@/api/user'
+import { getMyBalance, rechargeMyBalance, getMyBalanceLogs, updateMyProfile } from '@/api/user'
+import ImageUploader from '@/components/ImageUploader.vue'
 
 const router = useRouter()
 const userStore = useUserStore()
@@ -15,6 +16,10 @@ const balanceLoading = ref(false)
 const balanceDialogVisible = ref(false)
 const balanceSaving = ref(false)
 const balanceInput = ref(0)
+
+const editVisible = ref(false)
+const editSaving = ref(false)
+const editForm = reactive({ nickName: '', avatar: '' })
 
 const logsVisible = ref(false)
 const logsLoading = ref(false)
@@ -29,6 +34,8 @@ const balanceText = computed(() => Number(balance.value || 0).toFixed(2))
 const entries = computed(() => [
   { title: '我的订单', desc: '查看全部订单与状态', to: '/orders' },
   { title: '待评价', desc: '评价已完成的订单', to: '/orders/unreviewed' },
+  { title: '我的评价', desc: '查看已发表的评价记录', to: '/my-reviews' },
+  { title: '申请开店', desc: '升级为商家，发布自己的商品', to: '/apply-shop' },
   { title: '退款/售后', desc: '退款申请与进度查询', to: '/orders/refunds' },
   { title: '收货地址', desc: '管理收货地址与默认地址', to: '/addresses' },
   { title: '领券中心', desc: '领取满减券与折扣券', to: '/coupons' },
@@ -51,6 +58,45 @@ async function handleLogout() {
     router.replace('/login')
   } catch (e) {
     // 用户取消
+  }
+}
+
+function openEditProfile() {
+  editForm.nickName = userStore.nickname || ''
+  editForm.avatar = userStore.avatar || ''
+  editVisible.value = true
+}
+
+async function submitProfile() {
+  const nickname = (editForm.nickName || '').trim()
+  if (!nickname) {
+    ElMessage.warning('请输入昵称')
+    return
+  }
+  if (nickname.length > 10) {
+    ElMessage.warning('昵称不能超过 10 个字符')
+    return
+  }
+  if (/\s/.test(nickname)) {
+    ElMessage.warning('昵称不能包含空白字符')
+    return
+  }
+  editSaving.value = true
+  try {
+    await updateMyProfile({
+      nickName: nickname,
+      avatar: editForm.avatar || null
+    })
+    userStore.updateProfile({
+      nickname,
+      avatar: editForm.avatar || ''
+    })
+    ElMessage.success('个人资料已更新')
+    editVisible.value = false
+  } catch (e) {
+    // 错误提示由拦截器统一处理
+  } finally {
+    editSaving.value = false
   }
 }
 
@@ -123,12 +169,18 @@ onMounted(fetchBalance)
 <template>
   <div class="profile-page">
     <div class="panel user-card">
-      <div class="avatar">{{ avatarText }}</div>
+      <div class="avatar">
+        <img v-if="userStore.avatar" :src="userStore.avatar" alt="头像" />
+        <span v-else>{{ avatarText }}</span>
+      </div>
       <div class="user-info">
         <h1>{{ userStore.nickname || '买家' }}</h1>
         <p>买家账号</p>
       </div>
-      <button type="button" class="logout-btn" @click="handleLogout">退出登录</button>
+      <div class="user-actions">
+        <button type="button" class="logout-btn" @click="openEditProfile">编辑资料</button>
+        <button type="button" class="logout-btn" @click="handleLogout">退出登录</button>
+      </div>
     </div>
 
     <div class="panel wallet-card">
@@ -168,6 +220,26 @@ onMounted(fetchBalance)
     <router-link to="/products" class="panel shop-entry">
       继续逛逛商品 →
     </router-link>
+
+    <el-dialog v-model="editVisible" title="编辑个人资料" width="420px" append-to-body>
+      <el-form label-width="60px">
+        <el-form-item label="头像">
+          <ImageUploader v-model="editForm.avatar" scene="avatar" :limit="1" />
+        </el-form-item>
+        <el-form-item label="昵称">
+          <el-input
+            v-model="editForm.nickName"
+            maxlength="10"
+            show-word-limit
+            placeholder="请输入昵称"
+          />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="editVisible = false">取消</el-button>
+        <el-button type="primary" :loading="editSaving" @click="submitProfile">保存</el-button>
+      </template>
+    </el-dialog>
 
     <el-dialog v-model="balanceDialogVisible" title="充值余额" width="420px" append-to-body>
       <p class="balance-tip">学习项目功能：输入充值金额，确认后立即到账。</p>
@@ -260,6 +332,19 @@ onMounted(fetchBalance)
   align-items: center;
   justify-content: center;
   box-shadow: 0 8px 18px rgba(224, 46, 36, 0.22);
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.user-actions {
+  display: flex;
+  gap: 10px;
+  flex-shrink: 0;
 }
 
 .user-info {

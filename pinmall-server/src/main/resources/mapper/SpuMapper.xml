@@ -140,6 +140,8 @@
             <if test="mainImage != null">main_image,</if>
             <if test="images != null">images,</if>
             <if test="details != null">details,</if>
+            <if test="freeShipping != null">free_shipping,</if>
+            <if test="shippingFee != null">shipping_fee,</if>
             <if test="deletedFlag != null">deleted_flag,</if>
         </trim>
         VALUES
@@ -152,6 +154,8 @@
             <if test="mainImage != null">#{mainImage},</if>
             <if test="images != null">#{images},</if>
             <if test="details != null">#{details},</if>
+            <if test="freeShipping != null">#{freeShipping},</if>
+            <if test="shippingFee != null">#{shippingFee},</if>
             <if test="deletedFlag != null">#{deletedFlag},</if>
         </trim>
     </insert>
@@ -164,6 +168,8 @@
             <if test="mainImage != null">main_image = #{mainImage},</if>
             <if test="images != null">images = #{images},</if>
             <if test="details != null">details = #{details},</if>
+            <if test="freeShipping != null">free_shipping = #{freeShipping},</if>
+            <if test="shippingFee != null">shipping_fee = #{shippingFee},</if>
             <if test="categoryId != null">category_id = #{categoryId},</if>
             <if test="status != null">status = #{status},</if>
             <if test="sales != null">sales = #{sales},</if>

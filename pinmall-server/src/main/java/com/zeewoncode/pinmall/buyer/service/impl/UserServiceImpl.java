@@ -146,8 +146,14 @@ public class UserServiceImpl implements UserService {
         if (userDB == null) {
             throw new BaseException(ErrorCode.USER_NOT_EXIST);
         }
-        User user = BeanUtil.copyProperties(updateProfileDTO, User.class);
+        User user = new User();
         user.setId(userId);
+        if (updateProfileDTO.getNickName() != null) {
+            user.setNickname(updateProfileDTO.getNickName());
+        }
+        if (updateProfileDTO.getAvatar() != null) {
+            user.setAvatar(updateProfileDTO.getAvatar());
+        }
         user.setUpdatedAt(LocalDateTime.now());
         if (userMapper.updateById(user) <= 0) {
             throw new BaseException(ErrorCode.USER_UPDATE_FAILED);

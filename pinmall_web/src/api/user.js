@@ -1,6 +1,13 @@
 import request from '@/utils/request'
 
 /**
+ * 修改当前用户资料（昵称/头像）
+ */
+export function updateMyProfile(data) {
+  return request.put('/users/me', data)
+}
+
+/**
  * 查询当前用户余额
  */
 export function getMyBalance() {

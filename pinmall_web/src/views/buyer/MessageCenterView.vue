@@ -103,6 +103,10 @@ async function handleOpen(msg) {
   if (msg.isRead === 0) {
     await handleRead(msg)
   }
+  if (msg.bizType === 'SHIPMENT' && msg.bizId) {
+    router.push(`/orders/${msg.bizId}/logistics`)
+    return
+  }
   if (msg.bizType === 'ORDER' && msg.bizId) {
     router.push(`/orders/${msg.bizId}`)
   }

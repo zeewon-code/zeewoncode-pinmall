@@ -16,5 +16,6 @@ public class OrderPreviewVO implements Serializable {
 
     private BigDecimal totalAmount;
     private BigDecimal discountAmount; // 优惠总额（优惠券）
+    private BigDecimal shippingFee; // 运费
     private BigDecimal payableAmount;
 }

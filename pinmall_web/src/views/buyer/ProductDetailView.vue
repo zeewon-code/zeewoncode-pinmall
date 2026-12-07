@@ -99,6 +99,12 @@ const displayPrice = computed(() => {
   return priceRange.value
 })
 
+const shippingText = computed(() => {
+  if (!detail.value) return ''
+  if (Number(detail.value.freeShipping ?? 1) === 1) return '包邮'
+  return `运费 ¥${Number(detail.value.shippingFee || 0).toFixed(2)}`
+})
+
 const maxQuantity = computed(() => {
   if (selectedSku.value) return Math.max(1, selectedSku.value.stock ?? 1)
   return 99
@@ -284,6 +290,20 @@ function markBroken(url) {
 
 function isBroken(url) {
   return brokenImages.value.has(url)
+}
+
+function reviewImageList(review) {
+  const raw = review?.images
+  if (Array.isArray(raw)) return raw
+  if (typeof raw === 'string' && raw.trim()) {
+    try {
+      const parsed = JSON.parse(raw)
+      return Array.isArray(parsed) ? parsed : []
+    } catch (e) {
+      return []
+    }
+  }
+  return []
 }
 
 function formatDate(value) {
@@ -489,6 +509,7 @@ watch(() => route.params.id, fetchDetail, { immediate: true })
             <div class="meta-chips">
               <span class="meta-chip">已售 {{ detail.sales ?? 0 }}</span>
               <span class="meta-chip">店铺：{{ detail.shopName || '-' }}</span>
+              <span v-if="shippingText" class="meta-chip">{{ shippingText }}</span>
             </div>
 
             <div class="sku-section">
@@ -672,13 +693,17 @@ watch(() => route.params.id, fetchDetail, { immediate: true })
                 <span class="review-date">{{ formatDate(review.createdAt) }}</span>
               </div>
               <p class="review-content">{{ review.content || '该用户没有填写评价内容' }}</p>
-              <div v-if="review.images && review.images.length" class="review-images">
-                <div v-for="img in review.images.slice(0, 4)" :key="img" class="review-image">
+              <div v-if="reviewImageList(review).length" class="review-images">
+                <div
+                  v-for="img in reviewImageList(review).slice(0, 4)"
+                  :key="img"
+                  class="review-image"
+                >
                   <img v-if="!isBroken(img)" :src="img" alt="" @error="markBroken(img)" />
                   <span v-else class="review-image-empty" />
                 </div>
-                <span v-if="review.images.length > 4" class="review-more">
-                  +{{ review.images.length - 4 }}
+                <span v-if="reviewImageList(review).length > 4" class="review-more">
+                  +{{ reviewImageList(review).length - 4 }}
                 </span>
               </div>
             </div>

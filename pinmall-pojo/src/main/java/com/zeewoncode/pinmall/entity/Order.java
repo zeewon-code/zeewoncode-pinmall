@@ -26,6 +26,7 @@ public class Order implements Serializable {
     private String receiverAddress;
     private BigDecimal totalAmount;
     private BigDecimal discountAmount;
+    private BigDecimal shippingFee;
     private BigDecimal payableAmount;
     private Long paymentId;
     private Long grouponInstanceId;

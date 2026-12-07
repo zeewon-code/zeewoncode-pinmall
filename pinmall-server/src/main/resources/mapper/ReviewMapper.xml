@@ -24,6 +24,10 @@
 
     <resultMap id="reviewResultMap" type="com.zeewoncode.pinmall.vo.ReviewVO">
         <result property="images" column="images" typeHandler="com.zeewoncode.pinmall.utils.StringListTypeHandler"/>
+        <result property="spuId" column="spu_id"/>
+        <result property="spuTitle" column="spu_title"/>
+        <result property="spuMainImage" column="spu_main_image"/>
+        <result property="specs" column="specs"/>
     </resultMap>
     <select id="selectReviewListBySpuIds" resultMap="reviewResultMap">
         select r.id AS id, u.nickname AS nickname, u.avatar AS avatar, r.rating AS rating, r.content AS content,
@@ -54,10 +58,27 @@
             </if>
         </where>
     </select>
+    <select id="selectMyReviewList" resultMap="reviewResultMap">
+        select r.id AS id, r.spu_id AS spu_id, r.rating AS rating, r.content AS content,
+               r.images AS images, r.created_at AS createdAt,
+               s.title AS spu_title, s.main_image AS spu_main_image, oi.specs AS specs
+        from product_review r
+            left join spu s on s.id = r.spu_id
+            left join order_item oi on oi.id = r.order_item_id
+        where r.user_id = #{userId}
+        <if test="rating != null">
+            AND r.rating = #{rating}
+        </if>
+        ORDER BY r.created_at DESC
+    </select>
     <select id="selectReviewListBySpuIdAndKeywordAndRating" resultMap="reviewResultMap">
         select r.id AS id, u.nickname AS nickname, u.avatar AS avatar, r.rating AS rating, r.content AS content,
-               r.images AS images, r.created_at AS createdAt
-        from product_review r left join user u on r.user_id = u.id
+               r.images AS images, r.created_at AS createdAt,
+               s.title AS spu_title, oi.specs AS specs
+        from product_review r
+            left join user u on r.user_id = u.id
+            left join spu s on s.id = r.spu_id
+            left join order_item oi on oi.id = r.order_item_id
         <where>
             <if test="spuId != null">
                 AND r.spu_id = #{spuId}

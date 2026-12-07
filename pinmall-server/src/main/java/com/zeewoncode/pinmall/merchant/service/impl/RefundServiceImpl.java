@@ -12,6 +12,7 @@ import com.zeewoncode.pinmall.mapper.*;
 import com.zeewoncode.pinmall.task.GrouponExpireService;
 import com.zeewoncode.pinmall.task.PushNotificationService;
 import com.zeewoncode.pinmall.support.BalanceService;
+import com.zeewoncode.pinmall.support.SeckillOrderHook;
 import com.zeewoncode.pinmall.result.PageResult;
 import com.zeewoncode.pinmall.vo.RefundVO;
 import lombok.extern.slf4j.Slf4j;
@@ -49,6 +50,8 @@ public class RefundServiceImpl implements RefundService {
     private PushNotificationService pushNotificationService;
     @Autowired
     private BalanceService balanceService;
+    @Autowired
+    private SeckillOrderHook seckillOrderHook;
 
     @Override
     public PageResult<RefundVO> listRefunds(Integer page, Integer size, Integer status, Long userId) {
@@ -169,6 +172,8 @@ public class RefundServiceImpl implements RefundService {
             if (paymentMapper.updateAlreadyRefundStatusByOrderId(refund.getOrderId(), 3) != 1) {
                 throw new BaseException(ErrorCode.PAYMENT_STATUS_UPDATE_FAILED);
             }
+            // 秒杀订单：回补秒杀库存并释放购买资格
+            seckillOrderHook.restoreIfSeckill(refund.getOrderId());
             // 按订单查券，避免把拼团/秒杀差价误判为优惠券
             restoreCouponIfUsed(refund.getUserId(), refund.getOrderId());
         }
@@ -212,6 +217,8 @@ public class RefundServiceImpl implements RefundService {
         if (paymentMapper.updateAlreadyRefundStatusByOrderId(refund.getOrderId(), 3) != 1) {
             throw new BaseException(ErrorCode.PAYMENT_STATUS_UPDATE_FAILED);
         }
+        // 秒杀订单：回补秒杀库存并释放购买资格
+        seckillOrderHook.restoreIfSeckill(refund.getOrderId());
         // 按订单查券，避免把拼团/秒杀差价误判为优惠券
         restoreCouponIfUsed(refund.getUserId(), refund.getOrderId());
         if (orderDb.getGrouponInstanceId() != null) {

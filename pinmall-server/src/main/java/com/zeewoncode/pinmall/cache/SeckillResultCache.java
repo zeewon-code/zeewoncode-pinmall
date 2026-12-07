@@ -46,4 +46,12 @@ public class SeckillResultCache {
             return null;
         }
     }
+
+    public void delete(String requestId) {
+        try {
+            redisTemplate.delete(SeckillKeys.result(requestId));
+        } catch (Exception e) {
+            log.warn("删除秒杀结果缓存失败, requestId={}", requestId, e);
+        }
+    }
 }

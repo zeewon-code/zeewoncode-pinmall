@@ -78,6 +78,16 @@ const routes = [
         component: () => import('@/views/buyer/ReviewPendingView.vue')
       },
       {
+        path: 'my-reviews',
+        name: 'my-reviews',
+        component: () => import('@/views/buyer/MyReviewsView.vue')
+      },
+      {
+        path: 'apply-shop',
+        name: 'apply-shop',
+        component: () => import('@/views/buyer/ApplyShopView.vue')
+      },
+      {
         path: 'orders/:id',
         name: 'order-detail',
         component: () => import('@/views/buyer/OrderDetailView.vue')

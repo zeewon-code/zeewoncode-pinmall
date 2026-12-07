@@ -152,6 +152,10 @@ onMounted(fetchList)
           <span class="review-time">{{ formatDate(review.createdAt) }}</span>
           <el-button link type="danger" @click="handleDelete(review)">删除</el-button>
         </div>
+        <div v-if="review.spuTitle || review.specs" class="review-product">
+          <span class="product-title">{{ review.spuTitle || '未知商品' }}</span>
+          <span v-if="review.specs" class="product-specs">{{ review.specs }}</span>
+        </div>
         <p v-if="review.content" class="review-content">{{ review.content }}</p>
         <div v-if="reviewImages(review).length" class="review-images">
           <div
@@ -308,6 +312,23 @@ onMounted(fetchList)
   flex-shrink: 0;
   font-size: 12px;
   color: #a8abb2;
+}
+
+.review-product {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 13px;
+  color: #5b6472;
+}
+
+.review-product .product-title {
+  font-weight: 500;
+}
+
+.review-product .product-specs {
+  color: #8a93a3;
 }
 
 .review-content {

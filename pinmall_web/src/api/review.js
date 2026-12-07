@@ -32,3 +32,11 @@ export function getUnreviewedOrders(params) {
 export function addReview(data) {
   return request.post('/reviews', data)
 }
+
+/**
+ * 我的评价记录
+ * @param {{ rating?: number, page?: number, size?: number }} params
+ */
+export function getMyReviews(params) {
+  return request.get('/reviews/my', { params })
+}

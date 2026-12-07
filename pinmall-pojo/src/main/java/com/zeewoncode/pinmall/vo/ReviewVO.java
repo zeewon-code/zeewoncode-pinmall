@@ -23,6 +23,10 @@ public class ReviewVO implements Serializable {
     private Integer rating;
     private String content;
     private List<String> images;
+    private Long spuId;
+    private String spuTitle;
+    private String spuMainImage;
+    private String specs;
     private LocalDateTime createdAt;
 
 }

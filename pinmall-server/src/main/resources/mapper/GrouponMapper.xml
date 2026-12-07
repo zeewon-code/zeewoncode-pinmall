@@ -28,6 +28,7 @@
                         gi.created_at   AS join_time
                  FROM groupon_instance gi
                  WHERE gi.leader_user_id = #{userId}
+                   AND gi.status IN (0, 1)
 
                  UNION
                  -- 路径2：我参与的 = 我在别人的团里下过单
@@ -38,7 +39,8 @@
                           INNER JOIN groupon_instance gi ON gi.id = o.groupon_instance_id
                  WHERE o.user_id = #{userId}
                    AND gi.leader_user_id != #{userId}
-
+                   AND gi.status IN (0, 1)
+                   AND o.status IN (1, 6)
              ) t
         ORDER BY t.join_time DESC
     </select>

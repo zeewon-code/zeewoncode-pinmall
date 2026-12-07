@@ -63,7 +63,7 @@ public class GrouponExpireService {
             return;
         }
 
-        List<Order> orders = orderMapper.selectOrdersByInstanceIdAndStatus(instanceId, 1);
+        List<Order> orders = orderMapper.selectOrdersByInstanceIdAndStatus(instanceId, 6);
         for (Order order : orders) {
             Long orderUserId = order.getUserId();
             try {
@@ -97,6 +97,41 @@ public class GrouponExpireService {
 
     }
 
+    /**
+     * 团长主动取消拼团：实例置为已取消，已支付订单退款，未支付订单释放库存
+     */
+    @Transactional
+    public void cancelInstance(Long instanceId) {
+        GrouponInstance instance = grouponMapper.selectGrouponInstanceById(instanceId);
+        if (instance == null || instance.getStatus() != 0) {
+            return;
+        }
+        List<Order> paidOrders = orderMapper.selectOrdersByInstanceIdAndStatus(instanceId, 6);
+        if (grouponMapper.closeInstance(instanceId, 3) != 1) {
+            return;
+        }
+        for (Order order : orderMapper.selectGrouponOrders(instanceId)) {
+            if (orderMapper.cancelGrouponOrder(order.getId()) != 1) {
+                continue;
+            }
+            handleOrder(order);
+        }
+        for (Order order : paidOrders) {
+            try {
+                pushNotificationService.send(
+                        order.getUserId(),
+                        NotificationType.GROUPON.getType(),
+                        "拼团已取消",
+                        "退款将原路返回",
+                        NotificationType.GROUPON.getBizType(),
+                        instanceId);
+            } catch (Exception e) {
+                log.warn("发送拼团取消通知失败: userId={}", order.getUserId(), e);
+            }
+        }
+        log.info("拼团已取消: instanceId={}", instanceId);
+    }
+
     private void handleOrder(Order order) {
         List<OrderItem> items = orderMapper.selectItemsByOrderId(order.getId());
         for (OrderItem item : items) {
@@ -109,7 +144,7 @@ public class GrouponExpireService {
             }
         }
 
-        if (order.getStatus() == 1) {
+        if (order.getStatus() == 1 || order.getStatus() == 6) {
             paymentMapper.refundByOrderId(order.getId());
             // 余额支付的订单，拼团失败后原路退回账户余额并记录流水
             balanceService.add(order.getUserId(), order.getPayableAmount(),
