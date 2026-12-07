@@ -284,9 +284,11 @@ public class GrouponServiceImpl implements GrouponService {
         if (instance.getExpireAt().isBefore(LocalDateTime.now())) throw new BaseException(ErrorCode.GROUPON_INSTANCE_EXPIRED);
         if (instance.getCurrentCount().equals(instance.getTargetCount())) throw new BaseException(ErrorCode.GROUPON_INSTANCE_SUCCESS);
         // 只有支付成功（待成团）的订单才真正占用过名额；未支付订单不占名额
-        Order paidOrder = orderMapper.selectOrderByInstanceIdAndUserIdAndStatus(instanceId, userId, 6);
+        List<Order> paidOrders = orderMapper.selectOrderByInstanceIdAndUserIdAndStatus(instanceId, userId, 6);
+        Order paidOrder = paidOrders.isEmpty() ? null : paidOrders.get(0);
         if (paidOrder == null) {
-            paidOrder = orderMapper.selectOrderByInstanceIdAndUserIdAndStatus(instanceId, userId, 1);
+            List<Order> payingOrders = orderMapper.selectOrderByInstanceIdAndUserIdAndStatus(instanceId, userId, 1);
+            paidOrder = payingOrders.isEmpty() ? null : payingOrders.get(0);
         }
         if (paidOrder != null) {
             if (grouponMapper.reduceGrouponInstanceCurrentCount(instanceId) != 1) {
