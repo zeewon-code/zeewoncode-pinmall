@@ -3,7 +3,7 @@ import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useUserStore } from '@/stores/user'
-import { applyShop } from '@/api/merchant/merchant'
+import { applyShop } from '@/api/shop'
 import ImageUploader from '@/components/ImageUploader.vue'
 
 const router = useRouter()

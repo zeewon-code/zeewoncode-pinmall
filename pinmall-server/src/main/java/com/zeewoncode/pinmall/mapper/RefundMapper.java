@@ -19,6 +19,12 @@ public interface RefundMapper {
     @Select("SELECT * FROM refund WHERE order_id = #{orderId} AND status IN (0, 1)")
     Refund selectRefundIngByOrderId(Long orderId);
 
+    /**
+     * 统计用户处理中的退款单数量（待商家处理 / 退款中）
+     */
+    @Select("SELECT COUNT(*) FROM refund WHERE user_id = #{userId} AND status IN (0, 1)")
+    int countProcessingRefundByUserId(Long userId);
+
     @Options(useGeneratedKeys = true, keyProperty = "id")
     @Insert("INSERT INTO refund (refund_no, order_id, order_no, user_id, merchant_id, " +
             "payment_id, amount, reason_type, reason_desc, status, reject_reason, " +

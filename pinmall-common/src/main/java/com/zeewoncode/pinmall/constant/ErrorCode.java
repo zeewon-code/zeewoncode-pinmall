@@ -118,6 +118,8 @@ public enum ErrorCode {
     ORDER_STATUS_ERROR(3111, "订单状态错误"),
     ORDER_STATUS_NOT_ALLOW_OPERATE(3112, "订单状态不允许该操作"),
     ORDER_ITEM_NOT_EXIST(3113, "订单商品明细项不存在"),
+    USER_HAS_UNFINISHED_ORDER(3114, "用户有未完成的订单"),
+    USER_HAS_PROCESSING_REFUND(3115, "用户有处理中的退款"),
 
     // ==================== 物流 32xx ====================
     SHIPMENT_NOT_EXIST(3201, "物流记录不存在"),

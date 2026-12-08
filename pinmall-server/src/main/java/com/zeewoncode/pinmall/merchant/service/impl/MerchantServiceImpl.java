@@ -2,11 +2,9 @@ package com.zeewoncode.pinmall.merchant.service.impl;
 
 import com.zeewoncode.pinmall.constant.ErrorCode;
 import com.zeewoncode.pinmall.exception.BaseException;
-import com.zeewoncode.pinmall.dto.ShopApplyDTO;
 import com.zeewoncode.pinmall.dto.ShopUpdateDTO;
 import com.zeewoncode.pinmall.entity.Merchant;
 import com.zeewoncode.pinmall.entity.Order;
-import com.zeewoncode.pinmall.entity.User;
 import com.zeewoncode.pinmall.merchant.service.MerchantService;
 import com.zeewoncode.pinmall.cache.MerchantCacheEvictor;
 import com.zeewoncode.pinmall.mapper.*;
@@ -14,11 +12,9 @@ import com.zeewoncode.pinmall.utils.InfoValidator;
 import com.zeewoncode.pinmall.vo.MerchantDashboardVO;
 import com.zeewoncode.pinmall.vo.LowStockSkus;
 import com.zeewoncode.pinmall.vo.MerchantVO;
-import com.zeewoncode.pinmall.vo.ShopApplyVO;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -33,8 +29,6 @@ public class MerchantServiceImpl implements MerchantService {
     @Autowired
     private MerchantMapper merchantMapper;
     @Autowired
-    private UserMapper userMapper;
-    @Autowired
     private SpuMapper spuMapper;
     @Autowired
     private OrderMapper orderMapper;
@@ -43,44 +37,6 @@ public class MerchantServiceImpl implements MerchantService {
     @Autowired
     private MerchantCacheEvictor merchantCacheEvictor;
 
-
-
-    /**
-     * 申请开店
-     * @param shopApplyDTO
-     * @return
-     */
-    @Transactional
-    @Override
-    public ShopApplyVO applyShop(ShopApplyDTO shopApplyDTO, Long userId) {
-        //建 merchant(status=1) → user.user_type 升级为 2。
-        // 先判断当前用户有没有开店资格
-        User userDb = userMapper.selectById(userId);
-        if (userDb.getUserType() != 1)
-            throw new BaseException(ErrorCode.CURRENT_USER_IDENTITY_NOT_USER);
-        // 对 shopApplyDTO 进行校验
-        InfoValidator.validateName(shopApplyDTO.getShopName());
-        InfoValidator.validateAvatarUrl(shopApplyDTO.getLogo());
-        Merchant merchantDb = merchantMapper.selectMerchantByShopName(shopApplyDTO.getShopName());
-        if (merchantDb != null)
-            throw new BaseException(ErrorCode.MERCHANT_NAME_EXIST_ALREADY);
-        Merchant merchant = new Merchant();
-        BeanUtils.copyProperties(shopApplyDTO, merchant);
-        merchant.setStatus(1);
-        merchant.setUserId(userId);
-        merchant.setCreatedAt(LocalDateTime.now());
-        merchant.setDeletedFlag(0);
-        if (merchantMapper.insert(merchant) != 1)
-            throw new BaseException(ErrorCode.MERCHANT_CREATE_FAILED);
-        User user = User.builder().id(userId).userType(2).build();
-        if (userMapper.updateById(user) != 1)
-            throw new BaseException(ErrorCode.USER_UPDATE_FAILED);
-        return ShopApplyVO.builder()
-                .merchantId(merchant.getId())
-                .shopName(merchant.getShopName())
-                .status(merchant.getStatus())
-                .build();
-    }
 
 
     /**

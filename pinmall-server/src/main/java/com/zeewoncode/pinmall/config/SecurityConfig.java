@@ -54,15 +54,13 @@ public class SecurityConfig {
                         .requestMatchers("/api/upload/**").authenticated()
                         // 3. A 端：管理员
                         .requestMatchers("/api/a/**").hasRole("ADMIN")
-                        // 4. 开店申请：必须登录，但不限制角色（必须写在 /api/b/** 之前）
-                        .requestMatchers("/api/b/merchant/apply").hasRole("USER")
-                        // 5. B 端其他：商家
+                        // 4. B 端：商家
                         .requestMatchers("/api/b/**").hasRole("BUSINESS")
-                        // 6. 当前用户资料：所有已登录角色都可以访问自己的
+                        // 5. 当前用户资料：所有已登录角色都可以访问自己的
                         .requestMatchers("/api/users/me", "/api/users/me/**").authenticated()
-                        // 7. 商品分类：买家和商家都需要（商家发布商品时选分类）
+                        // 6. 商品分类：买家和商家都需要（商家发布商品时选分类）
                         .requestMatchers("/api/categories").authenticated()
-                        // 8. C 端其余接口：买家
+                        // 7. C 端其余接口（含开店申请 /api/shop/apply）：买家
                         .requestMatchers("/api/**").hasRole("USER")
                         // 9. 兜底：其他路径也要登录
                         .anyRequest().authenticated()

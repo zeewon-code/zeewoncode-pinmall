@@ -4913,14 +4913,14 @@
         ]
       }
     },
-    "/api/b/merchant/apply": {
+    "/api/shop/apply": {
       "post": {
         "summary": "申请开店",
         "deprecated": false,
-        "description": "建 merchant(status=1) → user.user_type 升级为 2。",
+        "description": "买家申请开店：建 merchant(status=1) → user.user_type 升级为 2。",
         "operationId": "applyShop",
         "tags": [
-          "B端-开店与店铺"
+          "C端-开店申请"
         ],
         "parameters": [],
         "requestBody": {
@@ -4968,7 +4968,7 @@
           },
           "403": {
             "$ref": "#/components/responses/Forbidden",
-            "description": "无权限（角色不匹配，如买家访问商家接口）"
+            "description": "无权限（仅买家角色可申请开店）"
           },
           "500": {
             "$ref": "#/components/responses/ServerError",

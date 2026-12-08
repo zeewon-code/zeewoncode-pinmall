@@ -1,12 +1,10 @@
 package com.zeewoncode.pinmall.merchant.controller;
 
-import com.zeewoncode.pinmall.dto.ShopApplyDTO;
 import com.zeewoncode.pinmall.dto.ShopUpdateDTO;
 import com.zeewoncode.pinmall.security.LoginUser;
 import com.zeewoncode.pinmall.result.Result;
 import com.zeewoncode.pinmall.vo.MerchantDashboardVO;
 import com.zeewoncode.pinmall.vo.MerchantVO;
-import com.zeewoncode.pinmall.vo.ShopApplyVO;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -24,18 +22,6 @@ public class MerchantController {
 
     @Autowired
     private com.zeewoncode.pinmall.merchant.service.MerchantService merchantService;
-
-    /**
-     * 申请开店
-     * @param shopApplyDTO
-     * @return
-     */
-    @PostMapping("/apply")
-    public Result<ShopApplyVO> applyShop(@RequestBody @Valid ShopApplyDTO shopApplyDTO,
-                                         @AuthenticationPrincipal LoginUser loginUser) {
-        log.info("申请开店:{}", shopApplyDTO);
-        return Result.success(merchantService.applyShop(shopApplyDTO, loginUser.getUserId()));
-    }
 
     /**
      * 获取我的店铺信息

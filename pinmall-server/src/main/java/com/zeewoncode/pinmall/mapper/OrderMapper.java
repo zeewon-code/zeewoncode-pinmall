@@ -265,4 +265,14 @@ public interface OrderMapper {
     @Select("SELECT * FROM orders " +
             "WHERE groupon_instance_id = #{instanceId} AND status = #{status}")
     List<Order> selectOrdersByInstanceIdAndStatus(Long instanceId, Integer status);
+
+    @Select("<script>" +
+            "SELECT * FROM orders " +
+            "WHERE user_id = #{userId} AND status IN " +
+            "<foreach item='status' collection='statusList' open='(' separator=',' close=')'>" +
+            "#{status}" +
+            "</foreach>" +
+            "</script>")
+    List<Order> selectOrderListByUserIdAndStatusList(@Param("userId") Long userId,
+                                                      @Param("statusList") List<Integer> statusList);
 }
