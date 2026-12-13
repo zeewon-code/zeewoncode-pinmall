@@ -260,7 +260,7 @@ async function handleDelete(msg) {
 
 .head-count {
   font-size: 13px;
-  color: #e02e24;
+  color: var(--color-brand);
 }
 
 .mark-all {
@@ -269,19 +269,19 @@ async function handleDelete(msg) {
   border-radius: 999px;
   border: 1px solid #ffd0c9;
   background: #fff;
-  color: #e02e24;
+  color: var(--color-brand);
   font-size: 13px;
   cursor: pointer;
   transition: all 0.2s;
 }
 
 .mark-all:hover:not(:disabled) {
-  background: #fff1f0;
+  background: var(--color-brand-tint);
 }
 
 .mark-all:disabled {
   border-color: #eee;
-  color: #c0c4cc;
+  color: var(--color-label-tertiary);
   cursor: not-allowed;
 }
 
@@ -292,7 +292,7 @@ async function handleDelete(msg) {
   margin-bottom: 16px;
   background: #fff;
   border-radius: 14px;
-  border: 1px solid #f2f2f2;
+  border: 1px solid var(--color-separator);
   box-shadow: 0 4px 16px rgba(17, 24, 39, 0.04);
 }
 
@@ -308,20 +308,20 @@ async function handleDelete(msg) {
 }
 
 .status-tab:hover {
-  color: #e02e24;
-  background: #fff5f3;
+  color: var(--color-brand);
+  background: var(--color-brand-tint);
 }
 
 .status-tab.active {
-  color: #e02e24;
-  background: #fff1f0;
+  color: var(--color-brand);
+  background: var(--color-brand-tint);
   font-weight: 600;
 }
 
 .panel {
   background: #fff;
   border-radius: 14px;
-  border: 1px solid #f2f2f2;
+  border: 1px solid var(--color-separator);
   box-shadow: 0 4px 16px rgba(17, 24, 39, 0.04);
 }
 
@@ -364,13 +364,13 @@ async function handleDelete(msg) {
 }
 
 .type-1 {
-  background: #fff1f0;
-  color: #e02e24;
+  background: var(--color-brand-tint);
+  color: var(--color-brand);
 }
 
 .type-2 {
-  background: #eef4ff;
-  color: #2f6fed;
+  background: var(--color-info-tint);
+  color: var(--color-info);
 }
 
 .type-3 {
@@ -384,8 +384,8 @@ async function handleDelete(msg) {
 }
 
 .type-5 {
-  background: #edf9f1;
-  color: #1f9d63;
+  background: var(--color-success-tint);
+  color: var(--color-success);
 }
 
 .msg-title {
@@ -398,13 +398,13 @@ async function handleDelete(msg) {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #e02e24;
+  background: var(--color-brand);
 }
 
 .msg-time {
   margin-left: auto;
   font-size: 12px;
-  color: #a8abb2;
+  color: var(--color-label-secondary);
 }
 
 .msg-content {
@@ -437,13 +437,13 @@ async function handleDelete(msg) {
 
 .action-btn:hover {
   border-color: #ffb3ab;
-  color: #e02e24;
+  color: var(--color-brand);
 }
 
 .action-btn.danger:hover {
   border-color: #ffb3ab;
-  color: #e02e24;
-  background: #fff5f3;
+  color: var(--color-brand);
+  background: var(--color-brand-tint);
 }
 
 .pager {
@@ -467,7 +467,7 @@ async function handleDelete(msg) {
 }
 
 .sk {
-  background: linear-gradient(90deg, #f2f3f5 25%, #e9ebef 37%, #f2f3f5 63%);
+  background: linear-gradient(90deg, var(--color-bg) 25%, #e9ebef 37%, var(--color-bg) 63%);
   background-size: 400% 100%;
   animation: shimmer 1.3s infinite;
 }

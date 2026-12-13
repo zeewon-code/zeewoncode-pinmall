@@ -848,7 +848,7 @@ onMounted(fetchList)
 .panel {
   background: #fff;
   border-radius: 14px;
-  border: 1px solid #f2f2f2;
+  border: 1px solid var(--color-separator);
   box-shadow: 0 4px 16px rgba(17, 24, 39, 0.04);
 }
 
@@ -883,13 +883,13 @@ onMounted(fetchList)
 }
 
 .tab:hover {
-  color: #e02e24;
-  background: #fff5f3;
+  color: var(--color-brand);
+  background: var(--color-brand-tint);
 }
 
 .tab.active {
-  color: #e02e24;
-  background: #fff1f0;
+  color: var(--color-brand);
+  background: var(--color-brand-tint);
   font-weight: 600;
 }
 
@@ -912,7 +912,7 @@ onMounted(fetchList)
   border-radius: 9px;
   overflow: hidden;
   background: #f7f8fa;
-  border: 1px solid #f2f2f2;
+  border: 1px solid var(--color-separator);
 }
 
 .thumb img,
@@ -929,9 +929,9 @@ onMounted(fetchList)
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #c0c4cc;
+  color: var(--color-label-tertiary);
   font-size: 10px;
-  background: linear-gradient(135deg, #fafbfc, #f2f3f5);
+  background: linear-gradient(135deg, #fafbfc, var(--color-bg));
 }
 
 .product-info {
@@ -951,17 +951,17 @@ onMounted(fetchList)
 
 .product-id {
   font-size: 12px;
-  color: #a8abb2;
+  color: var(--color-label-secondary);
 }
 
 .price {
-  color: #e02e24;
+  color: var(--color-brand);
   font-size: 14px;
   font-weight: 600;
 }
 
 .muted {
-  color: #a8abb2;
+  color: var(--color-label-secondary);
   font-size: 13px;
 }
 
@@ -973,13 +973,13 @@ onMounted(fetchList)
 }
 
 .tag.on {
-  background: #edf9f1;
-  color: #1f9d63;
+  background: var(--color-success-tint);
+  color: var(--color-success);
 }
 
 .tag.off {
-  background: #f5f7fa;
-  color: #909399;
+  background: var(--color-bg);
+  color: var(--color-label-secondary);
 }
 
 .pager {
@@ -997,7 +997,7 @@ onMounted(fetchList)
   display: flex;
   gap: 14px;
   padding-bottom: 18px;
-  border-bottom: 1px dashed #f0f0f0;
+  border-bottom: 1px dashed var(--color-separator);
   margin-bottom: 18px;
 }
 
@@ -1016,13 +1016,13 @@ onMounted(fetchList)
 .subtitle {
   margin: 7px 0 0;
   font-size: 13px;
-  color: #909399;
+  color: var(--color-label-secondary);
 }
 
 .meta {
   margin: 8px 0 0;
   font-size: 12px;
-  color: #a8abb2;
+  color: var(--color-label-secondary);
 }
 
 .section-title {
@@ -1083,7 +1083,7 @@ onMounted(fetchList)
 .stock-label {
   width: 44px;
   font-size: 13px;
-  color: #909399;
+  color: var(--color-label-secondary);
 }
 
 .stock-specs {

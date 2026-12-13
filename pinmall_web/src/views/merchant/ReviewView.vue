@@ -239,7 +239,7 @@ onMounted(() => {
 .panel {
   background: #fff;
   border-radius: 14px;
-  border: 1px solid #f2f2f2;
+  border: 1px solid var(--color-separator);
   box-shadow: 0 4px 16px rgba(17, 24, 39, 0.04);
 }
 
@@ -257,13 +257,13 @@ onMounted(() => {
   align-items: center;
   justify-content: center;
   padding-right: 40px;
-  border-right: 1px dashed #f0f0f0;
+  border-right: 1px dashed var(--color-separator);
 }
 
 .score-value {
   font-size: 40px;
   font-weight: 700;
-  color: #e02e24;
+  color: var(--color-brand);
   line-height: 1.1;
 }
 
@@ -302,14 +302,14 @@ onMounted(() => {
   flex: 1;
   height: 8px;
   border-radius: 999px;
-  background: #f5f7fa;
+  background: var(--color-bg);
   overflow: hidden;
 }
 
 .dist-fill {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #ffb347, #e02e24);
+  background: linear-gradient(90deg, #ffb347, var(--color-brand));
   transition: width 0.3s;
 }
 
@@ -318,7 +318,7 @@ onMounted(() => {
   flex-shrink: 0;
   text-align: right;
   font-size: 12px;
-  color: #909399;
+  color: var(--color-label-secondary);
 }
 
 .toolbar {
@@ -347,13 +347,13 @@ onMounted(() => {
 }
 
 .tab:hover {
-  color: #e02e24;
-  background: #fff5f3;
+  color: var(--color-brand);
+  background: var(--color-brand-tint);
 }
 
 .tab.active {
-  color: #e02e24;
-  background: #fff1f0;
+  color: var(--color-brand);
+  background: var(--color-brand-tint);
   font-weight: 600;
 }
 
@@ -378,7 +378,7 @@ onMounted(() => {
   height: 38px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: linear-gradient(135deg, #ffb199, #e02e24);
+  background: linear-gradient(135deg, #ffb199, var(--color-brand));
   color: #fff;
   font-size: 16px;
   font-weight: 600;
@@ -405,7 +405,7 @@ onMounted(() => {
 .review-time {
   flex-shrink: 0;
   font-size: 12px;
-  color: #a8abb2;
+  color: var(--color-label-secondary);
 }
 
 .review-content {
@@ -429,7 +429,7 @@ onMounted(() => {
   border-radius: 8px;
   overflow: hidden;
   background: #f7f8fa;
-  border: 1px solid #f2f2f2;
+  border: 1px solid var(--color-separator);
 }
 
 .review-img img {
@@ -445,7 +445,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #c0c4cc;
+  color: var(--color-label-tertiary);
   font-size: 11px;
 }
 
@@ -464,7 +464,7 @@ onMounted(() => {
 }
 
 .sk {
-  background: linear-gradient(90deg, #f2f3f5 25%, #e9ebef 37%, #f2f3f5 63%);
+  background: linear-gradient(90deg, var(--color-bg) 25%, #e9ebef 37%, var(--color-bg) 63%);
   background-size: 400% 100%;
   animation: shimmer 1.3s infinite;
 }
@@ -506,7 +506,7 @@ onMounted(() => {
     padding-right: 0;
     padding-bottom: 16px;
     border-right: none;
-    border-bottom: 1px dashed #f0f0f0;
+    border-bottom: 1px dashed var(--color-separator);
   }
 }
 </style>

@@ -13,6 +13,12 @@
   --color-label-secondary: #8e8e93;
   --color-label-tertiary: #c7c7cc;
   --color-separator: #e5e5ea;
+  --color-success: #1f9d63;
+  --color-success-tint: rgba(52, 199, 89, 0.14);
+  --color-warning: #c86a00;
+  --color-warning-tint: rgba(255, 149, 0, 0.14);
+  --color-info: #0062cc;
+  --color-info-tint: rgba(0, 122, 255, 0.12);
 
   /* 间距：8pt 网格 */
   --space-1: 4px;
@@ -137,4 +143,24 @@ a {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* ============================================================
+   后台数据密集场景：表格与卡片统一密度
+   ============================================================ */
+.el-table {
+  --el-table-header-bg-color: #fafafc;
+  --el-table-border-color: var(--color-separator);
+  --el-table-row-hover-bg-color: #fafafc;
+  --el-table-header-text-color: var(--color-label-secondary);
+  font-size: 13px;
+}
+
+.el-card {
+  border-radius: var(--radius-card);
+  border-color: var(--color-separator);
+}
+
+.el-dialog {
+  border-radius: 20px;
 }

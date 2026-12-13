@@ -239,20 +239,20 @@ onMounted(refreshAll)
   border-radius: 999px;
   border: 1px solid #dbe4f5;
   background: #fff;
-  color: #2f6fed;
+  color: var(--color-info);
   font-size: 13px;
   cursor: pointer;
   transition: all 0.2s;
 }
 
 .refresh-btn:hover {
-  background: #eef4ff;
+  background: var(--color-info-tint);
 }
 
 .panel {
   background: #fff;
   border-radius: 14px;
-  border: 1px solid #f2f2f2;
+  border: 1px solid var(--color-separator);
   box-shadow: 0 4px 16px rgba(17, 24, 39, 0.04);
 }
 
@@ -272,7 +272,7 @@ onMounted(refreshAll)
 
 .stat-label {
   font-size: 13px;
-  color: #909399;
+  color: var(--color-label-secondary);
 }
 
 .stat-value {
@@ -287,7 +287,7 @@ onMounted(refreshAll)
   font-style: normal;
   font-size: 13px;
   font-weight: 400;
-  color: #909399;
+  color: var(--color-label-secondary);
 }
 
 .gmv-card {
@@ -295,7 +295,7 @@ onMounted(refreshAll)
   align-items: center;
   padding: 24px 28px;
   margin-bottom: 16px;
-  background: linear-gradient(120deg, #eef4ff, #ffffff 65%);
+  background: linear-gradient(120deg, var(--color-info-tint), #ffffff 65%);
 }
 
 .gmv-item {
@@ -313,7 +313,7 @@ onMounted(refreshAll)
 .gmv-value {
   font-size: 30px;
   font-weight: 700;
-  color: #2f6fed;
+  color: var(--color-info);
 }
 
 .gmv-value i {
@@ -348,7 +348,7 @@ onMounted(refreshAll)
   width: 4px;
   height: 16px;
   border-radius: 2px;
-  background: linear-gradient(180deg, #5b9dff, #2f6fed);
+  background: linear-gradient(180deg, #5b9dff, var(--color-info));
 }
 
 .dist-list {
@@ -374,7 +374,7 @@ onMounted(refreshAll)
   flex: 1;
   height: 12px;
   border-radius: 999px;
-  background: #f5f7fa;
+  background: var(--color-bg);
   overflow: hidden;
 }
 
@@ -389,13 +389,13 @@ onMounted(refreshAll)
   flex-shrink: 0;
   text-align: right;
   font-size: 13px;
-  color: #909399;
+  color: var(--color-label-secondary);
 }
 
 .empty-tip {
   padding: 24px 0;
   text-align: center;
-  color: #909399;
+  color: var(--color-label-secondary);
   font-size: 13px;
 }
 
@@ -414,7 +414,7 @@ onMounted(refreshAll)
   width: 4px;
   height: 18px;
   border-radius: 2px;
-  background: linear-gradient(180deg, #ff8a5b, #e02e24);
+  background: linear-gradient(180deg, #ff8a5b, var(--color-brand));
 }
 
 .refund-stat-grid {
@@ -426,13 +426,13 @@ onMounted(refreshAll)
 
 .money-value {
   font-size: 24px;
-  color: #e02e24;
+  color: var(--color-brand);
 }
 
 .money-value i {
   margin-right: 2px;
   font-size: 14px;
-  color: #e02e24;
+  color: var(--color-brand);
 }
 
 .refund-grid {
@@ -483,13 +483,13 @@ onMounted(refreshAll)
   max-width: 34px;
   min-height: 4px;
   border-radius: 6px 6px 0 0;
-  background: linear-gradient(180deg, #ff9a78, #e02e24);
+  background: linear-gradient(180deg, #ff9a78, var(--color-brand));
   transition: height 0.3s;
 }
 
 .trend-date {
   font-size: 12px;
-  color: #a8abb2;
+  color: var(--color-label-secondary);
 }
 
 .rank-card {
@@ -506,7 +506,7 @@ onMounted(refreshAll)
   align-items: center;
   gap: 14px;
   padding: 11px 0;
-  border-bottom: 1px dashed #f0f0f0;
+  border-bottom: 1px dashed var(--color-separator);
   font-size: 13px;
 }
 
@@ -522,8 +522,8 @@ onMounted(refreshAll)
   align-items: center;
   justify-content: center;
   border-radius: 6px;
-  background: #f5f7fa;
-  color: #909399;
+  background: var(--color-bg);
+  color: var(--color-label-secondary);
   font-size: 12px;
   font-weight: 600;
 }
@@ -534,13 +534,13 @@ onMounted(refreshAll)
 }
 
 .rank-2 {
-  background: #eef4ff;
-  color: #2f6fed;
+  background: var(--color-info-tint);
+  color: var(--color-info);
 }
 
 .rank-3 {
-  background: #edf9f1;
-  color: #1f9d63;
+  background: var(--color-success-tint);
+  color: var(--color-success);
 }
 
 .rank-shop {
@@ -555,13 +555,13 @@ onMounted(refreshAll)
 .rank-count {
   width: 70px;
   text-align: right;
-  color: #909399;
+  color: var(--color-label-secondary);
 }
 
 .rank-amount {
   width: 110px;
   text-align: right;
-  color: #e02e24;
+  color: var(--color-brand);
   font-weight: 600;
 }
 

@@ -417,7 +417,7 @@ onMounted(fetchList)
 .panel {
   background: #fff;
   border-radius: 14px;
-  border: 1px solid #f2f2f2;
+  border: 1px solid var(--color-separator);
   box-shadow: 0 4px 16px rgba(17, 24, 39, 0.04);
 }
 
@@ -446,13 +446,13 @@ onMounted(fetchList)
 }
 
 .tab:hover {
-  color: #e02e24;
-  background: #fff5f3;
+  color: var(--color-brand);
+  background: var(--color-brand-tint);
 }
 
 .tab.active {
-  color: #e02e24;
-  background: #fff1f0;
+  color: var(--color-brand);
+  background: var(--color-brand-tint);
   font-weight: 600;
 }
 
@@ -462,7 +462,7 @@ onMounted(fetchList)
 
 .group-price {
   font-weight: 600;
-  color: #e02e24;
+  color: var(--color-brand);
 }
 
 .time-cell {
@@ -475,7 +475,7 @@ onMounted(fetchList)
 }
 
 .time-sep {
-  color: #c0c4cc;
+  color: var(--color-label-tertiary);
 }
 
 .count-cell {
@@ -492,18 +492,18 @@ onMounted(fetchList)
 }
 
 .count-chip.running {
-  background: #eef4ff;
-  color: #2f6fed;
+  background: var(--color-info-tint);
+  color: var(--color-info);
 }
 
 .count-chip.success {
-  background: #edf9f1;
-  color: #1f9d63;
+  background: var(--color-success-tint);
+  color: var(--color-success);
 }
 
 .count-chip.fail {
-  background: #f5f7fa;
-  color: #909399;
+  background: var(--color-bg);
+  color: var(--color-label-secondary);
 }
 
 .tag {
@@ -514,13 +514,13 @@ onMounted(fetchList)
 }
 
 .tag.on {
-  background: #edf9f1;
-  color: #1f9d63;
+  background: var(--color-success-tint);
+  color: var(--color-success);
 }
 
 .tag.off {
-  background: #f5f7fa;
-  color: #909399;
+  background: var(--color-bg);
+  color: var(--color-label-secondary);
 }
 
 .form-tip {

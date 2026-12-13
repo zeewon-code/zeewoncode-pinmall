@@ -102,7 +102,11 @@ onMounted(() => {
     </aside>
 
     <main class="main">
-      <router-view />
+      <router-view v-slot="{ Component }">
+        <transition name="page" mode="out-in">
+          <component :is="Component" />
+        </transition>
+      </router-view>
     </main>
   </div>
 </template>
@@ -111,65 +115,63 @@ onMounted(() => {
 .merchant-layout {
   display: flex;
   min-height: 100vh;
-  background: #f5f7fa;
+  background: var(--color-bg);
 }
 
 .sidebar {
   position: sticky;
   top: 0;
-  width: 220px;
+  width: 224px;
   height: 100vh;
   flex-shrink: 0;
-  padding: 22px 14px 18px;
+  padding: var(--space-5) var(--space-3) var(--space-4);
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  background: linear-gradient(180deg, #1d2129 0%, #161a20 100%);
-  color: #cfd3dc;
+  gap: var(--space-4);
+  background: var(--color-surface);
+  border-right: 1px solid var(--color-separator);
 }
 
 .brand {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 0 6px;
+  padding: 0 var(--space-1);
 }
 
 .brand-mark {
   width: 34px;
   height: 34px;
   border-radius: 10px;
-  background: linear-gradient(135deg, #ff6a3d, #e02e24);
+  background: var(--color-brand);
   color: #fff;
   font-size: 17px;
   font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 6px 16px rgba(224, 46, 36, 0.35);
 }
 
 .brand-name {
   font-size: 17px;
   font-weight: 600;
-  color: #fff;
-  letter-spacing: 0.5px;
+  color: var(--color-label);
+  letter-spacing: 0.3px;
 }
 
 .shop-card {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 12px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: 12px;
+  background: var(--color-bg);
 }
 
 .shop-name {
   font-size: 13px;
-  color: #e8eaee;
+  color: var(--color-label);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -178,67 +180,68 @@ onMounted(() => {
 .shop-status {
   flex-shrink: 0;
   padding: 2px 8px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
-  color: #b9bec8;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-label-secondary);
   font-size: 11px;
 }
 
 .shop-status.on {
-  background: rgba(78, 203, 139, 0.18);
-  color: #5fd79c;
+  background: var(--color-success-tint);
+  color: var(--color-success);
 }
 
 .menu {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
 }
 
 .menu-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 11px 14px;
-  border-radius: 8px;
-  color: #a8adb8;
+  gap: var(--space-2);
+  height: 40px;
+  padding: 0 var(--space-3);
+  border-radius: 10px;
+  color: var(--color-label-secondary);
   font-size: 14px;
-  transition: all 0.2s;
+  transition: background-color var(--motion-fast) var(--ease-out),
+    color var(--motion-fast) var(--ease-out);
 }
 
 .menu-badge {
   min-width: 18px;
   height: 18px;
   padding: 0 5px;
-  border-radius: 999px;
-  background: #e02e24;
+  border-radius: var(--radius-pill);
+  background: var(--color-brand);
   color: #fff;
   font-size: 11px;
+  font-weight: 600;
   line-height: 18px;
   text-align: center;
-  font-weight: 600;
 }
 
 .menu-item:hover {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.07);
+  color: var(--color-label);
+  background: var(--color-bg);
 }
 
 .menu-item.active {
-  color: #ff9289;
-  background: rgba(224, 46, 36, 0.16);
-  box-shadow: inset 3px 0 0 #e02e24;
-  font-weight: 500;
+  color: var(--color-brand);
+  background: var(--color-brand-tint);
+  font-weight: 600;
 }
 
 .sidebar-foot {
   margin-top: auto;
-  padding: 12px 6px 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding: var(--space-3) var(--space-1) 0;
+  border-top: 1px solid var(--color-separator);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-2);
 }
 
 .user {
@@ -252,8 +255,8 @@ onMounted(() => {
   height: 30px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: linear-gradient(135deg, #ffb199, #e02e24);
-  color: #fff;
+  background: var(--color-brand-tint);
+  color: var(--color-brand);
   font-size: 13px;
   font-weight: 600;
   display: flex;
@@ -263,7 +266,7 @@ onMounted(() => {
 
 .nickname {
   font-size: 13px;
-  color: #dfe2e8;
+  color: var(--color-label);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -271,23 +274,28 @@ onMounted(() => {
 
 .logout {
   align-self: flex-start;
-  padding: 0;
+  height: 30px;
+  padding: 0 12px;
   border: none;
-  background: none;
-  color: #8c919b;
+  border-radius: var(--radius-pill);
+  background: var(--color-bg);
+  color: var(--color-label-secondary);
+  font-family: inherit;
   font-size: 12px;
   cursor: pointer;
-  transition: color 0.2s;
+  transition: background-color var(--motion-fast) var(--ease-out),
+    color var(--motion-fast) var(--ease-out);
 }
 
 .logout:hover {
-  color: #ff9289;
+  background: var(--color-brand-tint);
+  color: var(--color-brand);
 }
 
 .main {
   flex: 1;
   min-width: 0;
-  padding: 24px 28px 48px;
+  padding: var(--space-5) var(--space-6) 48px;
 }
 
 @media (max-width: 900px) {
@@ -301,8 +309,10 @@ onMounted(() => {
     height: auto;
     flex-direction: row;
     align-items: center;
-    padding: 12px 16px;
-    gap: 14px;
+    padding: var(--space-3) var(--space-4);
+    gap: var(--space-3);
+    border-right: none;
+    border-bottom: 1px solid var(--color-separator);
   }
 
   .shop-card {
@@ -313,15 +323,17 @@ onMounted(() => {
     flex: 1;
     flex-direction: row;
     overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .menu::-webkit-scrollbar {
+    display: none;
   }
 
   .menu-item {
-    padding: 8px 12px;
+    height: 36px;
+    padding: 0 var(--space-3);
     white-space: nowrap;
-  }
-
-  .menu-item.active {
-    box-shadow: none;
   }
 
   .sidebar-foot {
@@ -330,7 +342,7 @@ onMounted(() => {
     border-top: none;
     flex-direction: row;
     align-items: center;
-    gap: 12px;
+    gap: var(--space-3);
   }
 
   .nickname {
@@ -338,7 +350,7 @@ onMounted(() => {
   }
 
   .main {
-    padding: 16px 16px 40px;
+    padding: var(--space-4) var(--space-4) 40px;
   }
 }
 </style>

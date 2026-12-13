@@ -350,7 +350,7 @@ onMounted(() => {
   margin-bottom: 16px;
   border-radius: 999px;
   background: #fff;
-  border: 1px solid #f2f2f2;
+  border: 1px solid var(--color-separator);
   box-shadow: 0 4px 16px rgba(17, 24, 39, 0.04);
 }
 
@@ -366,15 +366,15 @@ onMounted(() => {
 }
 
 .switch-btn.active {
-  background: #eef4ff;
-  color: #2f6fed;
+  background: var(--color-info-tint);
+  color: var(--color-info);
   font-weight: 600;
 }
 
 .panel {
   background: #fff;
   border-radius: 14px;
-  border: 1px solid #f2f2f2;
+  border: 1px solid var(--color-separator);
   box-shadow: 0 4px 16px rgba(17, 24, 39, 0.04);
 }
 
@@ -409,13 +409,13 @@ onMounted(() => {
 }
 
 .tab:hover {
-  color: #2f6fed;
-  background: #eef4ff;
+  color: var(--color-info);
+  background: var(--color-info-tint);
 }
 
 .tab.active {
-  color: #2f6fed;
-  background: #eef4ff;
+  color: var(--color-info);
+  background: var(--color-info-tint);
   font-weight: 600;
 }
 
@@ -443,13 +443,13 @@ onMounted(() => {
 }
 
 .muted {
-  color: #c0c4cc;
+  color: var(--color-label-tertiary);
   font-size: 13px;
 }
 
 .amount {
   font-weight: 600;
-  color: #e02e24;
+  color: var(--color-brand);
 }
 
 .reason {
@@ -466,8 +466,8 @@ onMounted(() => {
 
 .status-0,
 .refund-3 {
-  background: #fff1f0;
-  color: #e02e24;
+  background: var(--color-brand-tint);
+  color: var(--color-brand);
 }
 
 .status-1,
@@ -477,26 +477,26 @@ onMounted(() => {
 }
 
 .status-2 {
-  background: #eef4ff;
-  color: #2f6fed;
+  background: var(--color-info-tint);
+  color: var(--color-info);
 }
 
 .status-3,
 .refund-2 {
-  background: #edf9f1;
-  color: #1f9d63;
+  background: var(--color-success-tint);
+  color: var(--color-success);
 }
 
 .status-4,
 .status-5,
 .refund-4 {
-  background: #f5f7fa;
-  color: #909399;
+  background: var(--color-bg);
+  color: var(--color-label-secondary);
 }
 
 .refund-1 {
-  background: #eef4ff;
-  color: #2f6fed;
+  background: var(--color-info-tint);
+  color: var(--color-info);
 }
 
 .pager {

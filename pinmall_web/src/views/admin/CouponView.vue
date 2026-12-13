@@ -381,7 +381,7 @@ onMounted(fetchList)
 .panel {
   background: #fff;
   border-radius: 14px;
-  border: 1px solid #f2f2f2;
+  border: 1px solid var(--color-separator);
   box-shadow: 0 4px 16px rgba(17, 24, 39, 0.04);
 }
 
@@ -408,8 +408,8 @@ onMounted(fetchList)
 }
 
 .coupon-type.reduce {
-  background: #fff1f0;
-  color: #e02e24;
+  background: var(--color-brand-tint);
+  color: var(--color-brand);
 }
 
 .coupon-type.discount {
@@ -420,7 +420,7 @@ onMounted(fetchList)
 .coupon-value {
   font-size: 14px;
   font-weight: 600;
-  color: #e02e24;
+  color: var(--color-brand);
 }
 
 .issued {
@@ -430,12 +430,12 @@ onMounted(fetchList)
 
 .remain {
   font-size: 13px;
-  color: #1f9d63;
+  color: var(--color-success);
   font-weight: 500;
 }
 
 .expired {
-  color: #c0c4cc;
+  color: var(--color-label-tertiary);
 }
 
 .record-tag {
@@ -445,18 +445,18 @@ onMounted(fetchList)
 }
 
 .record-0 {
-  background: #eef4ff;
-  color: #2f6fed;
+  background: var(--color-info-tint);
+  color: var(--color-info);
 }
 
 .record-1 {
-  background: #edf9f1;
-  color: #1f9d63;
+  background: var(--color-success-tint);
+  color: var(--color-success);
 }
 
 .record-2 {
-  background: #f5f7fa;
-  color: #909399;
+  background: var(--color-bg);
+  color: var(--color-label-secondary);
 }
 
 .pager {

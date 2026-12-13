@@ -272,7 +272,7 @@ onMounted(() => {
 .panel {
   background: #fff;
   border-radius: 14px;
-  border: 1px solid #f2f2f2;
+  border: 1px solid var(--color-separator);
   box-shadow: 0 4px 16px rgba(17, 24, 39, 0.04);
 }
 
@@ -306,13 +306,13 @@ onMounted(() => {
 }
 
 .tab:hover {
-  color: #2f6fed;
-  background: #eef4ff;
+  color: var(--color-info);
+  background: var(--color-info-tint);
 }
 
 .tab.active {
-  color: #2f6fed;
-  background: #eef4ff;
+  color: var(--color-info);
+  background: var(--color-info-tint);
   font-weight: 600;
 }
 
@@ -333,7 +333,7 @@ onMounted(() => {
   border-radius: 8px;
   overflow: hidden;
   background: #f7f8fa;
-  border: 1px solid #f2f2f2;
+  border: 1px solid var(--color-separator);
 }
 
 .thumb img {
@@ -348,7 +348,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #c0c4cc;
+  color: var(--color-label-tertiary);
   font-size: 10px;
 }
 
@@ -369,7 +369,7 @@ onMounted(() => {
 
 .product-id {
   font-size: 12px;
-  color: #a8abb2;
+  color: var(--color-label-secondary);
 }
 
 .price {
@@ -383,8 +383,8 @@ onMounted(() => {
   margin-top: 4px;
   padding: 1px 7px;
   border-radius: 5px;
-  background: #fff1f0;
-  color: #e02e24;
+  background: var(--color-brand-tint);
+  color: var(--color-brand);
   font-size: 11px;
 }
 
@@ -396,13 +396,13 @@ onMounted(() => {
 }
 
 .tag.on {
-  background: #edf9f1;
-  color: #1f9d63;
+  background: var(--color-success-tint);
+  color: var(--color-success);
 }
 
 .tag.off {
-  background: #f5f7fa;
-  color: #909399;
+  background: var(--color-bg);
+  color: var(--color-label-secondary);
 }
 
 .pager {

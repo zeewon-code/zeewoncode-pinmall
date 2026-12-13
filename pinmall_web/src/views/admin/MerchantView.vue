@@ -301,7 +301,7 @@ onMounted(fetchList)
 .panel {
   background: #fff;
   border-radius: 14px;
-  border: 1px solid #f2f2f2;
+  border: 1px solid var(--color-separator);
   box-shadow: 0 4px 16px rgba(17, 24, 39, 0.04);
 }
 
@@ -335,13 +335,13 @@ onMounted(fetchList)
 }
 
 .tab:hover {
-  color: #2f6fed;
-  background: #eef4ff;
+  color: var(--color-info);
+  background: var(--color-info-tint);
 }
 
 .tab.active {
-  color: #2f6fed;
-  background: #eef4ff;
+  color: var(--color-info);
+  background: var(--color-info-tint);
   font-weight: 600;
 }
 
@@ -361,7 +361,7 @@ onMounted(fetchList)
   flex-shrink: 0;
   border-radius: 10px;
   overflow: hidden;
-  background: linear-gradient(135deg, #7fb1ff, #2f6fed);
+  background: linear-gradient(135deg, #7fb1ff, var(--color-info));
   color: #fff;
   font-size: 16px;
   font-weight: 600;
@@ -391,7 +391,7 @@ onMounted(fetchList)
 
 .shop-id {
   font-size: 12px;
-  color: #a8abb2;
+  color: var(--color-label-secondary);
 }
 
 .tag {
@@ -402,13 +402,13 @@ onMounted(fetchList)
 }
 
 .tag.on {
-  background: #edf9f1;
-  color: #1f9d63;
+  background: var(--color-success-tint);
+  color: var(--color-success);
 }
 
 .tag.off {
-  background: #f5f7fa;
-  color: #909399;
+  background: var(--color-bg);
+  color: var(--color-label-secondary);
 }
 
 .tag.pending {
@@ -418,20 +418,20 @@ onMounted(fetchList)
 
 .tag.reject {
   background: #fef0f0;
-  color: #e02e24;
+  color: var(--color-brand);
 }
 
 .audit-remark {
   margin-top: 4px;
   font-size: 11px;
-  color: #a8abb2;
+  color: var(--color-label-secondary);
   white-space: normal;
   word-break: break-all;
 }
 
 .wait-tip {
   font-size: 12px;
-  color: #a8abb2;
+  color: var(--color-label-secondary);
 }
 
 .reject-tip {

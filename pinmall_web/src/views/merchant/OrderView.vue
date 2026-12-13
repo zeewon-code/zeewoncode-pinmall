@@ -553,7 +553,7 @@ async function submitShip() {
   margin-bottom: 16px;
   background: #fff;
   border-radius: 14px;
-  border: 1px solid #f2f2f2;
+  border: 1px solid var(--color-separator);
   box-shadow: 0 4px 16px rgba(17, 24, 39, 0.04);
 }
 
@@ -570,20 +570,20 @@ async function submitShip() {
 }
 
 .status-tab:hover {
-  color: #e02e24;
-  background: #fff5f3;
+  color: var(--color-brand);
+  background: var(--color-brand-tint);
 }
 
 .status-tab.active {
-  color: #e02e24;
-  background: #fff1f0;
+  color: var(--color-brand);
+  background: var(--color-brand-tint);
   font-weight: 600;
 }
 
 .panel {
   background: #fff;
   border-radius: 14px;
-  border: 1px solid #f2f2f2;
+  border: 1px solid var(--color-separator);
   box-shadow: 0 4px 16px rgba(17, 24, 39, 0.04);
 }
 
@@ -604,7 +604,7 @@ async function submitShip() {
   gap: 12px;
   padding: 13px 20px;
   background: #fffbfa;
-  border-bottom: 1px dashed #f0f0f0;
+  border-bottom: 1px dashed var(--color-separator);
 }
 
 .order-meta {
@@ -623,7 +623,7 @@ async function submitShip() {
 
 .order-date {
   font-size: 12px;
-  color: #a8abb2;
+  color: var(--color-label-secondary);
 }
 
 .status-tag {
@@ -635,8 +635,8 @@ async function submitShip() {
 }
 
 .status-0 {
-  background: #fff1f0;
-  color: #e02e24;
+  background: var(--color-brand-tint);
+  color: var(--color-brand);
 }
 
 .status-1 {
@@ -645,19 +645,19 @@ async function submitShip() {
 }
 
 .status-2 {
-  background: #eef4ff;
-  color: #2f6fed;
+  background: var(--color-info-tint);
+  color: var(--color-info);
 }
 
 .status-3 {
-  background: #edf9f1;
-  color: #1f9d63;
+  background: var(--color-success-tint);
+  color: var(--color-success);
 }
 
 .status-4,
 .status-5 {
-  background: #f5f7fa;
-  color: #909399;
+  background: var(--color-bg);
+  color: var(--color-label-secondary);
 }
 
 .order-items {
@@ -682,7 +682,7 @@ async function submitShip() {
   border-radius: 9px;
   overflow: hidden;
   background: #f7f8fa;
-  border: 1px solid #f2f2f2;
+  border: 1px solid var(--color-separator);
 }
 
 .item-thumb img {
@@ -698,9 +698,9 @@ async function submitShip() {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #c0c4cc;
+  color: var(--color-label-tertiary);
   font-size: 11px;
-  background: linear-gradient(135deg, #fafbfc, #f2f3f5);
+  background: linear-gradient(135deg, #fafbfc, var(--color-bg));
 }
 
 .item-info {
@@ -725,7 +725,7 @@ async function submitShip() {
   padding: 2px 8px;
   border-radius: 5px;
   background: #f7f8fa;
-  color: #909399;
+  color: var(--color-label-secondary);
   font-size: 12px;
 }
 
@@ -741,7 +741,7 @@ async function submitShip() {
 
 .item-qty {
   font-size: 12px;
-  color: #a8abb2;
+  color: var(--color-label-secondary);
 }
 
 .order-foot {
@@ -750,7 +750,7 @@ async function submitShip() {
   justify-content: space-between;
   gap: 14px;
   padding: 13px 20px;
-  border-top: 1px dashed #f0f0f0;
+  border-top: 1px dashed var(--color-separator);
   flex-wrap: wrap;
 }
 
@@ -759,12 +759,12 @@ async function submitShip() {
   align-items: baseline;
   gap: 16px;
   font-size: 13px;
-  color: #909399;
+  color: var(--color-label-secondary);
 }
 
 .foot-amount {
   font-size: 14px;
-  color: #e02e24;
+  color: var(--color-brand);
   font-weight: 600;
 }
 
@@ -799,12 +799,12 @@ async function submitShip() {
 
 .btn-ghost:hover {
   border-color: #ffb3ab;
-  color: #e02e24;
+  color: var(--color-brand);
 }
 
 .btn-primary {
   border: none;
-  background: linear-gradient(135deg, #ff6a3d, #e02e24);
+  background: linear-gradient(135deg, var(--color-brand), var(--color-brand));
   color: #fff;
   font-weight: 500;
   box-shadow: 0 6px 14px rgba(224, 46, 36, 0.22);
@@ -840,7 +840,7 @@ async function submitShip() {
 }
 
 .detail-status-text {
-  color: #e02e24;
+  color: var(--color-brand);
   font-size: 16px;
   font-weight: 600;
 }
@@ -852,7 +852,7 @@ async function submitShip() {
 
 .detail-create {
   font-size: 12px;
-  color: #a8abb2;
+  color: var(--color-label-secondary);
 }
 
 .detail-section {
@@ -903,7 +903,7 @@ async function submitShip() {
 }
 
 .detail-item-specs {
-  color: #909399;
+  color: var(--color-label-secondary);
 }
 
 .detail-item-qty {
@@ -913,7 +913,7 @@ async function submitShip() {
 .detail-item-amount {
   width: 90px;
   text-align: right;
-  color: #e02e24;
+  color: var(--color-brand);
   font-weight: 600;
 }
 
@@ -927,7 +927,7 @@ async function submitShip() {
 }
 
 .payable {
-  color: #e02e24;
+  color: var(--color-brand);
   font-size: 18px;
   font-weight: 700;
 }
@@ -938,7 +938,7 @@ async function submitShip() {
 }
 
 .sk {
-  background: linear-gradient(90deg, #f2f3f5 25%, #e9ebef 37%, #f2f3f5 63%);
+  background: linear-gradient(90deg, var(--color-bg) 25%, #e9ebef 37%, var(--color-bg) 63%);
   background-size: 400% 100%;
   animation: shimmer 1.3s infinite;
 }
@@ -989,7 +989,7 @@ async function submitShip() {
   background: #fff7f5;
   border: 1px solid #ffe0d6;
   border-radius: 12px;
-  color: #e02e24;
+  color: var(--color-brand);
   font-size: 14px;
 }
 
@@ -1008,7 +1008,7 @@ async function submitShip() {
 }
 
 .logistics-status {
-  color: #e02e24;
+  color: var(--color-brand);
 }
 
 .logistics-timeline {

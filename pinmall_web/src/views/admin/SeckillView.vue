@@ -270,7 +270,7 @@ onMounted(fetchDashboard)
   padding: 18px 20px;
   border-radius: 14px;
   background: #fff;
-  border: 1px solid #f2f2f2;
+  border: 1px solid var(--color-separator);
   box-shadow: 0 4px 16px rgba(17, 24, 39, 0.04);
 }
 
@@ -292,18 +292,18 @@ onMounted(fetchDashboard)
 }
 
 .stat-card.highlight .stat-value {
-  color: #e02e24;
+  color: var(--color-brand);
 }
 
 .stat-sub {
   font-size: 11px;
-  color: #a8abb2;
+  color: var(--color-label-secondary);
 }
 
 .panel {
   background: #fff;
   border-radius: 14px;
-  border: 1px solid #f2f2f2;
+  border: 1px solid var(--color-separator);
   box-shadow: 0 4px 16px rgba(17, 24, 39, 0.04);
 }
 
@@ -330,19 +330,19 @@ onMounted(fetchDashboard)
 }
 
 .phase-tag.success {
-  background: #edf9f1;
-  color: #1f9d63;
+  background: var(--color-success-tint);
+  color: var(--color-success);
 }
 
 .phase-tag.info {
-  background: #eef4ff;
-  color: #2f6fed;
+  background: var(--color-info-tint);
+  color: var(--color-info);
 }
 
 .phase-tag.ended,
 .phase-tag.disabled {
-  background: #f5f7fa;
-  color: #909399;
+  background: var(--color-bg);
+  color: var(--color-label-secondary);
 }
 
 .merchant-name {
@@ -365,12 +365,12 @@ onMounted(fetchDashboard)
 }
 
 .price {
-  color: #e02e24;
+  color: var(--color-brand);
   font-weight: 600;
 }
 
 .stock {
-  color: #1f9d63;
+  color: var(--color-success);
   font-weight: 500;
 }
 

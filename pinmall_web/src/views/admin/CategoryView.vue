@@ -220,7 +220,7 @@ onMounted(fetchTree)
 .panel {
   background: #fff;
   border-radius: 14px;
-  border: 1px solid #f2f2f2;
+  border: 1px solid var(--color-separator);
   box-shadow: 0 4px 16px rgba(17, 24, 39, 0.04);
 }
 
@@ -235,7 +235,7 @@ onMounted(fetchTree)
 }
 
 .cat-group + .cat-group {
-  border-top: 1px solid #f5f7fa;
+  border-top: 1px solid var(--color-bg);
 }
 
 .group-head {
@@ -262,7 +262,7 @@ onMounted(fetchTree)
 
 .cat-meta {
   font-size: 12px;
-  color: #a8abb2;
+  color: var(--color-label-secondary);
 }
 
 .group-actions {
@@ -274,7 +274,7 @@ onMounted(fetchTree)
 
 .children {
   padding: 4px 0 14px 18px;
-  border-left: 2px solid #eef4ff;
+  border-left: 2px solid var(--color-info-tint);
   margin-left: 4px;
 }
 
@@ -306,7 +306,7 @@ onMounted(fetchTree)
 
 .child-meta {
   font-size: 12px;
-  color: #a8abb2;
+  color: var(--color-label-secondary);
 }
 
 .child-actions {
@@ -319,6 +319,6 @@ onMounted(fetchTree)
 .children-empty {
   padding: 10px 0 16px 20px;
   font-size: 12px;
-  color: #c0c4cc;
+  color: var(--color-label-tertiary);
 }
 </style>

@@ -192,7 +192,7 @@ onMounted(loadShop)
 .panel {
   background: #fff;
   border-radius: 14px;
-  border: 1px solid #f2f2f2;
+  border: 1px solid var(--color-separator);
   box-shadow: 0 4px 16px rgba(17, 24, 39, 0.04);
   padding: 22px 24px;
   margin-bottom: 16px;
@@ -211,7 +211,7 @@ onMounted(loadShop)
   border-radius: 16px;
   overflow: hidden;
   background: #f7f8fa;
-  border: 1px solid #f2f2f2;
+  border: 1px solid var(--color-separator);
 }
 
 .shop-logo img {
@@ -227,7 +227,7 @@ onMounted(loadShop)
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #ff6a3d, #e02e24);
+  background: linear-gradient(135deg, var(--color-brand), var(--color-brand));
   color: #fff;
   font-size: 26px;
   font-weight: 700;
@@ -254,20 +254,20 @@ onMounted(loadShop)
 .status-badge {
   padding: 2px 10px;
   border-radius: 999px;
-  background: #f5f7fa;
-  color: #909399;
+  background: var(--color-bg);
+  color: var(--color-label-secondary);
   font-size: 12px;
 }
 
 .status-badge.on {
-  background: #edf9f1;
-  color: #1f9d63;
+  background: var(--color-success-tint);
+  color: var(--color-success);
 }
 
 .shop-meta {
   margin: 8px 0 0;
   font-size: 12px;
-  color: #a8abb2;
+  color: var(--color-label-secondary);
 }
 
 .status-switch {
@@ -279,7 +279,7 @@ onMounted(loadShop)
 
 .switch-label {
   font-size: 12px;
-  color: #a8abb2;
+  color: var(--color-label-secondary);
 }
 
 .panel-head {
@@ -298,7 +298,7 @@ onMounted(loadShop)
 
 .preview-label {
   font-size: 13px;
-  color: #909399;
+  color: var(--color-label-secondary);
 }
 
 .logo-preview img,
@@ -306,7 +306,7 @@ onMounted(loadShop)
   width: 52px;
   height: 52px;
   border-radius: 12px;
-  border: 1px solid #f2f2f2;
+  border: 1px solid var(--color-separator);
   object-fit: cover;
   display: block;
 }
@@ -315,7 +315,7 @@ onMounted(loadShop)
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #ffb199, #e02e24);
+  background: linear-gradient(135deg, #ffb199, var(--color-brand));
   color: #fff;
   font-size: 20px;
   font-weight: 700;
@@ -327,7 +327,7 @@ onMounted(loadShop)
   height: 40px;
   border: none;
   border-radius: 10px;
-  background: linear-gradient(135deg, #ff6a3d, #e02e24);
+  background: linear-gradient(135deg, var(--color-brand), var(--color-brand));
   font-weight: 600;
 }
 
@@ -336,7 +336,7 @@ onMounted(loadShop)
 }
 
 .sk {
-  background: linear-gradient(90deg, #f2f3f5 25%, #e9ebef 37%, #f2f3f5 63%);
+  background: linear-gradient(90deg, var(--color-bg) 25%, #e9ebef 37%, var(--color-bg) 63%);
   background-size: 400% 100%;
   animation: shimmer 1.3s infinite;
 }

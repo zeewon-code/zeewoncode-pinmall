@@ -250,7 +250,7 @@ onMounted(fetchList)
 .panel {
   background: #fff;
   border-radius: 14px;
-  border: 1px solid #f2f2f2;
+  border: 1px solid var(--color-separator);
   box-shadow: 0 4px 16px rgba(17, 24, 39, 0.04);
 }
 
@@ -284,13 +284,13 @@ onMounted(fetchList)
 }
 
 .tab:hover {
-  color: #2f6fed;
-  background: #eef4ff;
+  color: var(--color-info);
+  background: var(--color-info-tint);
 }
 
 .tab.active {
-  color: #2f6fed;
-  background: #eef4ff;
+  color: var(--color-info);
+  background: var(--color-info-tint);
   font-weight: 600;
 }
 
@@ -310,7 +310,7 @@ onMounted(fetchList)
   flex-shrink: 0;
   border-radius: 50%;
   overflow: hidden;
-  background: linear-gradient(135deg, #7fb1ff, #2f6fed);
+  background: linear-gradient(135deg, #7fb1ff, var(--color-info));
   color: #fff;
   font-size: 14px;
   font-weight: 600;
@@ -340,7 +340,7 @@ onMounted(fetchList)
 
 .user-id {
   font-size: 12px;
-  color: #a8abb2;
+  color: var(--color-label-secondary);
 }
 
 .role-tag {
@@ -350,18 +350,18 @@ onMounted(fetchList)
 }
 
 .role-1 {
-  background: #fff1f0;
-  color: #e02e24;
+  background: var(--color-brand-tint);
+  color: var(--color-brand);
 }
 
 .role-2 {
-  background: #edf9f1;
-  color: #1f9d63;
+  background: var(--color-success-tint);
+  color: var(--color-success);
 }
 
 .role-9 {
-  background: #eef4ff;
-  color: #2f6fed;
+  background: var(--color-info-tint);
+  color: var(--color-info);
 }
 
 .tag {
@@ -372,13 +372,13 @@ onMounted(fetchList)
 }
 
 .tag.on {
-  background: #edf9f1;
-  color: #1f9d63;
+  background: var(--color-success-tint);
+  color: var(--color-success);
 }
 
 .tag.off {
-  background: #f5f7fa;
-  color: #909399;
+  background: var(--color-bg);
+  color: var(--color-label-secondary);
 }
 
 .pager {

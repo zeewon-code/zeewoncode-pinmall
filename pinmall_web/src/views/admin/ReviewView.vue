@@ -218,7 +218,7 @@ onMounted(fetchList)
 .panel {
   background: #fff;
   border-radius: 14px;
-  border: 1px solid #f2f2f2;
+  border: 1px solid var(--color-separator);
   box-shadow: 0 4px 16px rgba(17, 24, 39, 0.04);
 }
 
@@ -253,13 +253,13 @@ onMounted(fetchList)
 }
 
 .tab:hover {
-  color: #2f6fed;
-  background: #eef4ff;
+  color: var(--color-info);
+  background: var(--color-info-tint);
 }
 
 .tab.active {
-  color: #2f6fed;
-  background: #eef4ff;
+  color: var(--color-info);
+  background: var(--color-info-tint);
   font-weight: 600;
 }
 
@@ -284,7 +284,7 @@ onMounted(fetchList)
   height: 38px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: linear-gradient(135deg, #7fb1ff, #2f6fed);
+  background: linear-gradient(135deg, #7fb1ff, var(--color-info));
   color: #fff;
   font-size: 15px;
   font-weight: 600;
@@ -311,7 +311,7 @@ onMounted(fetchList)
 .review-time {
   flex-shrink: 0;
   font-size: 12px;
-  color: #a8abb2;
+  color: var(--color-label-secondary);
 }
 
 .review-product {
@@ -352,7 +352,7 @@ onMounted(fetchList)
   border-radius: 8px;
   overflow: hidden;
   background: #f7f8fa;
-  border: 1px solid #f2f2f2;
+  border: 1px solid var(--color-separator);
 }
 
 .review-img img {
@@ -367,7 +367,7 @@ onMounted(fetchList)
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #c0c4cc;
+  color: var(--color-label-tertiary);
   font-size: 11px;
 }
 
@@ -386,7 +386,7 @@ onMounted(fetchList)
 }
 
 .sk {
-  background: linear-gradient(90deg, #f2f3f5 25%, #e9ebef 37%, #f2f3f5 63%);
+  background: linear-gradient(90deg, var(--color-bg) 25%, #e9ebef 37%, var(--color-bg) 63%);
   background-size: 400% 100%;
   animation: shimmer 1.3s infinite;
 }

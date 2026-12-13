@@ -203,21 +203,21 @@ onMounted(loadData)
 .shop-status {
   padding: 2px 9px;
   border-radius: 999px;
-  background: #f5f7fa;
-  color: #909399;
+  background: var(--color-bg);
+  color: var(--color-label-secondary);
   font-size: 11px;
 }
 
 .shop-status.on {
-  background: #edf9f1;
-  color: #1f9d63;
+  background: var(--color-success-tint);
+  color: var(--color-success);
 }
 
 .primary-link {
   border: none;
   background: none;
   padding: 0;
-  color: #e02e24;
+  color: var(--color-brand);
   font-size: 13px;
   cursor: pointer;
 }
@@ -238,7 +238,7 @@ onMounted(loadData)
   padding: 20px 22px;
   border-radius: 14px;
   background: #fff;
-  border: 1px solid #f2f2f2;
+  border: 1px solid var(--color-separator);
   box-shadow: 0 4px 16px rgba(17, 24, 39, 0.04);
   display: flex;
   flex-direction: column;
@@ -257,7 +257,7 @@ onMounted(loadData)
 }
 
 .stat-card.red::before {
-  background: linear-gradient(180deg, #ff6a3d, #e02e24);
+  background: linear-gradient(180deg, var(--color-brand), var(--color-brand));
 }
 
 .stat-card.orange::before {
@@ -265,16 +265,16 @@ onMounted(loadData)
 }
 
 .stat-card.blue::before {
-  background: linear-gradient(180deg, #6ea8ff, #2f6fed);
+  background: linear-gradient(180deg, #6ea8ff, var(--color-info));
 }
 
 .stat-card.green::before {
-  background: linear-gradient(180deg, #5fd79c, #1f9d63);
+  background: linear-gradient(180deg, #5fd79c, var(--color-success));
 }
 
 .stat-label {
   font-size: 13px;
-  color: #909399;
+  color: var(--color-label-secondary);
 }
 
 .stat-value {
@@ -287,11 +287,11 @@ onMounted(loadData)
 
 .stat-card.red .stat-value,
 .stat-card.green .stat-value {
-  color: #e02e24;
+  color: var(--color-brand);
 }
 
 .stat-card.green .stat-value {
-  color: #1f9d63;
+  color: var(--color-success);
 }
 
 .content-grid {
@@ -304,7 +304,7 @@ onMounted(loadData)
 .panel {
   background: #fff;
   border-radius: 14px;
-  border: 1px solid #f2f2f2;
+  border: 1px solid var(--color-separator);
   box-shadow: 0 4px 16px rgba(17, 24, 39, 0.04);
   padding: 20px 22px;
 }
@@ -322,7 +322,7 @@ onMounted(loadData)
 .head-sub {
   font-size: 12px;
   font-weight: 400;
-  color: #a8abb2;
+  color: var(--color-label-secondary);
 }
 
 .todo-row {
@@ -332,7 +332,7 @@ onMounted(loadData)
   width: 100%;
   padding: 12px 4px;
   border: none;
-  border-top: 1px dashed #f2f2f2;
+  border-top: 1px dashed var(--color-separator);
   background: none;
   text-align: left;
   font-size: 13px;
@@ -345,7 +345,7 @@ button.todo-row {
 }
 
 button.todo-row:hover .todo-text {
-  color: #e02e24;
+  color: var(--color-brand);
 }
 
 .todo-dot {
@@ -356,7 +356,7 @@ button.todo-row:hover .todo-text {
 }
 
 .todo-dot.red {
-  background: #e02e24;
+  background: var(--color-brand);
 }
 
 .todo-dot.orange {
@@ -364,7 +364,7 @@ button.todo-row:hover .todo-text {
 }
 
 .todo-dot.blue {
-  background: #2f6fed;
+  background: var(--color-info);
 }
 
 .todo-text {
@@ -381,7 +381,7 @@ button.todo-row:hover .todo-text {
 .todo-arrow,
 .todo-hint {
   font-size: 12px;
-  color: #a8abb2;
+  color: var(--color-label-secondary);
 }
 
 .welcome-panel {
@@ -401,7 +401,7 @@ button.todo-row:hover .todo-text {
   margin: 10px 0 0;
   font-size: 13px;
   line-height: 1.7;
-  color: #909399;
+  color: var(--color-label-secondary);
 }
 
 .welcome-actions {
@@ -421,7 +421,7 @@ button.todo-row:hover .todo-text {
 
 .btn.primary {
   border: none;
-  background: linear-gradient(135deg, #ff6a3d, #e02e24);
+  background: linear-gradient(135deg, var(--color-brand), var(--color-brand));
   color: #fff;
   font-weight: 500;
   box-shadow: 0 6px 14px rgba(224, 46, 36, 0.22);
@@ -434,11 +434,11 @@ button.todo-row:hover .todo-text {
 .btn.ghost {
   border: 1px solid #ffd0c9;
   background: #fff;
-  color: #e02e24;
+  color: var(--color-brand);
 }
 
 .btn.ghost:hover {
-  background: #fff1f0;
+  background: var(--color-brand-tint);
 }
 
 .stock-table {
@@ -458,8 +458,8 @@ button.todo-row:hover .todo-text {
 
 .stock-header {
   font-size: 12px;
-  color: #a8abb2;
-  border-bottom: 1px dashed #f0f0f0;
+  color: var(--color-label-secondary);
+  border-bottom: 1px dashed var(--color-separator);
 }
 
 .stock-title {
@@ -469,19 +469,19 @@ button.todo-row:hover .todo-text {
 }
 
 .stock-specs {
-  color: #909399;
+  color: var(--color-label-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .stock-count {
-  color: #e02e24;
+  color: var(--color-brand);
   font-weight: 600;
 }
 
 .sk {
-  background: linear-gradient(90deg, #f2f3f5 25%, #e9ebef 37%, #f2f3f5 63%);
+  background: linear-gradient(90deg, var(--color-bg) 25%, #e9ebef 37%, var(--color-bg) 63%);
   background-size: 400% 100%;
   animation: shimmer 1.3s infinite;
 }

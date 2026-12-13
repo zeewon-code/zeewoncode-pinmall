@@ -71,7 +71,11 @@ async function handleLogout() {
     </aside>
 
     <main class="main">
-      <router-view />
+      <router-view v-slot="{ Component }">
+        <transition name="page" mode="out-in">
+          <component :is="Component" />
+        </transition>
+      </router-view>
     </main>
   </div>
 </template>
@@ -80,98 +84,101 @@ async function handleLogout() {
 .admin-layout {
   display: flex;
   min-height: 100vh;
-  background: #f5f7fa;
+  background: var(--color-bg);
 }
 
 .sidebar {
   position: sticky;
   top: 0;
-  width: 210px;
+  width: 216px;
   height: 100vh;
   flex-shrink: 0;
-  padding: 22px 14px 18px;
+  padding: var(--space-5) var(--space-3) var(--space-4);
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  background: linear-gradient(180deg, #1b2432 0%, #141b26 100%);
-  color: #cfd3dc;
+  gap: var(--space-4);
+  background: var(--color-surface);
+  border-right: 1px solid var(--color-separator);
 }
 
 .brand {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 0 6px;
+  padding: 0 var(--space-1);
 }
 
 .brand-mark {
   width: 34px;
   height: 34px;
   border-radius: 10px;
-  background: linear-gradient(135deg, #5b9dff, #2f6fed);
+  background: var(--color-brand);
   color: #fff;
   font-size: 16px;
   font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 6px 16px rgba(47, 111, 237, 0.35);
 }
 
 .brand-name {
   font-size: 17px;
   font-weight: 600;
-  color: #fff;
-  letter-spacing: 0.5px;
+  color: var(--color-label);
+  letter-spacing: 0.3px;
 }
 
 .menu {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
 }
 
 .menu-item {
-  padding: 11px 14px;
-  border-radius: 8px;
-  color: #a8adb8;
+  display: flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 var(--space-3);
+  border-radius: 10px;
+  color: var(--color-label-secondary);
   font-size: 14px;
-  transition: all 0.2s;
+  transition: background-color var(--motion-fast) var(--ease-out),
+    color var(--motion-fast) var(--ease-out);
 }
 
 .menu-item:hover {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.07);
+  color: var(--color-label);
+  background: var(--color-bg);
 }
 
 .menu-item.active {
-  color: #9cc2ff;
-  background: rgba(47, 111, 237, 0.18);
-  box-shadow: inset 3px 0 0 #2f6fed;
-  font-weight: 500;
+  color: var(--color-brand);
+  background: var(--color-brand-tint);
+  font-weight: 600;
 }
 
 .sidebar-foot {
   margin-top: auto;
-  padding: 12px 6px 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding: var(--space-3) var(--space-1) 0;
+  border-top: 1px solid var(--color-separator);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-2);
 }
 
 .user {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2);
 }
 
 .avatar {
   width: 30px;
   height: 30px;
+  flex-shrink: 0;
   border-radius: 50%;
-  background: linear-gradient(135deg, #7fb1ff, #2f6fed);
-  color: #fff;
+  background: var(--color-brand-tint);
+  color: var(--color-brand);
   font-size: 13px;
   font-weight: 600;
   display: flex;
@@ -181,7 +188,7 @@ async function handleLogout() {
 
 .nickname {
   font-size: 13px;
-  color: #e8eaee;
+  color: var(--color-label);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -189,25 +196,28 @@ async function handleLogout() {
 
 .logout {
   align-self: flex-start;
-  padding: 6px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 999px;
-  background: transparent;
-  color: #b9bec8;
+  height: 30px;
+  padding: 0 12px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--color-bg);
+  color: var(--color-label-secondary);
+  font-family: inherit;
   font-size: 12px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background-color var(--motion-fast) var(--ease-out),
+    color var(--motion-fast) var(--ease-out);
 }
 
 .logout:hover {
-  color: #ff9289;
-  border-color: rgba(224, 46, 36, 0.5);
+  background: var(--color-brand-tint);
+  color: var(--color-brand);
 }
 
 .main {
   flex: 1;
   min-width: 0;
-  padding: 24px 28px 48px;
+  padding: var(--space-5) var(--space-6) 48px;
 }
 
 @media (max-width: 768px) {
@@ -219,17 +229,38 @@ async function handleLogout() {
     position: static;
     width: 100%;
     height: auto;
-    padding: 14px;
-    gap: 12px;
+    padding: var(--space-3) var(--space-4);
+    gap: var(--space-3);
+    border-right: none;
+    border-bottom: 1px solid var(--color-separator);
   }
 
   .menu {
     flex-direction: row;
-    flex-wrap: wrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .menu::-webkit-scrollbar {
+    display: none;
+  }
+
+  .menu-item {
+    height: 36px;
+    white-space: nowrap;
+  }
+
+  .sidebar-foot {
+    margin-top: 0;
+    padding: 0;
+    border-top: none;
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-3);
   }
 
   .main {
-    padding: 16px 14px 40px;
+    padding: var(--space-4) var(--space-4) 40px;
   }
 }
 </style>

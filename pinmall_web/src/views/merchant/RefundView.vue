@@ -456,7 +456,7 @@ onMounted(fetchList)
   margin-bottom: 16px;
   background: #fff;
   border-radius: 14px;
-  border: 1px solid #f2f2f2;
+  border: 1px solid var(--color-separator);
   box-shadow: 0 4px 16px rgba(17, 24, 39, 0.04);
 }
 
@@ -473,20 +473,20 @@ onMounted(fetchList)
 }
 
 .status-tab:hover {
-  color: #e02e24;
-  background: #fff5f3;
+  color: var(--color-brand);
+  background: var(--color-brand-tint);
 }
 
 .status-tab.active {
-  color: #e02e24;
-  background: #fff1f0;
+  color: var(--color-brand);
+  background: var(--color-brand-tint);
   font-weight: 600;
 }
 
 .panel {
   background: #fff;
   border-radius: 14px;
-  border: 1px solid #f2f2f2;
+  border: 1px solid var(--color-separator);
   box-shadow: 0 4px 16px rgba(17, 24, 39, 0.04);
 }
 
@@ -507,7 +507,7 @@ onMounted(fetchList)
   gap: 12px;
   padding: 13px 20px;
   background: #fffbfa;
-  border-bottom: 1px dashed #f0f0f0;
+  border-bottom: 1px dashed var(--color-separator);
 }
 
 .refund-meta {
@@ -526,7 +526,7 @@ onMounted(fetchList)
 
 .refund-date {
   font-size: 12px;
-  color: #a8abb2;
+  color: var(--color-label-secondary);
 }
 
 .status-tag {
@@ -543,23 +543,23 @@ onMounted(fetchList)
 }
 
 .status-1 {
-  background: #eef4ff;
-  color: #2f6fed;
+  background: var(--color-info-tint);
+  color: var(--color-info);
 }
 
 .status-2 {
-  background: #edf9f1;
-  color: #1f9d63;
+  background: var(--color-success-tint);
+  color: var(--color-success);
 }
 
 .status-3 {
-  background: #fff1f0;
-  color: #e02e24;
+  background: var(--color-brand-tint);
+  color: var(--color-brand);
 }
 
 .status-4 {
-  background: #f5f7fa;
-  color: #909399;
+  background: var(--color-bg);
+  color: var(--color-label-secondary);
 }
 
 .refund-body {
@@ -586,13 +586,13 @@ onMounted(fetchList)
 }
 
 .refund-amount {
-  color: #e02e24;
+  color: var(--color-brand);
   font-size: 16px;
   font-weight: 600;
 }
 
 .reject-text {
-  color: #e02e24;
+  color: var(--color-brand);
 }
 
 .type-tag {
@@ -602,7 +602,7 @@ onMounted(fetchList)
 }
 
 .type-refund {
-  background: #f5f7fa;
+  background: var(--color-bg);
   color: #606266;
 }
 
@@ -647,13 +647,13 @@ onMounted(fetchList)
 }
 
 .item-qty {
-  color: #909399;
+  color: var(--color-label-secondary);
   font-size: 12px;
 }
 
 .item-amount {
   margin-left: auto;
-  color: #e02e24;
+  color: var(--color-brand);
   font-weight: 500;
 }
 
@@ -662,7 +662,7 @@ onMounted(fetchList)
   justify-content: flex-end;
   gap: 10px;
   padding: 12px 20px;
-  border-top: 1px dashed #f0f0f0;
+  border-top: 1px dashed var(--color-separator);
 }
 
 .btn {
@@ -683,12 +683,12 @@ onMounted(fetchList)
 
 .btn-ghost:hover {
   border-color: #ffb3ab;
-  color: #e02e24;
+  color: var(--color-brand);
 }
 
 .btn-primary {
   border: none;
-  background: linear-gradient(135deg, #ff6a3d, #e02e24);
+  background: linear-gradient(135deg, var(--color-brand), var(--color-brand));
   color: #fff;
   font-weight: 500;
   box-shadow: 0 6px 14px rgba(224, 46, 36, 0.22);
@@ -711,7 +711,7 @@ onMounted(fetchList)
 .reject-tip {
   margin: 0 0 12px;
   font-size: 13px;
-  color: #909399;
+  color: var(--color-label-secondary);
 }
 
 .skeleton-card {
@@ -719,7 +719,7 @@ onMounted(fetchList)
 }
 
 .sk {
-  background: linear-gradient(90deg, #f2f3f5 25%, #e9ebef 37%, #f2f3f5 63%);
+  background: linear-gradient(90deg, var(--color-bg) 25%, #e9ebef 37%, var(--color-bg) 63%);
   background-size: 400% 100%;
   animation: shimmer 1.3s infinite;
 }
