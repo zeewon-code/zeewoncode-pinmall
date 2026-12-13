@@ -17,7 +17,7 @@
 
 - Vue 3 + Vite
 - Vue Router + Pinia
-- Element Plus
+- Element Plus（组件按需引入，命令式 API 样式手动引入）
 - Axios
 
 ## 功能特性

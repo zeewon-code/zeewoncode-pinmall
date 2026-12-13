@@ -7,7 +7,7 @@
 - Vue 3（`<script setup>`）
 - Vite
 - Vue Router / Pinia
-- Element Plus
+- Element Plus（组件按需引入，命令式 API 样式手动引入）
 - Axios
 
 ## 本地开发
@@ -25,6 +25,14 @@ npm run dev
 npm run build
 npm run preview
 ```
+
+## 样式规范
+
+- 设计令牌统一在 `src/style.css`：品牌色 `--color-brand`、语义色、8pt 间距 `--space-*`、圆角 `--radius-*`、动效 `--motion-*` 与 `--ease-out`
+- Element Plus 主题变量已在 `:root` 覆盖，组件无需单独改色
+- 页面样式一律使用令牌变量，禁止硬编码色值（如 `#e02e24`）和装饰性渐变
+- 可交互元素触控目标不小于 44px，过渡时长 150–300ms，并遵循 `prefers-reduced-motion`
+- 路由切换动画类 `.page-*` 定义在全局样式，页面无需重复实现
 
 ## 目录结构
 
