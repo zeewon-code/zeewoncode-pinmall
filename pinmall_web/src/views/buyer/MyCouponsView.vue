@@ -1,4 +1,5 @@
 <script setup>
+import IosSegmented from '@/components/IosSegmented.vue'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getMyCoupons } from '@/api/coupon'
@@ -99,20 +100,13 @@ watch(() => route.query, fetchList, { immediate: true })
       <router-link to="/coupons" class="more-link">去领券中心</router-link>
     </header>
 
-    <div class="segmented" role="tablist" aria-label="优惠券状态">
-      <button
-        v-for="tab in statusTabs"
-        :key="tab.label"
-        type="button"
-        role="tab"
-        class="segment"
-        :aria-selected="status === tab.value"
-        :class="{ active: status === tab.value }"
-        @click="changeStatus(tab.value)"
-      >
-        {{ tab.label }}
-      </button>
-    </div>
+    <IosSegmented
+    class="status-tabs"
+    aria-label="优惠券状态"
+    :model-value="status"
+    :options="statusTabs"
+    @update:model-value="changeStatus"
+  />
 
     <div v-if="loading" class="coupon-grid">
       <div v-for="n in 4" :key="n" class="coupon-card skeleton-card">
@@ -173,6 +167,10 @@ watch(() => route.query, fetchList, { immediate: true })
 </template>
 
 <style scoped>
+.status-tabs {
+  margin-top: var(--space-4);
+}
+
 .my-coupons {
   width: 100%;
 }
@@ -205,35 +203,6 @@ watch(() => route.query, fetchList, { immediate: true })
   color: var(--color-brand);
 }
 
-.segmented {
-  display: inline-flex;
-  gap: 3px;
-  margin-top: var(--space-4);
-  padding: 3px;
-  border-radius: 10px;
-  background: #e3e3e8;
-}
-
-.segment {
-  height: 32px;
-  padding: 0 16px;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--color-label-secondary);
-  font-family: inherit;
-  font-size: 14px;
-  cursor: pointer;
-  transition: background-color var(--motion-fast) var(--ease-out),
-    color var(--motion-fast) var(--ease-out), box-shadow var(--motion-fast) var(--ease-out);
-}
-
-.segment.active {
-  background: var(--color-surface);
-  color: var(--color-label);
-  font-weight: 600;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
-}
 
 .coupon-grid {
   display: grid;

@@ -1,4 +1,5 @@
 <script setup>
+import IosSegmented from '@/components/IosSegmented.vue'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
@@ -307,20 +308,12 @@ loadCategories()
       </aside>
 
       <section class="content">
-        <div class="segmented" role="tablist" aria-label="排序方式">
-          <button
-            v-for="opt in sortOptions"
-            :key="opt.value"
-            type="button"
-            role="tab"
-            :aria-selected="sort === opt.value"
-            class="segment"
-            :class="{ active: sort === opt.value }"
-            @click="changeSort(opt.value)"
-          >
-            {{ opt.label }}
-          </button>
-        </div>
+        <IosSegmented
+    aria-label="排序方式"
+    :model-value="sort"
+    :options="sortOptions"
+    @update:model-value="changeSort"
+  />
 
         <div class="filter-card">
           <div class="filter-row">
@@ -629,42 +622,6 @@ loadCategories()
   min-width: 0;
 }
 
-/* iOS 分段控件 */
-.segmented {
-  display: inline-flex;
-  max-width: 100%;
-  padding: 3px;
-  border-radius: 10px;
-  background: #e3e3e8;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.segmented::-webkit-scrollbar {
-  display: none;
-}
-
-.segment {
-  height: 32px;
-  padding: 0 14px;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--color-label-secondary);
-  font-family: inherit;
-  font-size: 14px;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background-color var(--motion-fast) var(--ease-out),
-    color var(--motion-fast) var(--ease-out), box-shadow var(--motion-fast) var(--ease-out);
-}
-
-.segment.active {
-  background: var(--color-surface);
-  color: var(--color-label);
-  font-weight: 600;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
-}
 
 .filter-card {
   display: flex;

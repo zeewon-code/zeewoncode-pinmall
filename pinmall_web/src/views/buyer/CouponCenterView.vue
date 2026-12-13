@@ -1,4 +1,5 @@
 <script setup>
+import IosSegmented from '@/components/IosSegmented.vue'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
@@ -109,20 +110,12 @@ notificationStore.fetchUnreadCount()
     </header>
 
     <div class="toolbar">
-      <div class="segmented" role="tablist" aria-label="优惠券类型">
-        <button
-          v-for="tab in typeTabs"
-          :key="tab.label"
-          type="button"
-          role="tab"
-          class="segment"
-          :aria-selected="activeType === tab.value"
-          :class="{ active: activeType === tab.value }"
-          @click="changeType(tab.value)"
-        >
-          {{ tab.label }}
-        </button>
-      </div>
+      <IosSegmented
+    aria-label="优惠券类型"
+    :model-value="activeType"
+    :options="typeTabs"
+    @update:model-value="changeType"
+  />
       <router-link to="/my-coupons" class="my-link">我的优惠券</router-link>
     </div>
 
@@ -217,34 +210,6 @@ notificationStore.fetchUnreadCount()
   margin-top: var(--space-4);
 }
 
-.segmented {
-  display: inline-flex;
-  gap: 3px;
-  padding: 3px;
-  border-radius: 10px;
-  background: #e3e3e8;
-}
-
-.segment {
-  height: 32px;
-  padding: 0 14px;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--color-label-secondary);
-  font-family: inherit;
-  font-size: 14px;
-  cursor: pointer;
-  transition: background-color var(--motion-fast) var(--ease-out),
-    color var(--motion-fast) var(--ease-out), box-shadow var(--motion-fast) var(--ease-out);
-}
-
-.segment.active {
-  background: var(--color-surface);
-  color: var(--color-label);
-  font-weight: 600;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
-}
 
 .my-link {
   font-size: 15px;

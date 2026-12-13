@@ -1,4 +1,5 @@
 <script setup>
+import IosSegmented from '@/components/IosSegmented.vue'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -165,20 +166,13 @@ async function handleDelete(msg) {
       </button>
     </header>
 
-    <div class="segmented" role="tablist" aria-label="消息状态">
-      <button
-        v-for="tab in statusTabs"
-        :key="tab.label"
-        type="button"
-        role="tab"
-        class="segment"
-        :aria-selected="isRead === tab.value"
-        :class="{ active: isRead === tab.value }"
-        @click="changeStatus(tab.value)"
-      >
-        {{ tab.label }}
-      </button>
-    </div>
+    <IosSegmented
+    class="status-tabs"
+    aria-label="消息状态"
+    :model-value="isRead"
+    :options="statusTabs"
+    @update:model-value="changeStatus"
+  />
 
     <div v-if="loading" class="loading-wrap">
       <div v-for="n in 3" :key="n" class="panel msg-card skeleton-card">
@@ -238,6 +232,10 @@ async function handleDelete(msg) {
 </template>
 
 <style scoped>
+.status-tabs {
+  margin-top: var(--space-4);
+}
+
 .message-page {
   width: 100%;
 }
@@ -289,35 +287,6 @@ async function handleDelete(msg) {
   cursor: not-allowed;
 }
 
-.segmented {
-  display: inline-flex;
-  gap: 3px;
-  margin-top: var(--space-4);
-  padding: 3px;
-  border-radius: 10px;
-  background: #e3e3e8;
-}
-
-.segment {
-  height: 32px;
-  padding: 0 16px;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--color-label-secondary);
-  font-family: inherit;
-  font-size: 14px;
-  cursor: pointer;
-  transition: background-color var(--motion-fast) var(--ease-out),
-    color var(--motion-fast) var(--ease-out), box-shadow var(--motion-fast) var(--ease-out);
-}
-
-.segment.active {
-  background: var(--color-surface);
-  color: var(--color-label);
-  font-weight: 600;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
-}
 
 .panel {
   background: var(--color-surface);

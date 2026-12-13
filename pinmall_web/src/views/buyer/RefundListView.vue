@@ -1,4 +1,6 @@
 <script setup>
+import IosTimeline from '@/components/IosTimeline.vue'
+import IosSegmented from '@/components/IosSegmented.vue'
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -95,6 +97,10 @@ async function fetchRefunds() {
 }
 
 watch(() => route.query, fetchRefunds, { immediate: true })
+
+const trackItems = computed(() =>
+  trackList.value.map((track) => ({ title: track.description, time: formatDate(track.happenedAt) }))
+)
 
 function formatDate(value) {
   if (!value) return ''
@@ -195,20 +201,13 @@ async function submitReturn() {
       我的订单
     </router-link>
 
-    <div class="segmented" role="tablist" aria-label="退款状态">
-      <button
-        v-for="tab in statusTabs"
-        :key="tab.label"
-        type="button"
-        role="tab"
-        class="segment"
-        :aria-selected="status === tab.value"
-        :class="{ active: status === tab.value }"
-        @click="changeStatus(tab.value)"
-      >
-        {{ tab.label }}
-      </button>
-    </div>
+    <IosSegmented
+    class="status-tabs"
+    aria-label="退款状态"
+    :model-value="status"
+    :options="statusTabs"
+    @update:model-value="changeStatus"
+  />
 
     <div v-if="loading" class="loading-wrap">
       <div v-for="n in 3" :key="n" class="panel refund-card skeleton-card">
@@ -377,15 +376,7 @@ async function submitReturn() {
         {{ trackTarget.returnCarrier }} {{ trackTarget.returnTrackingNo }}
       </p>
       <div v-loading="trackLoading" class="track-wrap">
-        <div v-if="trackList.length" class="timeline">
-          <div v-for="(track, index) in trackList" :key="track.id" class="timeline-item" :class="{ latest: index === 0 }">
-            <span class="timeline-dot" />
-            <div class="timeline-body">
-              <span class="timeline-desc">{{ track.description }}</span>
-              <span class="timeline-time">{{ formatDate(track.happenedAt) }}</span>
-            </div>
-          </div>
-        </div>
+        <IosTimeline v-if="trackList.length" :items="trackItems" />
         <el-empty v-else-if="!trackLoading" description="暂无退货物流轨迹" :image-size="60" />
       </div>
     </el-dialog>
@@ -393,6 +384,10 @@ async function submitReturn() {
 </template>
 
 <style scoped>
+.status-tabs {
+  margin-top: var(--space-2);
+}
+
 .refund-list-page {
   width: 100%;
 }
@@ -432,42 +427,6 @@ async function submitReturn() {
   stroke-linejoin: round;
 }
 
-.segmented {
-  display: flex;
-  gap: 3px;
-  margin-top: var(--space-2);
-  padding: 3px;
-  border-radius: 10px;
-  background: #e3e3e8;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.segmented::-webkit-scrollbar {
-  display: none;
-}
-
-.segment {
-  height: 32px;
-  padding: 0 14px;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--color-label-secondary);
-  font-family: inherit;
-  font-size: 14px;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background-color var(--motion-fast) var(--ease-out),
-    color var(--motion-fast) var(--ease-out), box-shadow var(--motion-fast) var(--ease-out);
-}
-
-.segment.active {
-  background: var(--color-surface);
-  color: var(--color-label);
-  font-weight: 600;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
-}
 
 .panel {
   background: var(--color-surface);
@@ -725,67 +684,6 @@ async function submitReturn() {
   min-height: 100px;
 }
 
-.timeline {
-  position: relative;
-  padding-left: 18px;
-}
-
-.timeline-item {
-  position: relative;
-  display: flex;
-  gap: var(--space-3);
-  padding-bottom: var(--space-4);
-}
-
-.timeline-item:last-child {
-  padding-bottom: 0;
-}
-
-.timeline-item::before {
-  content: '';
-  position: absolute;
-  left: 4px;
-  top: 12px;
-  bottom: -4px;
-  width: 1px;
-  background: var(--color-separator);
-}
-
-.timeline-item:last-child::before {
-  display: none;
-}
-
-.timeline-dot {
-  position: absolute;
-  left: 0;
-  top: 5px;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--color-label-tertiary);
-}
-
-.timeline-item.latest .timeline-dot {
-  background: var(--color-brand);
-  box-shadow: 0 0 0 4px var(--color-brand-tint);
-}
-
-.timeline-body {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.timeline-desc {
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--color-label);
-}
-
-.timeline-time {
-  font-size: 12px;
-  color: var(--color-label-tertiary);
-}
 
 .skeleton-card {
   animation: none;

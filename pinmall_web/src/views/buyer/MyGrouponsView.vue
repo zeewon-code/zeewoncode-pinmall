@@ -1,4 +1,5 @@
 <script setup>
+import IosSegmented from '@/components/IosSegmented.vue'
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -108,20 +109,13 @@ onMounted(fetchList)
 
     <router-link to="/products" class="continue-link">去逛逛</router-link>
 
-    <div class="segmented" role="tablist" aria-label="拼团状态">
-      <button
-        v-for="tab in statusTabs"
-        :key="tab.label"
-        type="button"
-        role="tab"
-        class="segment"
-        :aria-selected="activeTab === tab.value"
-        :class="{ active: activeTab === tab.value }"
-        @click="changeTab(tab.value)"
-      >
-        {{ tab.label }}
-      </button>
-    </div>
+    <IosSegmented
+    class="status-tabs"
+    aria-label="拼团状态"
+    :model-value="activeTab"
+    :options="statusTabs"
+    @update:model-value="changeTab"
+  />
 
     <div v-if="loading" class="groupon-list">
       <div v-for="n in 3" :key="n" class="panel groupon-card skeleton-card">
@@ -238,6 +232,10 @@ onMounted(fetchList)
 </template>
 
 <style scoped>
+.status-tabs {
+  margin-top: var(--space-2);
+}
+
 .my-groupons {
   width: 100%;
 }
@@ -266,42 +264,6 @@ onMounted(fetchList)
   font-size: 15px;
 }
 
-.segmented {
-  display: flex;
-  gap: 3px;
-  margin-top: var(--space-2);
-  padding: 3px;
-  border-radius: 10px;
-  background: #e3e3e8;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.segmented::-webkit-scrollbar {
-  display: none;
-}
-
-.segment {
-  height: 32px;
-  padding: 0 14px;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--color-label-secondary);
-  font-family: inherit;
-  font-size: 14px;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background-color var(--motion-fast) var(--ease-out),
-    color var(--motion-fast) var(--ease-out), box-shadow var(--motion-fast) var(--ease-out);
-}
-
-.segment.active {
-  background: var(--color-surface);
-  color: var(--color-label);
-  font-weight: 600;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
-}
 
 .panel {
   background: var(--color-surface);
