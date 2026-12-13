@@ -63,28 +63,31 @@ function markBroken(id) {
 
 <template>
   <div class="my-reviews-page">
-    <div class="page-head">
+    <header class="page-head">
       <div class="head-left">
         <h1>我的评价</h1>
-        <span v-if="total" class="head-count">共 {{ total }} 条</span>
+        <p class="page-subtitle">{{ total ? `共 ${total} 条评价` : '你发表的商品评价' }}</p>
       </div>
-      <router-link to="/profile" class="back-link">← 返回个人中心</router-link>
-    </div>
+    </header>
 
-    <div class="panel filter-bar">
-      <span class="filter-label">评分筛选</span>
-      <div class="filter-options">
-        <button
-          v-for="option in ratingOptions"
-          :key="String(option.value)"
-          type="button"
-          class="filter-btn"
-          :class="{ active: rating === option.value }"
-          @click="changeRating(option.value)"
-        >
-          {{ option.label }}
-        </button>
-      </div>
+    <router-link to="/profile" class="back-link">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
+      个人中心
+    </router-link>
+
+    <div class="segmented" role="tablist" aria-label="评分筛选">
+      <button
+        v-for="option in ratingOptions"
+        :key="String(option.value)"
+        type="button"
+        role="tab"
+        class="segment"
+        :aria-selected="rating === option.value"
+        :class="{ active: rating === option.value }"
+        @click="changeRating(option.value)"
+      >
+        {{ option.label }}
+      </button>
     </div>
 
     <div v-if="loading" class="review-list">
@@ -96,7 +99,12 @@ function markBroken(id) {
     </div>
 
     <div v-else-if="reviews.length" class="review-list">
-      <div v-for="review in reviews" :key="review.id" class="panel review-card">
+      <article
+        v-for="(review, index) in reviews"
+        :key="review.id"
+        class="panel review-card"
+        :style="{ animationDelay: `${index * 30}ms` }"
+      >
         <router-link
           v-if="review.spuId"
           :to="`/spu/${review.spuId}`"
@@ -115,7 +123,7 @@ function markBroken(id) {
             <span class="product-title">{{ review.spuTitle || '商品已下架' }}</span>
             <span class="product-specs">{{ review.specs || '默认规格' }}</span>
           </div>
-          <span class="product-arrow">›</span>
+          <span class="product-arrow" aria-hidden="true">›</span>
         </router-link>
 
         <div class="review-meta">
@@ -137,7 +145,7 @@ function markBroken(id) {
             preview-teleported
           />
         </div>
-      </div>
+      </article>
 
       <div class="pager">
         <el-pagination
@@ -164,117 +172,112 @@ function markBroken(id) {
 <style scoped>
 .my-reviews-page {
   width: 100%;
-  max-width: 820px;
-  margin: 0 auto;
-}
-
-.panel {
-  background: #fff;
-  border-radius: 14px;
-  border: 1px solid #f2f2f2;
-  box-shadow: 0 4px 16px rgba(17, 24, 39, 0.04);
-}
-
-.page-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
-.head-left {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
 }
 
 .page-head h1 {
   margin: 0;
-  font-size: 22px;
-  color: #222;
+  font-size: 32px;
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  color: var(--color-label);
 }
 
-.head-count {
-  font-size: 13px;
-  color: #999;
+.page-subtitle {
+  margin: 6px 0 0;
+  font-size: 15px;
+  color: var(--color-label-secondary);
 }
 
 .back-link {
-  font-size: 13px;
-  color: #e02e24;
-}
-
-.filter-bar {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 14px;
-  padding: 14px 18px;
-  margin-bottom: 14px;
-  flex-wrap: wrap;
+  gap: 2px;
+  height: 36px;
+  margin-top: var(--space-2);
+  color: var(--color-brand);
+  font-size: 15px;
 }
 
-.filter-label {
-  font-size: 13px;
-  color: #999;
+.back-link svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.filter-options {
+.segmented {
   display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
+  gap: 3px;
+  margin-top: var(--space-2);
+  padding: 3px;
+  border-radius: 10px;
+  background: #e3e3e8;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
-.filter-btn {
-  height: 28px;
+.segmented::-webkit-scrollbar {
+  display: none;
+}
+
+.segment {
+  height: 32px;
   padding: 0 14px;
-  border-radius: 999px;
-  border: 1px solid #ececec;
-  background: #fafafa;
-  color: #666;
-  font-size: 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-label-secondary);
+  font-family: inherit;
+  font-size: 14px;
+  white-space: nowrap;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background-color var(--motion-fast) var(--ease-out),
+    color var(--motion-fast) var(--ease-out), box-shadow var(--motion-fast) var(--ease-out);
 }
 
-.filter-btn:hover {
-  border-color: #ffd0c9;
-  color: #e02e24;
-}
-
-.filter-btn.active {
-  border-color: #e02e24;
-  background: #fff1f0;
-  color: #e02e24;
+.segment.active {
+  background: var(--color-surface);
+  color: var(--color-label);
   font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+.panel {
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
 }
 
 .review-list {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
 }
 
 .review-card {
-  padding: 18px 20px;
+  padding: var(--space-4) var(--space-5);
+  animation: rise var(--motion-base) var(--ease-out) backwards;
 }
 
 .product-row {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding-bottom: 14px;
-  border-bottom: 1px dashed #f0f0f0;
+  gap: var(--space-3);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--color-separator);
 }
 
 .product-thumb {
-  width: 58px;
-  height: 58px;
+  width: 56px;
+  height: 56px;
   flex-shrink: 0;
-  border-radius: 10px;
+  border-radius: 12px;
   overflow: hidden;
-  border: 1px solid #f2f2f2;
-  background: #f7f8fa;
+  background: var(--color-bg);
 }
 
 .product-thumb img {
@@ -285,14 +288,14 @@ function markBroken(id) {
 }
 
 .thumb-empty {
-  width: 100%;
-  height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #c0c4cc;
+  width: 100%;
+  height: 100%;
+  color: var(--color-label-tertiary);
   font-size: 11px;
-  background: linear-gradient(135deg, #fafbfc, #f2f3f5);
+  background: #f7f7fa;
 }
 
 .product-info {
@@ -300,94 +303,119 @@ function markBroken(id) {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 
 .product-title {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--color-label);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .product-specs {
+  align-self: flex-start;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--color-bg);
+  color: var(--color-label-secondary);
   font-size: 12px;
-  color: #999;
 }
 
 .product-arrow {
-  flex-shrink: 0;
   font-size: 20px;
-  color: #c0c4cc;
+  line-height: 1;
+  color: var(--color-label-tertiary);
 }
 
 .review-meta {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-top: 12px;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.review-meta :deep(.el-rate) {
+  height: auto;
+  --el-rate-fill-color: #ff9500;
+}
+
+.review-meta :deep(.el-rate__icon) {
+  font-size: 16px;
+  margin-right: 2px;
 }
 
 .review-date {
   font-size: 12px;
-  color: #a8abb2;
+  color: var(--color-label-tertiary);
 }
 
 .review-content {
   margin: 10px 0 0;
   font-size: 14px;
-  line-height: 1.7;
-  color: #555;
-  word-break: break-word;
+  line-height: 1.6;
+  color: var(--color-label);
+  white-space: pre-wrap;
 }
 
 .review-images {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 12px;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
 }
 
 .review-image {
-  width: 84px;
-  height: 84px;
-  border-radius: 8px;
+  width: 76px;
+  height: 76px;
+  border-radius: 10px;
   overflow: hidden;
-  border: 1px solid #f2f2f2;
-  cursor: zoom-in;
+  background: var(--color-bg);
 }
 
 .pager {
   display: flex;
   justify-content: center;
-  padding: 8px 0 4px;
+  margin-top: var(--space-2);
 }
 
-.empty-panel {
-  padding: 48px 20px;
-}
-
-.skeleton-card {
-  padding: 20px;
-}
-
-.sk {
-  background: linear-gradient(90deg, #f2f3f5 25%, #e9ebef 37%, #f2f3f5 63%);
-  background-size: 400% 100%;
-  animation: shimmer 1.3s infinite;
+.pager :deep(.el-pager li),
+.pager :deep(.btn-prev),
+.pager :deep(.btn-next) {
   border-radius: 8px;
 }
 
+.pager :deep(.el-pager li.is-active) {
+  background: var(--color-brand);
+  color: #fff;
+}
+
+.empty-panel {
+  margin-top: var(--space-4);
+  padding: 48px 0;
+}
+
+.skeleton-card {
+  animation: none;
+}
+
+.sk {
+  background: #ececf1;
+  border-radius: 8px;
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
 .sk-line {
-  height: 14px;
-  margin-bottom: 14px;
+  height: 12px;
+  margin-bottom: var(--space-3);
 }
 
 .sk-block {
-  height: 36px;
+  height: 80px;
+  border-radius: 12px;
 }
 
 .w40 {
@@ -398,23 +426,34 @@ function markBroken(id) {
   width: 60%;
 }
 
-@keyframes shimmer {
-  0% {
-    background-position: 100% 50%;
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
   }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pulse {
+  0%,
   100% {
-    background-position: 0 50%;
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
   }
 }
 
 @media (max-width: 768px) {
-  .review-card {
-    padding: 14px;
+  .page-head h1 {
+    font-size: 28px;
   }
 
-  .review-image {
-    width: 72px;
-    height: 72px;
+  .review-card {
+    padding: var(--space-3) var(--space-4);
   }
 }
 </style>

@@ -66,11 +66,10 @@ watch(() => route.params.id, fetchData, { immediate: true })
 
 <template>
   <div class="logistics-page">
-    <el-breadcrumb separator="/" class="breadcrumb">
-      <el-breadcrumb-item :to="{ path: '/orders' }">我的订单</el-breadcrumb-item>
-      <el-breadcrumb-item :to="{ path: `/orders/${route.params.id}` }">订单详情</el-breadcrumb-item>
-      <el-breadcrumb-item>物流轨迹</el-breadcrumb-item>
-    </el-breadcrumb>
+    <router-link :to="`/orders/${route.params.id}`" class="back-link">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
+      订单详情
+    </router-link>
 
     <div v-if="loading" class="panel loading-panel">
       <div class="sk sk-line w40" />
@@ -79,7 +78,7 @@ watch(() => route.params.id, fetchData, { immediate: true })
     </div>
 
     <template v-else-if="order">
-      <div class="panel status-card" :class="shipment ? 'has-shipment' : 'no-shipment'">
+      <section class="panel status-card" :class="shipment ? 'has-shipment' : 'no-shipment'">
         <div class="status-main">
           <h1>{{ shipment?.statusText || '待发货' }}</h1>
           <p v-if="shipment?.trackingNo" class="tracking-line">
@@ -93,25 +92,30 @@ watch(() => route.params.id, fetchData, { immediate: true })
             发货时间 {{ formatDate(shipment.shippedAt) }}
           </span>
         </div>
-      </div>
+      </section>
 
-      <div class="panel section-card">
+      <section class="panel section-card">
         <div class="section-head">物流轨迹</div>
-        <el-timeline v-if="steps.length" class="timeline">
-          <el-timeline-item
+        <div v-if="steps.length" class="timeline">
+          <div
             v-for="(step, index) in steps"
             :key="`${step.time}-${index}`"
-            :timestamp="formatDate(step.time)"
-            placement="top"
-            :type="index === 0 ? 'primary' : ''"
+            class="timeline-item"
+            :class="{ latest: index === 0 }"
           >
-            <span :class="{ 'latest-step': index === 0 }">{{ step.desc }}</span>
-          </el-timeline-item>
-        </el-timeline>
+            <span class="timeline-dot" />
+            <div class="timeline-body">
+              <span class="timeline-desc" :class="{ 'latest-step': index === 0 }">
+                {{ step.desc }}
+              </span>
+              <span class="timeline-time">{{ formatDate(step.time) }}</span>
+            </div>
+          </div>
+        </div>
         <div v-else class="timeline-empty">暂无物流轨迹，发货后将在这里展示</div>
-      </div>
+      </section>
 
-      <div class="panel section-card">
+      <section class="panel section-card">
         <div class="section-head">收货信息</div>
         <div v-if="order.receiver" class="receiver">
           <span class="receiver-name">{{ order.receiver.name }}</span>
@@ -119,7 +123,7 @@ watch(() => route.params.id, fetchData, { immediate: true })
           <p class="receiver-address">{{ order.receiver.address }}</p>
         </div>
         <div v-else class="muted">暂无收货信息</div>
-      </div>
+      </section>
 
       <div class="actions">
         <button type="button" class="action-btn ghost" @click="router.push(`/orders/${route.params.id}`)">
@@ -152,158 +156,229 @@ watch(() => route.params.id, fetchData, { immediate: true })
   width: 100%;
 }
 
-.breadcrumb {
-  margin-bottom: 16px;
-  font-size: 13px;
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 36px;
+  margin-bottom: var(--space-3);
+  color: var(--color-brand);
+  font-size: 15px;
+}
+
+.back-link svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .panel {
-  background: #fff;
-  border-radius: 14px;
-  border: 1px solid #f2f2f2;
-  box-shadow: 0 4px 16px rgba(17, 24, 39, 0.04);
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
 }
 
 .status-card {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 20px;
-  padding: 22px 26px;
-  margin-bottom: 16px;
-  color: #fff;
-  border: none;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  padding: var(--space-5);
 }
 
 .status-card.has-shipment {
-  background: linear-gradient(120deg, #5b9dff, #2f6fed);
-}
-
-.status-card.no-shipment {
-  background: linear-gradient(120deg, #b6bac2, #8c9099);
+  background: linear-gradient(180deg, rgba(0, 122, 255, 0.09), var(--color-surface) 70%);
 }
 
 .status-main h1 {
   margin: 0;
-  font-size: 24px;
+  font-size: 26px;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+  color: var(--color-label);
 }
 
 .tracking-line {
-  margin: 10px 0 0;
-  font-size: 13px;
-  opacity: 0.92;
+  margin: var(--space-2) 0 0;
+  font-size: 14px;
+  color: var(--color-label-secondary);
 }
 
 .status-side {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 8px;
+  gap: 4px;
   font-size: 12px;
-  opacity: 0.9;
-  flex-shrink: 0;
+  color: var(--color-label-tertiary);
+  font-variant-numeric: tabular-nums;
 }
 
 .section-card {
-  padding: 22px 24px;
-  margin-bottom: 16px;
+  margin-top: var(--space-4);
+  padding: var(--space-5);
 }
 
 .section-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 16px;
-  font-size: 16px;
-  font-weight: 600;
-  color: #222;
+  margin-bottom: var(--space-4);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+  color: var(--color-label);
 }
 
-.section-head::before {
-  content: '';
-  width: 4px;
-  height: 16px;
-  border-radius: 2px;
-  background: linear-gradient(180deg, #5b9dff, #2f6fed);
-}
-
+/* iOS 时间线 */
 .timeline {
-  padding: 4px 4px 0;
+  position: relative;
+  padding-left: 18px;
 }
 
-.latest-step {
-  color: #2f6fed;
-  font-weight: 500;
+.timeline-item {
+  position: relative;
+  display: flex;
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+}
+
+.timeline-item:last-child {
+  padding-bottom: 0;
+}
+
+.timeline-item::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 12px;
+  bottom: -4px;
+  width: 1px;
+  background: var(--color-separator);
+}
+
+.timeline-item:last-child::before {
+  display: none;
+}
+
+.timeline-dot {
+  position: absolute;
+  left: 0;
+  top: 5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--color-label-tertiary);
+}
+
+.timeline-item.latest .timeline-dot {
+  background: var(--color-brand);
+  box-shadow: 0 0 0 4px var(--color-brand-tint);
+}
+
+.timeline-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.timeline-desc {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-label-secondary);
+}
+
+.timeline-desc.latest-step {
+  color: var(--color-label);
+  font-weight: 600;
+}
+
+.timeline-time {
+  font-size: 12px;
+  color: var(--color-label-tertiary);
 }
 
 .timeline-empty {
-  padding: 18px 16px;
-  border-radius: 10px;
-  background: #fafbfc;
-  color: #909399;
-  font-size: 13px;
+  padding: var(--space-4) 0;
+  text-align: center;
+  font-size: 14px;
+  color: var(--color-label-secondary);
+}
+
+.receiver {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
 }
 
 .receiver-name {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--color-label);
 }
 
 .receiver-phone {
-  margin-left: 12px;
-  font-size: 13px;
-  color: #777;
+  font-size: 14px;
+  color: var(--color-label-secondary);
+  font-variant-numeric: tabular-nums;
 }
 
 .receiver-address {
-  margin: 8px 0 0;
+  flex-basis: 100%;
+  margin: var(--space-1) 0 0;
   font-size: 14px;
-  line-height: 1.6;
-  color: #666;
+  line-height: 1.55;
+  color: var(--color-label-secondary);
 }
 
 .muted {
-  color: #909399;
-  font-size: 13px;
+  font-size: 14px;
+  color: var(--color-label-secondary);
 }
 
 .actions {
   display: flex;
-  gap: 12px;
   justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
 }
 
 .action-btn {
-  height: 36px;
-  padding: 0 22px;
-  border-radius: 999px;
-  font-size: 13px;
+  height: 40px;
+  padding: 0 18px;
+  border: none;
+  border-radius: var(--radius-pill);
+  font-family: inherit;
+  font-size: 14px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: opacity var(--motion-fast) var(--ease-out),
+    background-color var(--motion-fast) var(--ease-out);
 }
 
 .action-btn.ghost {
-  border: 1px solid #e8e8e8;
-  background: #fff;
-  color: #666;
+  background: var(--color-surface);
+  color: var(--color-label);
 }
 
 .action-btn.ghost:hover {
-  border-color: #9cc2ff;
-  color: #2f6fed;
+  background: #e9e9ee;
 }
 
 .action-btn.primary {
-  border: none;
-  background: linear-gradient(135deg, #5b9dff, #2f6fed);
+  background: var(--color-brand);
   color: #fff;
-  font-weight: 500;
-  box-shadow: 0 6px 14px rgba(47, 111, 237, 0.24);
+  font-weight: 600;
 }
 
-.action-btn.primary:disabled {
-  opacity: 0.7;
+.action-btn.primary:hover:not(:disabled) {
+  opacity: 0.9;
+}
+
+.action-btn:disabled {
+  opacity: 0.6;
   cursor: not-allowed;
 }
 
@@ -312,23 +387,22 @@ watch(() => route.params.id, fetchData, { immediate: true })
 }
 
 .loading-panel {
-  padding: 24px;
+  padding: var(--space-5);
 }
 
 .sk {
-  background: linear-gradient(90deg, #f2f3f5 25%, #e9ebef 37%, #f2f3f5 63%);
-  background-size: 400% 100%;
-  animation: shimmer 1.3s infinite;
+  background: #ececf1;
+  border-radius: 8px;
+  animation: pulse 1.4s ease-in-out infinite;
 }
 
 .sk-line {
   height: 14px;
-  border-radius: 7px;
-  margin-bottom: 16px;
+  margin-bottom: var(--space-3);
 }
 
 .sk-block {
-  height: 160px;
+  height: 96px;
   border-radius: 12px;
 }
 
@@ -340,23 +414,39 @@ watch(() => route.params.id, fetchData, { immediate: true })
   width: 70%;
 }
 
-@keyframes shimmer {
-  0% {
-    background-position: 100% 50%;
-  }
+@keyframes pulse {
+  0%,
   100% {
-    background-position: 0 50%;
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
   }
 }
 
 @media (max-width: 768px) {
   .status-card {
-    flex-direction: column;
-    align-items: flex-start;
+    padding: var(--space-4);
+  }
+
+  .status-main h1 {
+    font-size: 22px;
   }
 
   .status-side {
     align-items: flex-start;
+  }
+
+  .section-card {
+    padding: var(--space-4);
+  }
+
+  .actions {
+    flex-direction: column;
+  }
+
+  .action-btn {
+    width: 100%;
   }
 }
 </style>

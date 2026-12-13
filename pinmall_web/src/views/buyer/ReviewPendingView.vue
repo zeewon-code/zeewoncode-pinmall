@@ -90,13 +90,17 @@ async function submitReview() {
 
 <template>
   <div class="review-pending-page">
-    <div class="page-head">
+    <header class="page-head">
       <div class="head-left">
         <h1>待评价</h1>
-        <span v-if="total" class="head-count">共 {{ total }} 笔订单</span>
+        <p class="page-subtitle">{{ total ? `共 ${total} 笔订单` : '评价已完成的订单' }}</p>
       </div>
-      <router-link to="/orders" class="back-link">← 返回我的订单</router-link>
-    </div>
+    </header>
+
+    <router-link to="/orders" class="back-link">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
+      我的订单
+    </router-link>
 
     <div v-if="loading" class="loading-wrap">
       <div v-for="n in 2" :key="n" class="panel review-card skeleton-card">
@@ -107,7 +111,12 @@ async function submitReview() {
     </div>
 
     <div v-else-if="orders.length" class="review-list">
-      <div v-for="order in orders" :key="order.id" class="panel review-card">
+      <article
+        v-for="(order, index) in orders"
+        :key="order.id"
+        class="panel review-card"
+        :style="{ animationDelay: `${index * 30}ms` }"
+      >
         <div class="card-head">
           <span class="order-no">订单号 {{ order.orderNo }}</span>
           <span class="order-date">{{ formatDate(order.createAt) }}</span>
@@ -134,7 +143,7 @@ async function submitReview() {
             </button>
           </div>
         </div>
-      </div>
+      </article>
 
       <div class="pager">
         <el-pagination
@@ -176,7 +185,11 @@ async function submitReview() {
 
         <div class="dialog-row">
           <span class="dialog-label">评分</span>
-          <el-rate v-model="form.rating" show-text :texts="['极差', '较差', '一般', '满意', '超赞']" />
+          <el-rate
+            v-model="form.rating"
+            show-text
+            :texts="['极差', '较差', '一般', '满意', '超赞']"
+          />
         </div>
 
         <div class="dialog-row">
@@ -211,101 +224,105 @@ async function submitReview() {
   width: 100%;
 }
 
-.page-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 16px;
-}
-
-.head-left {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-}
-
 .page-head h1 {
   margin: 0;
-  font-size: 22px;
-  color: #222;
+  font-size: 32px;
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  color: var(--color-label);
 }
 
-.head-count {
-  font-size: 13px;
-  color: #999;
+.page-subtitle {
+  margin: 6px 0 0;
+  font-size: 15px;
+  color: var(--color-label-secondary);
 }
 
 .back-link {
-  font-size: 13px;
-  color: #e02e24;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 36px;
+  margin-top: var(--space-2);
+  color: var(--color-brand);
+  font-size: 15px;
 }
 
-.back-link:hover {
-  text-decoration: underline;
+.back-link svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .panel {
-  background: #fff;
-  border-radius: 14px;
-  border: 1px solid #f2f2f2;
-  box-shadow: 0 4px 16px rgba(17, 24, 39, 0.04);
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
 }
 
+.loading-wrap,
 .review-list {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
 }
 
 .review-card {
-  overflow: hidden;
+  padding: var(--space-4) var(--space-5);
+  animation: rise var(--motion-base) var(--ease-out) backwards;
 }
 
 .card-head {
   display: flex;
   align-items: baseline;
-  gap: 14px;
-  padding: 13px 20px;
-  background: #fffbfa;
-  border-bottom: 1px dashed #f0f0f0;
+  justify-content: space-between;
+  gap: var(--space-3);
   flex-wrap: wrap;
+  padding-bottom: var(--space-3);
+  margin-bottom: var(--space-2);
+  border-bottom: 1px solid var(--color-separator);
 }
 
 .order-no {
   font-size: 13px;
-  color: #555;
-  font-weight: 500;
+  color: var(--color-label);
+  font-variant-numeric: tabular-nums;
 }
 
 .order-date {
   font-size: 12px;
-  color: #a8abb2;
+  color: var(--color-label-tertiary);
 }
 
 .card-items {
-  padding: 6px 20px;
+  display: flex;
+  flex-direction: column;
 }
 
 .review-item {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 12px 0;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-separator);
 }
 
-.review-item + .review-item {
-  border-top: 1px solid #f8f8f8;
+.review-item:last-child {
+  border-bottom: none;
 }
 
 .item-thumb {
   width: 64px;
   height: 64px;
   flex-shrink: 0;
-  border-radius: 9px;
+  border-radius: 12px;
   overflow: hidden;
-  background: #f7f8fa;
-  border: 1px solid #f2f2f2;
+  background: var(--color-bg);
 }
 
 .item-thumb img {
@@ -316,14 +333,14 @@ async function submitReview() {
 }
 
 .thumb-empty {
-  width: 100%;
-  height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #c0c4cc;
+  width: 100%;
+  height: 100%;
+  color: var(--color-label-tertiary);
   font-size: 11px;
-  background: linear-gradient(135deg, #fafbfc, #f2f3f5);
+  background: #f7f7fa;
 }
 
 .item-info {
@@ -331,124 +348,141 @@ async function submitReview() {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
+  gap: 4px;
 }
 
 .item-title {
-  max-width: 100%;
   font-size: 14px;
-  color: #333;
+  color: var(--color-label);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .item-specs {
+  align-self: flex-start;
   padding: 2px 8px;
-  border-radius: 5px;
-  background: #f7f8fa;
-  color: #909399;
+  border-radius: 6px;
+  background: var(--color-bg);
+  color: var(--color-label-secondary);
   font-size: 12px;
 }
 
 .item-qty {
   flex-shrink: 0;
   font-size: 13px;
-  color: #a8abb2;
+  color: var(--color-label-secondary);
 }
 
 .btn {
-  height: 32px;
-  padding: 0 18px;
-  border-radius: 999px;
-  border: 1px solid transparent;
+  height: 34px;
+  padding: 0 16px;
+  border: none;
+  border-radius: var(--radius-pill);
+  font-family: inherit;
   font-size: 13px;
   cursor: pointer;
-  transition: all 0.2s;
-  white-space: nowrap;
+  transition: opacity var(--motion-fast) var(--ease-out);
 }
 
 .btn-primary {
-  border: none;
-  background: linear-gradient(135deg, #ff6a3d, #e02e24);
+  background: var(--color-brand);
   color: #fff;
-  font-weight: 500;
-  box-shadow: 0 6px 14px rgba(224, 46, 36, 0.22);
+  font-weight: 600;
 }
 
 .btn-primary:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 9px 18px rgba(224, 46, 36, 0.28);
-}
-
-.empty-panel {
-  padding: 48px 0;
+  opacity: 0.9;
 }
 
 .pager {
-  margin-top: 20px;
   display: flex;
   justify-content: center;
+  margin-top: var(--space-2);
+}
+
+.pager :deep(.el-pager li),
+.pager :deep(.btn-prev),
+.pager :deep(.btn-next) {
+  border-radius: 8px;
+}
+
+.pager :deep(.el-pager li.is-active) {
+  background: var(--color-brand);
+  color: #fff;
+}
+
+.empty-panel {
+  margin-top: var(--space-4);
+  padding: 48px 0;
+}
+
+/* 弹层 */
+:deep(.el-dialog) {
+  border-radius: 20px;
+}
+
+:deep(.el-dialog__title) {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+:deep(.el-textarea__inner) {
+  border-radius: 12px;
+  background: var(--color-bg);
+  box-shadow: none;
+}
+
+:deep(.el-rate__icon) {
+  font-size: 22px;
 }
 
 .review-dialog {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-4);
 }
 
 .dialog-product {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: #fafbfc;
-}
-
-.dialog-product .item-thumb {
-  width: 52px;
-  height: 52px;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: 14px;
+  background: var(--color-bg);
 }
 
 .dialog-row {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .dialog-label {
-  font-size: 13px;
-  color: #666;
-}
-
-.loading-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-label);
 }
 
 .skeleton-card {
-  padding: 20px;
+  animation: none;
 }
 
 .sk {
-  background: linear-gradient(90deg, #f2f3f5 25%, #e9ebef 37%, #f2f3f5 63%);
-  background-size: 400% 100%;
-  animation: shimmer 1.3s infinite;
+  background: #ececf1;
+  border-radius: 8px;
+  animation: pulse 1.4s ease-in-out infinite;
 }
 
 .sk-line {
-  height: 14px;
-  border-radius: 7px;
-  margin-bottom: 16px;
+  height: 12px;
+  margin-bottom: var(--space-3);
 }
 
 .sk-item {
   height: 64px;
-  border-radius: 9px;
-  margin-bottom: 16px;
+  margin-bottom: var(--space-2);
+  border-radius: 12px;
 }
 
 .w40 {
@@ -459,25 +493,38 @@ async function submitReview() {
   width: 30%;
 }
 
-@keyframes shimmer {
-  0% {
-    background-position: 100% 50%;
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
   }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pulse {
+  0%,
   100% {
-    background-position: 0 50%;
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
   }
 }
 
 @media (max-width: 768px) {
-  .card-head,
-  .card-items {
-    padding-left: 14px;
-    padding-right: 14px;
+  .page-head h1 {
+    font-size: 28px;
   }
 
-  .item-thumb {
-    width: 54px;
-    height: 54px;
+  .review-card {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .item-qty {
+    margin-left: auto;
   }
 }
 </style>
