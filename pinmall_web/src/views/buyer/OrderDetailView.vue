@@ -1164,15 +1164,6 @@ watch(() => route.params.id, fetchDetail, { immediate: true })
   width: 60%;
 }
 
-@keyframes pulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.55;
-  }
-}
 
 @media (max-width: 768px) {
   .status-hero {

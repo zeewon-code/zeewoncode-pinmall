@@ -338,15 +338,6 @@ watch(() => route.params.id, fetchData, { immediate: true })
   width: 70%;
 }
 
-@keyframes pulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.55;
-  }
-}
 
 @media (max-width: 768px) {
   .status-card {

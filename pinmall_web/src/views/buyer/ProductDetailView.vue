@@ -1687,15 +1687,6 @@ watch(() => route.params.id, fetchDetail, { immediate: true })
   width: 80%;
 }
 
-@keyframes pulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.55;
-  }
-}
 
 @media (max-width: 900px) {
   .product-detail-page {
