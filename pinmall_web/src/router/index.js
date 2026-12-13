@@ -175,6 +175,11 @@ const routes = [
         component: () => import('@/views/merchant/ReviewView.vue')
       },
       {
+        path: 'messages',
+        name: 'merchant-messages',
+        component: () => import('@/views/merchant/MessageCenterView.vue')
+      },
+      {
         path: 'shop',
         name: 'merchant-shop',
         component: () => import('@/views/merchant/ShopView.vue')

@@ -3,10 +3,12 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
 import { useUserStore } from '@/stores/user'
+import { useNotificationStore } from '@/stores/notification'
 import { getMyShop } from '@/api/merchant/merchant'
 
 const router = useRouter()
 const userStore = useUserStore()
+const notificationStore = useNotificationStore()
 
 const shop = ref(null)
 
@@ -32,7 +34,10 @@ async function handleLogout() {
   }
 }
 
-onMounted(loadShop)
+onMounted(() => {
+  loadShop()
+  notificationStore.fetchUnreadCount()
+})
 </script>
 
 <template>
@@ -75,6 +80,12 @@ onMounted(loadShop)
         </router-link>
         <router-link to="/merchant/reviews" class="menu-item" active-class="active">
           评价管理
+        </router-link>
+        <router-link to="/merchant/messages" class="menu-item" active-class="active">
+          消息通知
+          <span v-if="notificationStore.unreadCount" class="menu-badge">
+            {{ notificationStore.unreadCount > 99 ? '99+' : notificationStore.unreadCount }}
+          </span>
         </router-link>
         <router-link to="/merchant/shop" class="menu-item" active-class="active">
           店铺信息
@@ -185,11 +196,28 @@ onMounted(loadShop)
 }
 
 .menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   padding: 11px 14px;
   border-radius: 8px;
   color: #a8adb8;
   font-size: 14px;
   transition: all 0.2s;
+}
+
+.menu-badge {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #e02e24;
+  color: #fff;
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+  font-weight: 600;
 }
 
 .menu-item:hover {
