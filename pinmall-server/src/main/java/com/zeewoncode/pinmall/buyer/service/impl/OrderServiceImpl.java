@@ -892,7 +892,7 @@ public class OrderServiceImpl implements OrderService {
                         "买家已寄回商品",
                         "退货物流：" + dto.getCarrier() + " " + dto.getTrackingNo(),
                         NotificationType.ORDER.getBizType(),
-                        refundId);
+                        refund.getOrderId());
             } catch (Exception e) {
                 log.warn("发送退货物流通知失败: refundId={}", refundId, e);
             }

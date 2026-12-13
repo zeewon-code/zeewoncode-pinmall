@@ -110,7 +110,7 @@ public class RefundServiceImpl implements RefundService {
                         "商家同意退货",
                         "请将商品寄回：" + dto.getReturnAddress().trim(),
                         NotificationType.ORDER.getBizType(),
-                        refundId);
+                        refund.getOrderId());
             } catch (Exception e) {
                 log.warn("发送退货通知失败: refundId={}", refundId, e);
             }
