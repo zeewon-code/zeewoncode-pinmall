@@ -563,19 +563,30 @@ onMounted(fetchList)
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .item-header,
 .item-row {
   display: grid;
-  grid-template-columns: 24px minmax(180px, 1.5fr) minmax(160px, 1.2fr) 140px 130px 180px 46px;
+  grid-template-columns: 24px minmax(150px, 1.5fr) minmax(130px, 1.2fr) 110px 100px 150px 40px;
   gap: 8px;
   align-items: center;
 }
 
 .item-header {
-  padding-bottom: 2px;
+  padding: 0 10px 2px;
+}
+
+.item-row {
+  padding: 10px;
+  border: 1px solid #f0f0f0;
+  border-radius: 10px;
+  background: #fcfcfd;
+}
+
+.item-row > * {
+  min-width: 0;
 }
 
 .item-col-label {
@@ -604,6 +615,12 @@ onMounted(fetchList)
 
 .item-field {
   width: 100%;
+  min-width: 0;
+}
+
+.item-row .el-button {
+  justify-self: center;
+  padding: 0;
 }
 
 .item-tip {

@@ -16,6 +16,19 @@ const returnSaving = ref(false)
 const returnTarget = ref(null)
 const returnForm = reactive({ carrier: '', trackingNo: '' })
 
+const carrierOptions = [
+  '顺丰速运',
+  '京东物流',
+  '中通快递',
+  '圆通速递',
+  '申通快递',
+  '韵达快递',
+  '极兔速递',
+  '邮政EMS',
+  '德邦快递',
+  '其他快递'
+]
+
 const trackVisible = ref(false)
 const trackLoading = ref(false)
 const trackList = ref([])
@@ -93,17 +106,29 @@ function reasonText(refund) {
   return refund.reasonDesc ? `${label} · ${refund.reasonDesc}` : label
 }
 
+function canCancelRefund(refund) {
+  return (
+    refund.status === 0 ||
+    (refund.refundType === 2 && refund.status === 1 && refund.returnStatus === 1)
+  )
+}
+
 async function handleCancel(refund) {
+  const isApprovedReturn = refund.status === 1
   try {
-    await ElMessageBox.confirm('确定撤销这笔退款申请吗？', '提示', {
-      type: 'warning'
-    })
+    await ElMessageBox.confirm(
+      isApprovedReturn
+        ? '商家已同意退货，取消后本次退货将关闭，确定取消吗？'
+        : '确定撤销这笔退款申请吗？',
+      '提示',
+      { type: 'warning' }
+    )
   } catch (e) {
     return
   }
   try {
     await cancelRefund(refund.refundId)
-    ElMessage.success('已撤销退款申请')
+    ElMessage.success(isApprovedReturn ? '已取消退货' : '已撤销退款申请')
     await fetchRefunds()
   } catch (e) {
     // 错误提示由拦截器统一处理
@@ -258,12 +283,12 @@ async function submitReturn() {
               填写退货物流
             </button>
             <button
-              v-if="refund.status === 0"
+              v-if="canCancelRefund(refund)"
               type="button"
               class="btn btn-plain"
               @click="handleCancel(refund)"
             >
-              撤销申请
+              {{ refund.status === 0 ? '撤销申请' : '取消退货' }}
             </button>
             <button
               v-if="refund.returnTrackingNo"
@@ -310,7 +335,19 @@ async function submitReturn() {
       </p>
       <el-form label-position="top">
         <el-form-item label="快递公司" required>
-          <el-input v-model="returnForm.carrier" maxlength="32" placeholder="如：顺丰速运" />
+          <el-select
+            v-model="returnForm.carrier"
+            placeholder="请选择快递公司"
+            filterable
+            style="width: 100%"
+          >
+            <el-option
+              v-for="carrier in carrierOptions"
+              :key="carrier"
+              :label="carrier"
+              :value="carrier"
+            />
+          </el-select>
         </el-form-item>
         <el-form-item label="运单号" required>
           <el-input v-model="returnForm.trackingNo" maxlength="40" placeholder="请输入退货运单号" />

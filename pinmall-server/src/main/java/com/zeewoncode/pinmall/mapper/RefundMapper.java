@@ -116,6 +116,13 @@ public interface RefundMapper {
                                @Param("status") Integer status,
                                @Param("now") LocalDateTime now);
 
+    /**
+     * 商家已同意退货、买家尚未寄回时，允许买家取消退货
+     */
+    @Update("UPDATE refund SET status = 4 WHERE id = #{refundId} " +
+            "AND status = 1 AND refund_type = 2 AND return_status = 1")
+    int cancelApprovedReturn(Long refundId);
+
     List<RefundVO> selectRefundVOsByStatusAndMerchantId(Integer status, Long merchantId);
 
     @Update("UPDATE refund SET status = 3, reject_reason = #{rejectReason}, audited_at = NOW() " +

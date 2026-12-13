@@ -974,11 +974,18 @@ public class OrderServiceImpl implements OrderService {
         if (refund == null || !refund.getUserId().equals(userId)) {
             throw new BaseException(ErrorCode.REFUND_NOT_EXIST);
         }
-        // 2. 只有待商家处理状态可以取消
-        if (refund.getStatus() == null || refund.getStatus() != 0) {
+        // 2. 待商家处理可以撤销；商家已同意退货且买家尚未寄回时也可以取消退货
+        boolean canCancelApply = refund.getStatus() != null && refund.getStatus() == 0;
+        boolean canCancelApprovedReturn = refund.getStatus() != null && refund.getStatus() == 1
+                && refund.getRefundType() != null && refund.getRefundType() == 2
+                && refund.getReturnStatus() != null && refund.getReturnStatus() == 1;
+        if (!canCancelApply && !canCancelApprovedReturn) {
             throw new BaseException(ErrorCode.REFUND_STATUS_ERROR);
         }
-        if (refundMapper.updateRefundStatusById(refundId, 4, LocalDateTime.now()) != 1) {
+        int updated = canCancelApply
+                ? refundMapper.updateRefundStatusById(refundId, 4, LocalDateTime.now())
+                : refundMapper.cancelApprovedReturn(refundId);
+        if (updated != 1) {
             throw new BaseException(ErrorCode.REFUND_CANCEL_FAILED);
         }
     }
