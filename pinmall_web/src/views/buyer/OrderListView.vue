@@ -189,24 +189,29 @@ async function handleReceive(order) {
 
 <template>
   <div class="order-list-page">
-    <div class="page-head">
+    <header class="page-head">
       <div class="head-left">
         <h1>我的订单</h1>
-        <span v-if="total" class="head-count">共 {{ total }} 笔订单</span>
+        <p class="page-subtitle">
+          <span v-if="total">共 {{ total }} 笔订单</span>
+          <span v-else>查看全部消费记录</span>
+        </p>
       </div>
       <div class="head-right">
-        <router-link to="/orders/unreviewed" class="continue-link">待评价</router-link>
-        <router-link to="/orders/refunds" class="continue-link">退款/售后</router-link>
-        <router-link to="/products" class="continue-link">继续购物 →</router-link>
+        <router-link to="/orders/unreviewed" class="head-link">待评价</router-link>
+        <router-link to="/orders/refunds" class="head-link">退款/售后</router-link>
+        <router-link to="/products" class="head-link">继续购物</router-link>
       </div>
-    </div>
+    </header>
 
-    <div class="status-tabs">
+    <div class="segmented" role="tablist" aria-label="订单状态">
       <button
         v-for="tab in statusTabs"
         :key="tab.label"
         type="button"
-        class="status-tab"
+        role="tab"
+        class="segment"
+        :aria-selected="status === tab.value"
         :class="{ active: status === tab.value }"
         @click="changeStatus(tab.value)"
       >
@@ -223,10 +228,10 @@ async function handleReceive(order) {
     </div>
 
     <div v-else-if="orders.length" class="order-list">
-      <div v-for="order in orders" :key="order.id" class="panel order-card">
+      <article v-for="order in orders" :key="order.id" class="panel order-card">
         <div class="order-head">
           <div class="order-meta">
-            <span class="order-no">订单号 {{ order.orderNo }}</span>
+            <span class="order-no">{{ order.orderNo }}</span>
             <span class="order-date">{{ formatDate(order.createAt) }}</span>
           </div>
           <div class="order-head-right">
@@ -253,7 +258,7 @@ async function handleReceive(order) {
               <span class="item-specs">{{ item.specs || '默认规格' }}</span>
             </div>
             <div class="item-price">
-              <span>¥{{ item.price }}</span>
+              <span class="price">¥{{ item.price }}</span>
               <span class="item-qty">× {{ item.quantity }}</span>
             </div>
           </div>
@@ -261,10 +266,8 @@ async function handleReceive(order) {
 
         <div class="order-foot">
           <div class="foot-left">
-            <span>共 {{ itemCount(order) }} 件</span>
-            <span class="foot-amount">
-              实付 <i>¥</i>{{ order.payableAmount }}
-            </span>
+            <span class="foot-count">共 {{ itemCount(order) }} 件</span>
+            <span class="foot-amount">实付 <i>¥</i>{{ order.payableAmount }}</span>
           </div>
           <div class="foot-actions">
             <button type="button" class="btn btn-ghost" @click="goDetail(order)">
@@ -314,7 +317,7 @@ async function handleReceive(order) {
             </button>
           </div>
         </div>
-      </div>
+      </article>
 
       <div class="pager">
         <el-pagination
@@ -345,194 +348,181 @@ async function handleReceive(order) {
 
 .page-head {
   display: flex;
-  align-items: baseline;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 14px;
-}
-
-.head-left {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
+  gap: var(--space-4);
+  flex-wrap: wrap;
 }
 
 .page-head h1 {
   margin: 0;
-  font-size: 22px;
-  color: #222;
+  font-size: 32px;
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  color: var(--color-label);
 }
 
-.head-count {
-  font-size: 13px;
-  color: #999;
+.page-subtitle {
+  margin: 6px 0 0;
+  font-size: 15px;
+  color: var(--color-label-secondary);
 }
 
 .head-right {
   display: flex;
-  align-items: center;
-  gap: 16px;
+  gap: var(--space-4);
 }
 
-.continue-link {
-  font-size: 13px;
-  color: #e02e24;
+.head-link {
+  font-size: 15px;
+  color: var(--color-brand);
 }
 
-.continue-link:hover {
-  text-decoration: underline;
-}
-
-.status-tabs {
+/* iOS 分段控件 */
+.segmented {
   display: flex;
-  gap: 4px;
+  gap: 3px;
+  margin-top: var(--space-4);
+  padding: 3px;
+  border-radius: 10px;
+  background: #e3e3e8;
   overflow-x: auto;
-  padding: 8px 12px;
-  margin-bottom: 16px;
-  background: #fff;
-  border-radius: 14px;
-  border: 1px solid #f2f2f2;
-  box-shadow: 0 4px 16px rgba(17, 24, 39, 0.04);
+  scrollbar-width: none;
 }
 
-.status-tab {
-  flex-shrink: 0;
-  padding: 8px 18px;
+.segmented::-webkit-scrollbar {
+  display: none;
+}
+
+.segment {
+  height: 32px;
+  padding: 0 14px;
   border: none;
-  border-radius: 999px;
+  border-radius: 8px;
   background: transparent;
-  color: #666;
+  color: var(--color-label-secondary);
+  font-family: inherit;
   font-size: 14px;
+  white-space: nowrap;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background-color var(--motion-fast) var(--ease-out),
+    color var(--motion-fast) var(--ease-out), box-shadow var(--motion-fast) var(--ease-out);
 }
 
-.status-tab:hover {
-  color: #e02e24;
-  background: #fff5f3;
-}
-
-.status-tab.active {
-  color: #e02e24;
-  background: #fff1f0;
+.segment.active {
+  background: var(--color-surface);
+  color: var(--color-label);
   font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
 }
 
 .panel {
-  background: #fff;
-  border-radius: 14px;
-  border: 1px solid #f2f2f2;
-  box-shadow: 0 4px 16px rgba(17, 24, 39, 0.04);
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
 }
 
+.loading-wrap,
 .order-list {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
 }
 
 .order-card {
-  overflow: hidden;
+  padding: var(--space-4) var(--space-5);
+  animation: rise var(--motion-base) var(--ease-out) backwards;
 }
 
 .order-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 13px 20px;
-  background: #fffbfa;
-  border-bottom: 1px dashed #f0f0f0;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--color-separator);
 }
 
 .order-meta {
   display: flex;
   align-items: baseline;
-  gap: 14px;
-  flex-wrap: wrap;
+  gap: var(--space-3);
   min-width: 0;
 }
 
 .order-no {
   font-size: 13px;
-  color: #555;
-  font-weight: 500;
+  color: var(--color-label-secondary);
+  font-variant-numeric: tabular-nums;
 }
 
 .order-date {
   font-size: 12px;
-  color: #a8abb2;
+  color: var(--color-label-tertiary);
 }
 
 .order-head-right {
   display: flex;
   align-items: center;
-  gap: 10px;
-  flex-shrink: 0;
+  gap: var(--space-2);
 }
 
 .pay-countdown {
   font-size: 12px;
-  color: #e02e24;
+  color: #c86a00;
+  font-variant-numeric: tabular-nums;
 }
 
 .status-tag {
-  flex-shrink: 0;
   padding: 3px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
 }
 
-.status-0 {
-  background: #fff1f0;
-  color: #e02e24;
+.status-0,
+.status-6 {
+  background: rgba(255, 149, 0, 0.14);
+  color: #c86a00;
 }
 
-.status-1 {
-  background: #fff7e6;
-  color: #d48806;
-}
-
+.status-1,
 .status-2 {
-  background: #eef4ff;
-  color: #2f6fed;
+  background: rgba(0, 122, 255, 0.12);
+  color: #0062cc;
 }
 
 .status-3 {
-  background: #edf9f1;
+  background: rgba(52, 199, 89, 0.14);
   color: #1f9d63;
 }
 
 .status-4,
 .status-5 {
-  background: #f5f7fa;
-  color: #909399;
+  background: var(--color-bg);
+  color: var(--color-label-secondary);
 }
 
 .order-items {
-  padding: 6px 20px;
+  padding: var(--space-2) 0;
 }
 
 .order-item {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 12px 0;
-}
-
-.order-item + .order-item {
-  border-top: 1px solid #f8f8f8;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
 }
 
 .item-thumb {
   width: 64px;
   height: 64px;
   flex-shrink: 0;
-  border-radius: 9px;
+  border-radius: 12px;
   overflow: hidden;
-  background: #f7f8fa;
-  border: 1px solid #f2f2f2;
+  background: var(--color-bg);
 }
 
 .item-thumb img {
@@ -543,14 +533,14 @@ async function handleReceive(order) {
 }
 
 .thumb-empty {
-  width: 100%;
-  height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #c0c4cc;
+  width: 100%;
+  height: 100%;
+  color: var(--color-label-tertiary);
   font-size: 11px;
-  background: linear-gradient(135deg, #fafbfc, #f2f3f5);
+  background: #f7f7fa;
 }
 
 .item-info {
@@ -558,165 +548,170 @@ async function handleReceive(order) {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
+  gap: 4px;
 }
 
 .item-title {
-  max-width: 100%;
   font-size: 14px;
-  color: #333;
+  color: var(--color-label);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .item-specs {
+  align-self: flex-start;
   padding: 2px 8px;
-  border-radius: 5px;
-  background: #f7f8fa;
-  color: #909399;
+  border-radius: 6px;
+  background: var(--color-bg);
+  color: var(--color-label-secondary);
   font-size: 12px;
 }
 
 .item-price {
-  flex-shrink: 0;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 4px;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.item-price .price {
   font-size: 14px;
-  color: #444;
+  font-weight: 600;
+  color: var(--color-label);
 }
 
 .item-qty {
   font-size: 12px;
-  color: #a8abb2;
+  color: var(--color-label-secondary);
 }
 
 .order-foot {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
-  padding: 13px 20px;
-  border-top: 1px dashed #f0f0f0;
+  gap: var(--space-3);
   flex-wrap: wrap;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-separator);
 }
 
 .foot-left {
   display: flex;
   align-items: baseline;
-  gap: 16px;
+  gap: var(--space-3);
+}
+
+.foot-count {
   font-size: 13px;
-  color: #909399;
+  color: var(--color-label-secondary);
 }
 
 .foot-amount {
-  font-size: 14px;
-  color: #333;
-  font-weight: 600;
+  font-size: 13px;
+  color: var(--color-label-secondary);
 }
 
 .foot-amount i {
   font-style: normal;
   font-size: 12px;
-  color: #e02e24;
-  margin-right: 2px;
-}
-
-.foot-amount {
-  color: #e02e24;
+  margin: 0 1px;
 }
 
 .foot-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2);
+  flex-wrap: wrap;
 }
 
 .btn {
-  height: 32px;
-  padding: 0 18px;
-  border-radius: 999px;
-  border: 1px solid transparent;
+  height: 34px;
+  padding: 0 14px;
+  border: none;
+  border-radius: var(--radius-pill);
+  font-family: inherit;
   font-size: 13px;
   cursor: pointer;
-  transition: all 0.2s;
-  white-space: nowrap;
+  transition: opacity var(--motion-fast) var(--ease-out),
+    background-color var(--motion-fast) var(--ease-out);
 }
 
 .btn-ghost {
-  border-color: #e8e8e8;
-  background: #fff;
-  color: #666;
+  background: var(--color-bg);
+  color: var(--color-label);
 }
 
-.btn-ghost:hover {
-  border-color: #ffb3ab;
-  color: #e02e24;
+.btn-ghost:hover:not(:disabled) {
+  background: #e9e9ee;
+}
+
+.btn-ghost:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .btn-plain {
-  border-color: #ffd0c9;
-  background: #fff;
-  color: #e02e24;
+  background: transparent;
+  color: var(--color-label-secondary);
 }
 
 .btn-plain:hover {
-  background: #fff1f0;
+  color: var(--color-brand);
 }
 
 .btn-primary {
-  border: none;
-  background: linear-gradient(135deg, #ff6a3d, #e02e24);
+  background: var(--color-brand);
   color: #fff;
-  font-weight: 500;
-  box-shadow: 0 6px 14px rgba(224, 46, 36, 0.22);
+  font-weight: 600;
 }
 
 .btn-primary:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 9px 18px rgba(224, 46, 36, 0.28);
+  opacity: 0.9;
 }
 
 .pager {
-  margin-top: 20px;
   display: flex;
   justify-content: center;
+  margin-top: var(--space-2);
+}
+
+.pager :deep(.el-pager li),
+.pager :deep(.btn-prev),
+.pager :deep(.btn-next) {
+  border-radius: 8px;
+}
+
+.pager :deep(.el-pager li.is-active) {
+  background: var(--color-brand);
+  color: #fff;
 }
 
 .empty-panel {
+  margin-top: var(--space-4);
   padding: 48px 0;
 }
 
-/* 骨架屏 */
-.loading-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
 .skeleton-card {
-  padding: 20px;
+  animation: none;
 }
 
 .sk {
-  background: linear-gradient(90deg, #f2f3f5 25%, #e9ebef 37%, #f2f3f5 63%);
-  background-size: 400% 100%;
-  animation: shimmer 1.3s infinite;
+  background: #ececf1;
+  border-radius: 8px;
+  animation: pulse 1.4s ease-in-out infinite;
 }
 
 .sk-line {
-  height: 14px;
-  border-radius: 7px;
-  margin-bottom: 16px;
+  height: 12px;
+  margin-bottom: var(--space-3);
 }
 
 .sk-item {
   height: 64px;
-  border-radius: 9px;
-  margin-bottom: 16px;
+  margin-bottom: var(--space-3);
+  border-radius: 12px;
 }
 
 .w40 {
@@ -727,39 +722,44 @@ async function handleReceive(order) {
   width: 30%;
 }
 
-@keyframes shimmer {
-  0% {
-    background-position: 100% 50%;
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
   }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pulse {
+  0%,
   100% {
-    background-position: 0 50%;
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
   }
 }
 
 @media (max-width: 768px) {
-  .order-head,
-  .order-foot {
-    padding: 12px 14px;
+  .page-head h1 {
+    font-size: 28px;
   }
 
-  .order-items {
-    padding: 4px 14px;
+  .head-right {
+    width: 100%;
+    gap: var(--space-3);
   }
 
-  .order-foot {
-    align-items: flex-start;
-    flex-direction: column;
+  .order-card {
+    padding: var(--space-3) var(--space-4);
   }
 
   .foot-actions {
     width: 100%;
     justify-content: flex-end;
-    flex-wrap: wrap;
-  }
-
-  .item-thumb {
-    width: 54px;
-    height: 54px;
   }
 }
 </style>

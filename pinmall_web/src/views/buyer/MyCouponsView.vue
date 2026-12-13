@@ -91,20 +91,22 @@ watch(() => route.query, fetchList, { immediate: true })
 
 <template>
   <div class="my-coupons">
-    <div class="page-head">
+    <header class="page-head">
       <div class="head-left">
         <h1>我的优惠券</h1>
-        <span v-if="total" class="head-count">共 {{ total }} 张</span>
+        <p class="page-subtitle">{{ total ? `共 ${total} 张` : '管理你的优惠券' }}</p>
       </div>
-      <router-link to="/coupons" class="more-link">去领券中心 →</router-link>
-    </div>
+      <router-link to="/coupons" class="more-link">去领券中心</router-link>
+    </header>
 
-    <div class="status-tabs">
+    <div class="segmented" role="tablist" aria-label="优惠券状态">
       <button
         v-for="tab in statusTabs"
         :key="tab.label"
         type="button"
-        class="status-tab"
+        role="tab"
+        class="segment"
+        :aria-selected="status === tab.value"
         :class="{ active: status === tab.value }"
         @click="changeStatus(tab.value)"
       >
@@ -120,11 +122,12 @@ watch(() => route.query, fetchList, { immediate: true })
     </div>
 
     <div v-else-if="list.length" class="coupon-grid">
-      <div
-        v-for="coupon in list"
+      <article
+        v-for="(coupon, index) in list"
         :key="coupon.id"
         class="coupon-card"
         :class="{ disabled: coupon.status !== 0 }"
+        :style="{ animationDelay: `${index * 30}ms` }"
       >
         <div class="card-left">
           <span class="coupon-value">{{ couponValue(coupon) }}</span>
@@ -142,10 +145,10 @@ watch(() => route.query, fetchList, { immediate: true })
           </span>
           <span class="coupon-expire">有效期至 {{ formatDate(coupon.validTo) }}</span>
           <router-link v-if="coupon.status === 0" to="/products" class="use-link">
-            去使用 →
+            去使用
           </router-link>
         </div>
-      </div>
+      </article>
 
       <div v-if="total > pageSize" class="pager">
         <el-pagination
@@ -176,127 +179,115 @@ watch(() => route.query, fetchList, { immediate: true })
 
 .page-head {
   display: flex;
-  align-items: baseline;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 14px;
-}
-
-.head-left {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
+  gap: var(--space-4);
+  flex-wrap: wrap;
 }
 
 .page-head h1 {
   margin: 0;
-  font-size: 22px;
-  color: #222;
+  font-size: 32px;
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  color: var(--color-label);
 }
 
-.head-count {
-  font-size: 13px;
-  color: #999;
+.page-subtitle {
+  margin: 6px 0 0;
+  font-size: 15px;
+  color: var(--color-label-secondary);
 }
 
 .more-link {
-  font-size: 13px;
-  color: #e02e24;
+  font-size: 15px;
+  color: var(--color-brand);
 }
 
-.more-link:hover {
-  text-decoration: underline;
+.segmented {
+  display: inline-flex;
+  gap: 3px;
+  margin-top: var(--space-4);
+  padding: 3px;
+  border-radius: 10px;
+  background: #e3e3e8;
 }
 
-.status-tabs {
-  display: flex;
-  gap: 4px;
-  padding: 8px 12px;
-  margin-bottom: 16px;
-  background: #fff;
-  border-radius: 14px;
-  border: 1px solid #f2f2f2;
-  box-shadow: 0 4px 16px rgba(17, 24, 39, 0.04);
-}
-
-.status-tab {
-  padding: 8px 18px;
+.segment {
+  height: 32px;
+  padding: 0 16px;
   border: none;
-  border-radius: 999px;
+  border-radius: 8px;
   background: transparent;
-  color: #666;
+  color: var(--color-label-secondary);
+  font-family: inherit;
   font-size: 14px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background-color var(--motion-fast) var(--ease-out),
+    color var(--motion-fast) var(--ease-out), box-shadow var(--motion-fast) var(--ease-out);
 }
 
-.status-tab:hover {
-  color: #e02e24;
-  background: #fff5f3;
-}
-
-.status-tab.active {
-  color: #e02e24;
-  background: #fff1f0;
+.segment.active {
+  background: var(--color-surface);
+  color: var(--color-label);
   font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
 }
 
 .coupon-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
 }
 
 .coupon-card {
   display: flex;
   overflow: hidden;
-  border-radius: 14px;
-  background: #fff;
-  border: 1px solid #f2f2f2;
-  box-shadow: 0 4px 16px rgba(17, 24, 39, 0.04);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  animation: rise var(--motion-base) var(--ease-out) backwards;
+  transition: transform var(--motion-fast) var(--ease-out),
+    box-shadow var(--motion-fast) var(--ease-out);
+}
+
+.coupon-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
 }
 
 .coupon-card.disabled {
-  opacity: 0.72;
+  opacity: 0.62;
 }
 
 .card-left {
-  width: 122px;
-  flex-shrink: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 18px 8px;
-  background: linear-gradient(160deg, #fff4f1, #ffe6e0);
-  border-right: 1px dashed #ffd0c9;
+  gap: 4px;
+  width: 120px;
+  flex-shrink: 0;
+  padding: var(--space-4) var(--space-2);
+  background: var(--color-brand-tint);
+  color: var(--color-brand);
 }
 
 .coupon-card.disabled .card-left {
-  background: linear-gradient(160deg, #f7f8fa, #eef0f3);
-  border-right-color: #e4e7ed;
+  background: var(--color-bg);
+  color: var(--color-label-secondary);
 }
 
 .coupon-value {
   font-size: 24px;
   font-weight: 700;
-  color: #e02e24;
-  line-height: 1.1;
-}
-
-.coupon-card.disabled .coupon-value {
-  color: #a8abb2;
+  letter-spacing: -0.5px;
 }
 
 .coupon-condition {
-  font-size: 11px;
-  color: #b86a5c;
-  text-align: center;
-}
-
-.coupon-card.disabled .coupon-condition {
-  color: #a8abb2;
+  font-size: 12px;
+  opacity: 0.85;
 }
 
 .card-right {
@@ -304,22 +295,21 @@ watch(() => route.query, fetchList, { immediate: true })
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 15px 18px;
+  gap: 4px;
+  padding: var(--space-4);
 }
 
 .card-top {
   display: flex;
   align-items: center;
-  gap: 10px;
+  justify-content: space-between;
+  gap: var(--space-2);
 }
 
 .coupon-title {
-  flex: 1;
-  min-width: 0;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
-  color: #333;
+  color: var(--color-label);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -327,81 +317,82 @@ watch(() => route.query, fetchList, { immediate: true })
 
 .status-tag {
   flex-shrink: 0;
-  padding: 1px 8px;
-  border-radius: 999px;
+  padding: 2px 8px;
+  border-radius: 6px;
   font-size: 11px;
+  font-weight: 600;
+  background: var(--color-bg);
+  color: var(--color-label-secondary);
 }
 
 .status-0 {
-  background: #edf9f1;
-  color: #1f9d63;
-}
-
-.status-1 {
-  background: #f5f7fa;
-  color: #909399;
-}
-
-.status-2 {
-  background: #fff7e6;
-  color: #d48806;
+  background: rgba(255, 59, 48, 0.1);
+  color: var(--color-brand);
 }
 
 .coupon-type {
-  font-size: 12px;
-  color: #909399;
+  align-self: flex-start;
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: rgba(255, 149, 0, 0.14);
+  color: #c86a00;
+  font-size: 11px;
 }
 
 .coupon-expire {
   font-size: 12px;
-  color: #a8abb2;
+  color: var(--color-label-secondary);
 }
 
 .use-link {
-  align-self: flex-start;
-  margin-top: 2px;
-  font-size: 12px;
-  color: #e02e24;
-}
-
-.use-link:hover {
-  text-decoration: underline;
+  margin-top: var(--space-2);
+  font-size: 14px;
+  color: var(--color-brand);
 }
 
 .panel {
-  background: #fff;
-  border-radius: 14px;
-  border: 1px solid #f2f2f2;
-  box-shadow: 0 4px 16px rgba(17, 24, 39, 0.04);
-}
-
-.empty-panel {
-  padding: 48px 0;
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
 }
 
 .pager {
   grid-column: 1 / -1;
   display: flex;
   justify-content: center;
-  margin-top: 8px;
+  margin-top: var(--space-2);
+}
+
+.pager :deep(.el-pager li),
+.pager :deep(.btn-prev),
+.pager :deep(.btn-next) {
+  border-radius: 8px;
+}
+
+.pager :deep(.el-pager li.is-active) {
+  background: var(--color-brand);
+  color: #fff;
+}
+
+.empty-panel {
+  margin-top: var(--space-4);
+  padding: 48px 0;
 }
 
 .skeleton-card {
-  flex-direction: column;
-  padding: 20px;
-  gap: 12px;
+  display: block;
+  padding: var(--space-4);
+  animation: none;
 }
 
 .sk {
-  background: linear-gradient(90deg, #f2f3f5 25%, #e9ebef 37%, #f2f3f5 63%);
-  background-size: 400% 100%;
-  animation: shimmer 1.3s infinite;
+  background: #ececf1;
+  border-radius: 8px;
+  animation: pulse 1.4s ease-in-out infinite;
 }
 
 .sk-line {
-  height: 13px;
-  border-radius: 7px;
-  width: 100%;
+  height: 12px;
+  margin-bottom: 10px;
 }
 
 .w40 {
@@ -412,18 +403,38 @@ watch(() => route.query, fetchList, { immediate: true })
   width: 60%;
 }
 
-@keyframes shimmer {
-  0% {
-    background-position: 100% 50%;
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
   }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pulse {
+  0%,
   100% {
-    background-position: 0 50%;
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
   }
 }
 
 @media (max-width: 768px) {
+  .page-head h1 {
+    font-size: 28px;
+  }
+
   .coupon-grid {
     grid-template-columns: 1fr;
+  }
+
+  .card-left {
+    width: 104px;
   }
 }
 </style>

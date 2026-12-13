@@ -183,20 +183,26 @@ async function submitReturn() {
 
 <template>
   <div class="refund-list-page">
-    <div class="page-head">
+    <header class="page-head">
       <div class="head-left">
         <h1>退款/售后</h1>
-        <span v-if="total" class="head-count">共 {{ total }} 笔</span>
+        <p class="page-subtitle">{{ total ? `共 ${total} 笔记录` : '退款申请与进度查询' }}</p>
       </div>
-      <router-link to="/orders" class="back-link">← 返回我的订单</router-link>
-    </div>
+    </header>
 
-    <div class="status-tabs">
+    <router-link to="/orders" class="back-link">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
+      我的订单
+    </router-link>
+
+    <div class="segmented" role="tablist" aria-label="退款状态">
       <button
         v-for="tab in statusTabs"
         :key="tab.label"
         type="button"
-        class="status-tab"
+        role="tab"
+        class="segment"
+        :aria-selected="status === tab.value"
         :class="{ active: status === tab.value }"
         @click="changeStatus(tab.value)"
       >
@@ -213,7 +219,12 @@ async function submitReturn() {
     </div>
 
     <div v-else-if="refunds.length" class="refund-list">
-      <div v-for="refund in refunds" :key="refund.refundId" class="panel refund-card">
+      <article
+        v-for="(refund, index) in refunds"
+        :key="refund.refundId"
+        class="panel refund-card"
+        :style="{ animationDelay: `${index * 30}ms` }"
+      >
         <div class="card-head">
           <div class="head-meta">
             <span class="refund-no">退款单号 {{ refund.refundNo }}</span>
@@ -237,8 +248,8 @@ async function submitReturn() {
           </div>
           <div v-if="refund.items?.length" class="refund-items">
             <div v-for="item in refund.items" :key="item.id" class="refund-item-row">
-              <span>{{ item.title }}</span>
-              <span>× {{ item.quantity }}</span>
+              <span class="item-title">{{ item.title }}</span>
+              <span class="item-qty">× {{ item.quantity }}</span>
             </div>
           </div>
           <div v-if="refund.returnStatusText" class="body-row">
@@ -307,7 +318,7 @@ async function submitReturn() {
             </button>
           </div>
         </div>
-      </div>
+      </article>
 
       <div class="pager">
         <el-pagination
@@ -331,7 +342,7 @@ async function submitReturn() {
 
     <el-dialog v-model="returnVisible" title="填写退货物流" width="440px" append-to-body>
       <p class="return-tip">
-        退款单：{{ returnTarget?.refundNo }}，请填写寄回商品的快递信息
+        退款单 {{ returnTarget?.refundNo }}，请填写寄回商品的快递信息
       </p>
       <el-form label-position="top">
         <el-form-item label="快递公司" required>
@@ -366,16 +377,15 @@ async function submitReturn() {
         {{ trackTarget.returnCarrier }} {{ trackTarget.returnTrackingNo }}
       </p>
       <div v-loading="trackLoading" class="track-wrap">
-        <el-timeline v-if="trackList.length">
-          <el-timeline-item
-            v-for="track in trackList"
-            :key="track.id"
-            :timestamp="formatDate(track.happenedAt)"
-            placement="top"
-          >
-            {{ track.description }}
-          </el-timeline-item>
-        </el-timeline>
+        <div v-if="trackList.length" class="timeline">
+          <div v-for="(track, index) in trackList" :key="track.id" class="timeline-item" :class="{ latest: index === 0 }">
+            <span class="timeline-dot" />
+            <div class="timeline-body">
+              <span class="timeline-desc">{{ track.description }}</span>
+              <span class="timeline-time">{{ formatDate(track.happenedAt) }}</span>
+            </div>
+          </div>
+        </div>
         <el-empty v-else-if="!trackLoading" description="暂无退货物流轨迹" :image-size="60" />
       </div>
     </el-dialog>
@@ -387,290 +397,413 @@ async function submitReturn() {
   width: 100%;
 }
 
-.track-wrap {
-  min-height: 80px;
-}
-
-.page-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 14px;
-}
-
-.head-left {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-}
-
 .page-head h1 {
   margin: 0;
-  font-size: 22px;
-  color: #222;
+  font-size: 32px;
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  color: var(--color-label);
 }
 
-.head-count {
-  font-size: 13px;
-  color: #999;
+.page-subtitle {
+  margin: 6px 0 0;
+  font-size: 15px;
+  color: var(--color-label-secondary);
 }
 
 .back-link {
-  font-size: 13px;
-  color: #e02e24;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 36px;
+  margin-top: var(--space-2);
+  color: var(--color-brand);
+  font-size: 15px;
 }
 
-.back-link:hover {
-  text-decoration: underline;
+.back-link svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.status-tabs {
+.segmented {
   display: flex;
-  gap: 4px;
+  gap: 3px;
+  margin-top: var(--space-2);
+  padding: 3px;
+  border-radius: 10px;
+  background: #e3e3e8;
   overflow-x: auto;
-  padding: 8px 12px;
-  margin-bottom: 16px;
-  background: #fff;
-  border-radius: 14px;
-  border: 1px solid #f2f2f2;
-  box-shadow: 0 4px 16px rgba(17, 24, 39, 0.04);
+  scrollbar-width: none;
 }
 
-.status-tab {
-  flex-shrink: 0;
-  padding: 8px 18px;
+.segmented::-webkit-scrollbar {
+  display: none;
+}
+
+.segment {
+  height: 32px;
+  padding: 0 14px;
   border: none;
-  border-radius: 999px;
+  border-radius: 8px;
   background: transparent;
-  color: #666;
+  color: var(--color-label-secondary);
+  font-family: inherit;
   font-size: 14px;
+  white-space: nowrap;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background-color var(--motion-fast) var(--ease-out),
+    color var(--motion-fast) var(--ease-out), box-shadow var(--motion-fast) var(--ease-out);
 }
 
-.status-tab:hover {
-  color: #e02e24;
-  background: #fff5f3;
-}
-
-.status-tab.active {
-  color: #e02e24;
-  background: #fff1f0;
+.segment.active {
+  background: var(--color-surface);
+  color: var(--color-label);
   font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
 }
 
 .panel {
-  background: #fff;
-  border-radius: 14px;
-  border: 1px solid #f2f2f2;
-  box-shadow: 0 4px 16px rgba(17, 24, 39, 0.04);
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
 }
 
+.loading-wrap,
 .refund-list {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
 }
 
 .refund-card {
-  overflow: hidden;
+  padding: var(--space-4) var(--space-5);
+  animation: rise var(--motion-base) var(--ease-out) backwards;
 }
 
 .card-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 13px 20px;
-  background: #fffbfa;
-  border-bottom: 1px dashed #f0f0f0;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--color-separator);
 }
 
 .head-meta {
   display: flex;
   align-items: baseline;
-  gap: 14px;
+  gap: var(--space-3);
   flex-wrap: wrap;
-  min-width: 0;
 }
 
 .refund-no {
   font-size: 13px;
-  color: #555;
-  font-weight: 500;
+  color: var(--color-label);
+  font-variant-numeric: tabular-nums;
 }
 
 .refund-date {
   font-size: 12px;
-  color: #a8abb2;
+  color: var(--color-label-tertiary);
 }
 
 .refund-tag {
-  flex-shrink: 0;
   padding: 3px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
+  background: var(--color-bg);
+  color: var(--color-label-secondary);
 }
 
 .refund-0 {
-  background: #fff7e6;
-  color: #d48806;
+  background: rgba(255, 149, 0, 0.14);
+  color: #c86a00;
 }
 
 .refund-1 {
-  background: #eef4ff;
-  color: #2f6fed;
+  background: rgba(0, 122, 255, 0.12);
+  color: #0062cc;
 }
 
 .refund-2 {
-  background: #edf9f1;
+  background: rgba(52, 199, 89, 0.14);
   color: #1f9d63;
 }
 
 .refund-3 {
-  background: #fff1f0;
-  color: #e02e24;
-}
-
-.refund-4 {
-  background: #f5f7fa;
-  color: #909399;
+  background: rgba(255, 59, 48, 0.12);
+  color: var(--color-brand);
 }
 
 .card-body {
-  padding: 12px 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  padding: var(--space-2) 0;
 }
 
 .body-row {
   display: flex;
   align-items: baseline;
-  gap: 12px;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-separator);
   font-size: 13px;
 }
 
+.body-row:last-child {
+  border-bottom: none;
+}
+
 .row-label {
-  width: 64px;
   flex-shrink: 0;
-  color: #999;
+  color: var(--color-label-secondary);
 }
 
 .row-value {
-  color: #555;
-  word-break: break-all;
+  text-align: right;
+  color: var(--color-label);
+  line-height: 1.5;
 }
 
 .row-value.reject {
-  color: #e02e24;
+  color: var(--color-brand);
 }
 
 .order-link {
-  color: #2f6fed;
+  color: var(--color-brand);
+  font-variant-numeric: tabular-nums;
 }
 
-.order-link:hover {
-  text-decoration: underline;
+.refund-items {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-separator);
+}
+
+.refund-item-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: 13px;
+}
+
+.item-title {
+  color: var(--color-label);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.item-qty {
+  flex-shrink: 0;
+  color: var(--color-label-secondary);
 }
 
 .card-foot {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
-  padding: 13px 20px;
-  border-top: 1px dashed #f0f0f0;
+  gap: var(--space-3);
   flex-wrap: wrap;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-separator);
 }
 
 .foot-amount {
-  font-size: 14px;
-  color: #333;
-  font-weight: 600;
+  font-size: 13px;
+  color: var(--color-label-secondary);
 }
 
 .foot-amount i {
   font-style: normal;
-  font-size: 12px;
-  color: #e02e24;
-  margin-right: 2px;
-}
-
-.foot-amount {
-  color: #e02e24;
+  margin: 0 1px;
 }
 
 .foot-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2);
+  flex-wrap: wrap;
 }
 
 .btn {
-  height: 32px;
-  padding: 0 18px;
-  border-radius: 999px;
-  border: 1px solid transparent;
+  height: 34px;
+  padding: 0 14px;
+  border: none;
+  border-radius: var(--radius-pill);
+  font-family: inherit;
   font-size: 13px;
   cursor: pointer;
-  transition: all 0.2s;
-  white-space: nowrap;
+  transition: opacity var(--motion-fast) var(--ease-out),
+    background-color var(--motion-fast) var(--ease-out);
+}
+
+.btn-primary {
+  background: var(--color-brand);
+  color: #fff;
+  font-weight: 600;
+}
+
+.btn-primary:hover {
+  opacity: 0.9;
 }
 
 .btn-ghost {
-  border-color: #e8e8e8;
-  background: #fff;
-  color: #666;
+  background: var(--color-bg);
+  color: var(--color-label);
 }
 
 .btn-ghost:hover {
-  border-color: #ffb3ab;
-  color: #e02e24;
+  background: #e9e9ee;
 }
 
 .btn-plain {
-  border-color: #ffd0c9;
-  background: #fff;
-  color: #e02e24;
+  background: transparent;
+  color: var(--color-label-secondary);
 }
 
 .btn-plain:hover {
-  background: #fff1f0;
+  color: var(--color-brand);
 }
 
 .pager {
-  margin-top: 20px;
   display: flex;
   justify-content: center;
+  margin-top: var(--space-2);
+}
+
+.pager :deep(.el-pager li),
+.pager :deep(.btn-prev),
+.pager :deep(.btn-next) {
+  border-radius: 8px;
+}
+
+.pager :deep(.el-pager li.is-active) {
+  background: var(--color-brand);
+  color: #fff;
 }
 
 .empty-panel {
+  margin-top: var(--space-4);
   padding: 48px 0;
 }
 
-.loading-wrap {
+/* 弹层 */
+:deep(.el-dialog) {
+  border-radius: 20px;
+}
+
+:deep(.el-dialog__title) {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+:deep(.el-input__wrapper) {
+  border-radius: 10px;
+  background: var(--color-bg);
+  box-shadow: none;
+}
+
+.return-tip {
+  margin: 0 0 var(--space-3);
+  font-size: 13px;
+  color: var(--color-label-secondary);
+}
+
+.track-wrap {
+  min-height: 100px;
+}
+
+.timeline {
+  position: relative;
+  padding-left: 18px;
+}
+
+.timeline-item {
+  position: relative;
+  display: flex;
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+}
+
+.timeline-item:last-child {
+  padding-bottom: 0;
+}
+
+.timeline-item::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 12px;
+  bottom: -4px;
+  width: 1px;
+  background: var(--color-separator);
+}
+
+.timeline-item:last-child::before {
+  display: none;
+}
+
+.timeline-dot {
+  position: absolute;
+  left: 0;
+  top: 5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--color-label-tertiary);
+}
+
+.timeline-item.latest .timeline-dot {
+  background: var(--color-brand);
+  box-shadow: 0 0 0 4px var(--color-brand-tint);
+}
+
+.timeline-body {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 2px;
+}
+
+.timeline-desc {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-label);
+}
+
+.timeline-time {
+  font-size: 12px;
+  color: var(--color-label-tertiary);
 }
 
 .skeleton-card {
-  padding: 20px;
+  animation: none;
 }
 
 .sk {
-  background: linear-gradient(90deg, #f2f3f5 25%, #e9ebef 37%, #f2f3f5 63%);
-  background-size: 400% 100%;
-  animation: shimmer 1.3s infinite;
+  background: #ececf1;
+  border-radius: 8px;
+  animation: pulse 1.4s ease-in-out infinite;
 }
 
 .sk-line {
-  height: 14px;
-  border-radius: 7px;
-  margin-bottom: 16px;
+  height: 12px;
+  margin-bottom: 10px;
+}
+
+.w30 {
+  width: 30%;
 }
 
 .w40 {
@@ -681,58 +814,49 @@ async function submitReturn() {
   width: 60%;
 }
 
-.w30 {
-  width: 30%;
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
-@keyframes shimmer {
-  0% {
-    background-position: 100% 50%;
-  }
+@keyframes pulse {
+  0%,
   100% {
-    background-position: 0 50%;
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
   }
 }
 
 @media (max-width: 768px) {
-  .card-head,
-  .card-foot {
-    padding: 12px 14px;
+  .page-head h1 {
+    font-size: 28px;
   }
 
-  .card-body {
-    padding: 10px 14px;
+  .refund-card {
+    padding: var(--space-3) var(--space-4);
   }
 
-  .card-foot {
-    align-items: flex-start;
+  .body-row {
     flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+
+  .row-value {
+    text-align: left;
   }
 
   .foot-actions {
     width: 100%;
     justify-content: flex-end;
   }
-}
-.refund-items {
-  margin: 6px 0;
-  padding: 8px 12px;
-  border-radius: 8px;
-  background: #fafbfc;
-}
-
-.refund-item-row {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 4px 0;
-  font-size: 13px;
-  color: #555;
-}
-
-.return-tip {
-  margin: 0 0 14px;
-  font-size: 13px;
-  color: #666;
 }
 </style>

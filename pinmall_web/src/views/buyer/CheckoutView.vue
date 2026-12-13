@@ -405,16 +405,37 @@ init()
 
 <template>
   <div class="checkout-page">
-    <el-breadcrumb separator="/" class="breadcrumb">
-      <el-breadcrumb-item :to="{ path: '/cart' }">购物车</el-breadcrumb-item>
-      <el-breadcrumb-item>确认订单</el-breadcrumb-item>
-    </el-breadcrumb>
+    <router-link to="/cart" class="back-link">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="m15 6-6 6 6 6" />
+      </svg>
+      购物车
+    </router-link>
 
-    <el-steps :active="stepIndex" align-center finish-status="success" class="steps">
-      <el-step title="确认订单" />
-      <el-step title="支付订单" />
-      <el-step title="完成" />
-    </el-steps>
+    <header class="page-head">
+      <h1>{{ step === 'confirm' ? '确认订单' : step === 'pay' ? '支付订单' : '支付完成' }}</h1>
+      <p class="page-subtitle">
+        {{ step === 'confirm' ? `共 ${totalQuantity} 件商品` : '请核对订单信息' }}
+      </p>
+    </header>
+
+    <div class="steps">
+      <div
+        v-for="(label, index) in ['确认订单', '支付订单', '完成']"
+        :key="label"
+        class="step"
+        :class="{ done: stepIndex > index, active: stepIndex === index }"
+      >
+        <span class="step-dot">
+          <svg v-if="stepIndex > index" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m5 13 4 4L19 7" />
+          </svg>
+          <template v-else>{{ index + 1 }}</template>
+        </span>
+        <span class="step-label">{{ label }}</span>
+        <span v-if="index < 2" class="step-line" />
+      </div>
+    </div>
 
     <div v-if="loading" class="panel loading-panel">
       <div class="sk sk-line w40" />
@@ -425,7 +446,7 @@ init()
 
     <template v-else-if="step === 'confirm'">
       <template v-if="cartItems.length">
-        <div class="panel section-card">
+        <section class="panel section-card">
           <div class="section-head">
             收货地址
             <button type="button" class="link-btn" @click="openAddressDialog">
@@ -446,7 +467,9 @@ init()
                 <span class="address-name">{{ addr.receiverName }}</span>
                 <span class="address-phone">{{ addr.receiverPhone }}</span>
                 <span v-if="addr.isDefault" class="default-tag">默认</span>
-                <span v-if="addr.id === selectedAddressId" class="checked-dot">✓</span>
+                <span v-if="addr.id === selectedAddressId" class="checked-dot">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 13 4 4L19 7" /></svg>
+                </span>
               </div>
               <p class="address-detail">
                 {{ addr.province }}{{ addr.city }}{{ addr.district }} {{ addr.detail }}
@@ -456,23 +479,18 @@ init()
 
           <div v-else class="address-empty">
             <span>还没有收货地址，请先新增一个</span>
-            <el-button type="danger" plain round size="small" @click="openAddressDialog">
-              新增地址
-            </el-button>
+            <button type="button" class="link-btn" @click="openAddressDialog">新增地址</button>
           </div>
-        </div>
+        </section>
 
-        <div class="panel section-card">
+        <section class="panel section-card">
           <div class="section-head">商品清单</div>
           <div
             v-for="group in selectedGroups"
             :key="group.merchantId ?? group.shopName"
             class="checkout-group"
           >
-            <div class="shop-name">
-              <span class="shop-badge">店</span>
-              {{ group.shopName || '店铺' }}
-            </div>
+            <div class="shop-name">{{ group.shopName || '店铺' }}</div>
             <div v-for="item in group.items" :key="item.id" class="checkout-item">
               <div class="item-thumb">
                 <img
@@ -492,9 +510,9 @@ init()
               <span class="item-amount">¥{{ subtotal(item) }}</span>
             </div>
           </div>
-        </div>
+        </section>
 
-        <div class="panel section-card">
+        <section class="panel section-card">
           <div class="section-head">金额明细</div>
           <div class="amount-row">
             <span>商品金额</span>
@@ -530,7 +548,7 @@ init()
             <span>应付金额</span>
             <span class="payable"><i>¥</i>{{ payableAmount }}</span>
           </div>
-        </div>
+        </section>
 
         <div class="submit-bar">
           <div class="submit-left">
@@ -563,33 +581,30 @@ init()
       </div>
     </template>
 
-    <div v-else-if="step === 'pay'" class="panel pay-panel">      <div class="pay-icon">¥</div>
+    <section v-else-if="step === 'pay'" class="panel result-panel">
+      <div class="result-icon">¥</div>
       <h2>订单提交成功</h2>
-      <p class="pay-tip">
+      <p class="result-tip">
         请在 <span class="countdown">{{ countdownText }}</span> 内完成支付，超时订单将自动关闭
       </p>
-      <div class="pay-amount"><i>¥</i>{{ createdBatch?.totalPayableAmount }}</div>
-      <p class="pay-meta">
-        本次共 {{ createdOrders.length }} 个订单（按店铺拆分），可一次付清
-      </p>
-      <p class="pay-balance">
+      <div class="result-amount"><i>¥</i>{{ createdBatch?.totalPayableAmount }}</div>
+      <p class="result-meta">本次共 {{ createdOrders.length }} 个订单（按店铺拆分），可一次付清</p>
+      <p class="result-balance">
         账户余额：¥{{ balanceText }}
-        <span v-if="balanceNotEnough" class="balance-warn">
-          余额不足，请先到个人中心修改余额
-        </span>
+        <span v-if="balanceNotEnough" class="balance-warn">余额不足，请先到个人中心修改余额</span>
       </p>
-      <div class="pay-order-list">
+      <div class="order-list">
         <div
           v-for="(order, index) in createdOrders"
           :key="order.orderId"
-          class="pay-order-row"
+          class="order-row"
         >
-          <span class="pay-order-index">订单 {{ index + 1 }}</span>
-          <span class="pay-order-no">{{ order.orderNo }}</span>
-          <span class="pay-order-amount">¥{{ order.payableAmount }}</span>
+          <span class="order-index">订单 {{ index + 1 }}</span>
+          <span class="order-no">{{ order.orderNo }}</span>
+          <span class="order-amount">¥{{ order.payableAmount }}</span>
         </div>
       </div>
-      <div class="pay-actions">
+      <div class="result-actions">
         <button
           type="button"
           class="submit-btn"
@@ -598,32 +613,32 @@ init()
         >
           {{ paying ? '支付中…' : '余额支付' }}
         </button>
-        <button type="button" class="ghost-btn" @click="router.push('/')">
-          稍后支付
-        </button>
+        <button type="button" class="ghost-btn" @click="router.push('/')">稍后支付</button>
       </div>
-    </div>
+    </section>
 
-    <div v-else class="panel success-panel">
-      <div class="success-icon">✓</div>
+    <section v-else class="panel result-panel">
+      <div class="result-icon success">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 13 4 4L19 7" /></svg>
+      </div>
       <h2>支付成功</h2>
-      <p class="success-amount"><i>¥</i>{{ totalPaidAmount }}</p>
-      <p class="success-meta">已支付 {{ payments.length }} 个订单</p>
-      <div class="pay-order-list">
+      <div class="result-amount"><i>¥</i>{{ totalPaidAmount }}</div>
+      <p class="result-meta">已支付 {{ payments.length }} 个订单</p>
+      <div class="order-list">
         <div
           v-for="(item, index) in paidOrders"
           :key="item.paymentId"
-          class="pay-order-row success-row"
+          class="order-row paid"
         >
-          <div class="pay-order-line">
-            <span class="pay-order-index">订单 {{ index + 1 }}</span>
-            <span class="pay-order-no">{{ item.order?.orderNo }}</span>
-            <span class="pay-order-amount">¥{{ item.paidAmount }}</span>
+          <div class="order-line">
+            <span class="order-index">订单 {{ index + 1 }}</span>
+            <span class="order-no">{{ item.order?.orderNo }}</span>
+            <span class="order-amount">¥{{ item.paidAmount }}</span>
           </div>
-          <div class="pay-order-sub">支付单号：{{ item.paymentNo }}</div>
+          <div class="order-sub">支付单号：{{ item.paymentNo }}</div>
         </div>
       </div>
-      <div class="pay-actions">
+      <div class="result-actions">
         <button type="button" class="submit-btn" @click="router.push('/products')">
           继续购物
         </button>
@@ -631,7 +646,7 @@ init()
           查看订单
         </button>
       </div>
-    </div>
+    </section>
 
     <el-dialog
       v-model="addressDialogVisible"
@@ -718,212 +733,264 @@ init()
   width: 100%;
 }
 
-.breadcrumb {
-  margin-bottom: 16px;
-  font-size: 13px;
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 36px;
+  margin-bottom: var(--space-2);
+  color: var(--color-brand);
+  font-size: 15px;
 }
 
+.back-link svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.page-head h1 {
+  margin: 0;
+  font-size: 32px;
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  color: var(--color-label);
+}
+
+.page-subtitle {
+  margin: 6px 0 0;
+  font-size: 15px;
+  color: var(--color-label-secondary);
+}
+
+/* 步骤条 */
 .steps {
-  margin-bottom: 20px;
-  padding: 18px 12px;
-  background: #fff;
-  border-radius: 14px;
-  border: 1px solid #f2f2f2;
-  box-shadow: 0 4px 16px rgba(17, 24, 39, 0.04);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
 }
 
-.steps :deep(.el-step__title) {
-  font-size: 13px;
+.step {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 1;
+  min-width: 0;
 }
 
-.steps :deep(.el-step__head.is-process) {
-  color: #e02e24;
-  border-color: #e02e24;
-}
-
-.steps :deep(.el-step__title.is-process) {
-  color: #e02e24;
+.step-dot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--color-bg);
+  color: var(--color-label-secondary);
+  font-size: 12px;
   font-weight: 600;
 }
 
+.step.done .step-dot,
+.step.active .step-dot {
+  background: var(--color-brand);
+  color: #fff;
+}
+
+.step-dot svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.step-label {
+  font-size: 13px;
+  color: var(--color-label-secondary);
+  white-space: nowrap;
+}
+
+.step.active .step-label {
+  color: var(--color-label);
+  font-weight: 600;
+}
+
+.step-line {
+  flex: 1;
+  height: 1px;
+  margin: 0 var(--space-1);
+  background: var(--color-separator);
+}
+
 .panel {
-  background: #fff;
-  border-radius: 14px;
-  border: 1px solid #f2f2f2;
-  box-shadow: 0 4px 16px rgba(17, 24, 39, 0.04);
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
 }
 
 .section-card {
-  padding: 22px 24px;
-  margin-bottom: 16px;
+  margin-top: var(--space-4);
+  padding: var(--space-5);
 }
 
 .section-head {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 16px;
-  font-size: 16px;
-  font-weight: 600;
-  color: #222;
-}
-
-.section-head::before {
-  content: '';
-  width: 4px;
-  height: 16px;
-  border-radius: 2px;
-  background: linear-gradient(180deg, #ff6a3d, #e02e24);
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+  color: var(--color-label);
 }
 
 .link-btn {
-  margin-left: auto;
+  padding: 0;
   border: none;
   background: none;
-  padding: 0;
-  font-size: 13px;
-  color: #e02e24;
+  color: var(--color-brand);
+  font-family: inherit;
+  font-size: 14px;
   cursor: pointer;
-}
-
-.link-btn:hover {
-  text-decoration: underline;
 }
 
 .address-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
 }
 
 .address-card {
   position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px var(--space-4);
+  border: 1.5px solid transparent;
+  border-radius: 14px;
+  background: var(--color-bg);
+  font-family: inherit;
   text-align: left;
-  padding: 14px 16px;
-  border: 1px solid #ececec;
-  border-radius: 12px;
-  background: #fafafa;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: border-color var(--motion-fast) var(--ease-out),
+    background-color var(--motion-fast) var(--ease-out);
 }
 
 .address-card:hover {
-  border-color: #ffb3ab;
-  background: #fffafa;
+  background: #e9e9ee;
 }
 
 .address-card.active {
-  border-color: #e02e24;
-  background: #fff7f5;
-  box-shadow: 0 4px 14px rgba(224, 46, 36, 0.1);
+  border-color: var(--color-brand);
+  background: var(--color-brand-tint);
 }
 
 .address-top {
   display: flex;
   align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 .address-name {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
-  color: #333;
+  color: var(--color-label);
 }
 
 .address-phone {
   font-size: 13px;
-  color: #777;
+  color: var(--color-label-secondary);
 }
 
 .default-tag {
-  padding: 1px 7px;
-  border-radius: 4px;
-  background: #fff1f0;
-  color: #e02e24;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--color-brand);
+  color: #fff;
   font-size: 11px;
 }
 
 .checked-dot {
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 22px;
-  height: 22px;
-  border-radius: 0 11px 0 11px;
-  background: #e02e24;
-  color: #fff;
-  font-size: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--color-brand);
+  color: #fff;
+}
+
+.checked-dot svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .address-detail {
-  margin: 8px 0 0;
+  margin: 0;
   font-size: 13px;
-  line-height: 1.6;
-  color: #777;
-  word-break: break-word;
+  line-height: 1.5;
+  color: var(--color-label-secondary);
 }
 
 .address-empty {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 16px 18px;
-  border: 1px dashed #ffd0c9;
-  border-radius: 12px;
-  background: #fffafa;
-  color: #909399;
-  font-size: 13px;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: 14px;
+  background: var(--color-bg);
+  font-size: 14px;
+  color: var(--color-label-secondary);
 }
 
 .checkout-group + .checkout-group {
-  margin-top: 8px;
-  border-top: 1px dashed #f0f0f0;
-  padding-top: 8px;
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-separator);
 }
 
 .shop-name {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 0;
-  font-size: 13px;
+  margin-bottom: var(--space-3);
+  font-size: 14px;
   font-weight: 600;
-  color: #444;
-}
-
-.shop-badge {
-  width: 18px;
-  height: 18px;
-  border-radius: 5px;
-  background: #fff1f0;
-  color: #e02e24;
-  font-size: 10px;
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  color: var(--color-label);
 }
 
 .checkout-item {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 12px 0;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
 }
 
 .item-thumb {
-  width: 72px;
-  height: 72px;
+  width: 64px;
+  height: 64px;
   flex-shrink: 0;
-  border-radius: 10px;
+  border-radius: 12px;
   overflow: hidden;
-  background: #f7f8fa;
-  border: 1px solid #f2f2f2;
+  background: var(--color-bg);
 }
 
 .item-thumb img {
@@ -934,14 +1001,14 @@ init()
 }
 
 .thumb-empty {
-  width: 100%;
-  height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #c0c4cc;
+  width: 100%;
+  height: 100%;
+  color: var(--color-label-tertiary);
   font-size: 11px;
-  background: linear-gradient(135deg, #fafbfc, #f2f3f5);
+  background: #f7f7fa;
 }
 
 .item-info {
@@ -949,177 +1016,109 @@ init()
   min-width: 0;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
+  gap: 4px;
 }
 
 .item-title {
-  max-width: 100%;
   font-size: 14px;
-  color: #333;
+  color: var(--color-label);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .item-specs {
+  align-self: flex-start;
   padding: 2px 8px;
-  border-radius: 5px;
-  background: #f7f8fa;
-  color: #909399;
+  border-radius: 6px;
+  background: var(--color-bg);
+  color: var(--color-label-secondary);
   font-size: 12px;
 }
 
 .item-price {
-  width: 92px;
-  flex-shrink: 0;
-  text-align: right;
-  font-size: 14px;
-  color: #666;
+  font-size: 13px;
+  color: var(--color-label-secondary);
 }
 
 .item-qty {
-  width: 48px;
-  flex-shrink: 0;
-  text-align: right;
   font-size: 13px;
-  color: #999;
+  color: var(--color-label-secondary);
 }
 
 .item-amount {
-  width: 100px;
-  flex-shrink: 0;
+  min-width: 76px;
   text-align: right;
   font-size: 15px;
   font-weight: 600;
-  color: #e02e24;
+  color: var(--color-label);
 }
 
 .amount-row {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  padding: 8px 0;
+  gap: var(--space-3);
+  padding: 12px 0;
   font-size: 14px;
-  color: #666;
+  color: var(--color-label);
+  border-bottom: 1px solid var(--color-separator);
 }
 
-.amount-row .discount {
-  color: #35b26b;
+.amount-row:last-of-type {
+  border-bottom: none;
+}
+
+.amount-row > span:first-child {
+  color: var(--color-label-secondary);
+}
+
+.coupon-row {
+  align-items: center;
 }
 
 .coupon-select {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   padding: 0;
   border: none;
-  background: transparent;
-  color: #e02e24;
-  font-size: 13px;
+  background: none;
+  color: var(--color-brand);
+  font-family: inherit;
+  font-size: 14px;
   cursor: pointer;
 }
 
 .coupon-select:disabled {
-  color: #a8abb2;
+  color: var(--color-label-tertiary);
   cursor: not-allowed;
 }
 
 .coupon-arrow {
   font-size: 16px;
-  color: #c0c4cc;
+  line-height: 1;
 }
 
-.coupon-dialog {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-height: 80px;
-}
-
-.coupon-option {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  width: 100%;
-  padding: 12px 14px;
-  border-radius: 10px;
-  border: 1px solid #f0f0f0;
-  background: #fff;
-  cursor: pointer;
-  text-align: left;
-  transition: all 0.2s;
-}
-
-.coupon-option:hover {
-  border-color: #ffd0c9;
-  background: #fff8f6;
-}
-
-.coupon-option.active {
-  border-color: #e02e24;
-  background: #fff5f3;
-}
-
-.coupon-option.none {
-  justify-content: center;
-  font-size: 13px;
-  color: #666;
-}
-
-.option-value {
-  width: 92px;
-  flex-shrink: 0;
-  font-size: 15px;
-  font-weight: 600;
-  color: #e02e24;
-}
-
-.option-main {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.option-title {
-  font-size: 13px;
-  color: #333;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.option-condition {
-  font-size: 12px;
-  color: #a8abb2;
-}
-
-.coupon-empty {
-  padding: 18px 0;
-  text-align: center;
-  font-size: 13px;
-  color: #a8abb2;
+.discount {
+  color: #1f9d63;
 }
 
 .amount-row.total {
-  margin-top: 6px;
-  padding-top: 14px;
-  border-top: 1px dashed #f0f0f0;
-  font-weight: 600;
-  color: #333;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-separator);
+  border-bottom: none;
 }
 
 .payable {
-  color: #e02e24;
   font-size: 24px;
   font-weight: 700;
+  color: var(--color-brand);
 }
 
 .payable i {
   font-style: normal;
-  font-size: 14px;
+  font-size: 13px;
   margin-right: 2px;
 }
 
@@ -1130,295 +1129,368 @@ init()
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 14px 22px;
-  background: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(10px);
-  border-radius: 14px;
-  border: 1px solid #f2f2f2;
-  box-shadow: 0 12px 30px rgba(17, 24, 39, 0.1);
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+  padding: 14px var(--space-5);
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-radius: var(--radius-card);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.08);
 }
 
 .submit-left {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: var(--space-3);
+}
+
+.submit-count {
   font-size: 13px;
-  color: #999;
+  color: var(--color-label-secondary);
 }
 
 .back-cart {
+  padding: 0;
   border: none;
   background: none;
-  padding: 0;
+  color: var(--color-label-secondary);
+  font-family: inherit;
   font-size: 13px;
-  color: #e02e24;
   cursor: pointer;
 }
 
 .back-cart:hover {
-  text-decoration: underline;
+  color: var(--color-brand);
 }
 
 .submit-right {
   display: flex;
   align-items: baseline;
-  gap: 10px;
+  gap: var(--space-2);
 }
 
 .submit-label {
   font-size: 13px;
-  color: #666;
+  color: var(--color-label-secondary);
 }
 
 .submit-amount {
-  color: #e02e24;
-  font-size: 26px;
+  font-size: 24px;
   font-weight: 700;
-  line-height: 1;
+  color: var(--color-brand);
 }
 
 .submit-amount i {
   font-style: normal;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 13px;
   margin-right: 2px;
 }
 
 .submit-btn {
   height: 44px;
-  padding: 0 34px;
-  margin-left: 8px;
+  padding: 0 28px;
+  margin-left: var(--space-2);
   border: none;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #ff6a3d, #e02e24);
+  border-radius: var(--radius-pill);
+  background: var(--color-brand);
   color: #fff;
+  font-family: inherit;
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 8px 18px rgba(224, 46, 36, 0.26);
-  transition: transform 0.2s, box-shadow 0.2s;
+  transition: opacity var(--motion-fast) var(--ease-out);
 }
 
 .submit-btn:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: 0 12px 24px rgba(224, 46, 36, 0.32);
+  opacity: 0.9;
 }
 
 .submit-btn:disabled {
-  background: #f0b8b3;
-  box-shadow: none;
+  opacity: 0.45;
   cursor: not-allowed;
+}
+
+.empty-panel {
+  margin-top: var(--space-4);
+  padding: 48px 0;
+}
+
+/* 支付 / 成功 */
+.result-panel {
+  margin-top: var(--space-4);
+  padding: 40px var(--space-5);
+  text-align: center;
+}
+
+.result-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto var(--space-4);
+  border-radius: 50%;
+  background: var(--color-brand-tint);
+  color: var(--color-brand);
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.result-icon.success {
+  background: rgba(52, 199, 89, 0.14);
+  color: #34c759;
+}
+
+.result-icon svg {
+  width: 30px;
+  height: 30px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.result-panel h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--color-label);
+}
+
+.result-tip {
+  margin: var(--space-2) 0 0;
+  font-size: 14px;
+  color: var(--color-label-secondary);
+}
+
+.countdown {
+  font-weight: 700;
+  color: var(--color-brand);
+  font-variant-numeric: tabular-nums;
+}
+
+.result-amount {
+  margin-top: var(--space-4);
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -1px;
+  color: var(--color-label);
+}
+
+.result-amount i {
+  font-style: normal;
+  font-size: 16px;
+  margin-right: 3px;
+}
+
+.result-meta {
+  margin: var(--space-2) 0 0;
+  font-size: 13px;
+  color: var(--color-label-secondary);
+}
+
+.result-balance {
+  margin: var(--space-3) 0 0;
+  font-size: 13px;
+  color: var(--color-label-secondary);
+}
+
+.balance-warn {
+  margin-left: var(--space-2);
+  color: var(--color-brand);
+}
+
+.order-list {
+  max-width: 560px;
+  margin: var(--space-4) auto 0;
+  text-align: left;
+}
+
+.order-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 12px 0;
+  border-bottom: 1px solid var(--color-separator);
+  font-size: 13px;
+}
+
+.order-row:last-child {
+  border-bottom: none;
+}
+
+.order-row.paid {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+
+.order-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.order-index {
+  color: var(--color-label-secondary);
+}
+
+.order-no {
+  flex: 1;
+  color: var(--color-label);
+  font-variant-numeric: tabular-nums;
+}
+
+.order-amount {
+  font-weight: 600;
+  color: var(--color-label);
+}
+
+.order-sub {
+  font-size: 12px;
+  color: var(--color-label-tertiary);
+}
+
+.result-actions {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+.result-actions .submit-btn {
+  margin-left: 0;
 }
 
 .ghost-btn {
   height: 44px;
-  padding: 0 30px;
-  border: 1px solid #ffd0c9;
-  border-radius: 999px;
-  background: #fff7f5;
-  color: #e02e24;
-  font-size: 14px;
-  font-weight: 500;
+  padding: 0 24px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--color-bg);
+  color: var(--color-label);
+  font-family: inherit;
+  font-size: 15px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background-color var(--motion-fast) var(--ease-out);
 }
 
 .ghost-btn:hover {
-  background: #fff1f0;
-  border-color: #e02e24;
+  background: #e9e9ee;
 }
 
-/* 支付 / 成功 */
-.pay-panel,
-.success-panel {
-  padding: 48px 24px 42px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
+/* 弹层 */
+:deep(.el-dialog) {
+  border-radius: 20px;
 }
 
-.pay-icon,
-.success-icon {
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 28px;
-  font-weight: 700;
-  color: #fff;
-  background: linear-gradient(135deg, #ff7a45, #e02e24);
-  box-shadow: 0 12px 26px rgba(224, 46, 36, 0.28);
-}
-
-.success-icon {
-  background: linear-gradient(135deg, #4ecb8b, #1f9d63);
-  box-shadow: 0 12px 26px rgba(31, 157, 99, 0.24);
-}
-
-.pay-panel h2,
-.success-panel h2 {
-  margin: 18px 0 0;
-  font-size: 22px;
-  color: #222;
-}
-
-.pay-tip {
-  margin: 12px 0 0;
-  font-size: 13px;
-  color: #909399;
-}
-
-.countdown {
-  color: #e02e24;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.pay-amount,
-.success-amount {
-  margin-top: 20px;
-  color: #e02e24;
-  font-size: 40px;
-  font-weight: 700;
-  line-height: 1;
-}
-
-.pay-amount i,
-.success-amount i {
-  font-style: normal;
-  font-size: 18px;
-  margin-right: 3px;
-}
-
-.pay-meta,
-.success-meta {
-  margin-top: 12px;
-  font-size: 13px;
-  color: #909399;
-}
-
-.pay-balance {
-  margin-top: 10px;
-  font-size: 13px;
-  color: #555;
-}
-
-.balance-warn {
-  margin-left: 8px;
-  color: #e02e24;
-}
-
-.pay-order-list {
-  width: 100%;
-  max-width: 520px;
-  margin-top: 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.pay-order-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
-  border-radius: 10px;
-  background: #fafbfc;
-  border: 1px solid #f2f2f2;
-  font-size: 13px;
-  color: #666;
-}
-
-.pay-order-index {
-  flex-shrink: 0;
-  padding: 2px 8px;
-  border-radius: 5px;
-  background: #fff1f0;
-  color: #e02e24;
-  font-size: 11px;
-}
-
-.pay-order-no {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: #555;
-}
-
-.pay-order-amount {
-  flex-shrink: 0;
-  color: #e02e24;
+:deep(.el-dialog__title) {
+  font-size: 17px;
   font-weight: 600;
 }
 
-.success-row {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 6px;
-}
-
-.pay-order-line {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.pay-order-sub {
-  padding-left: 2px;
-  font-size: 12px;
-  color: #a8abb2;
-}
-
-.pay-actions {
-  margin-top: 28px;
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-  justify-content: center;
-}
-
-.pay-actions .submit-btn {
-  margin-left: 0;
-}
-
-/* 地址弹窗 */
 .form-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 var(--space-4);
 }
 
 .form-grid.three {
-  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-/* 骨架屏 */
+:deep(.el-input__wrapper) {
+  border-radius: 10px;
+  background: var(--color-bg);
+  box-shadow: none;
+}
+
+.coupon-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 80px;
+}
+
+.coupon-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 12px var(--space-4);
+  border: 1.5px solid transparent;
+  border-radius: 14px;
+  background: var(--color-bg);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--motion-fast) var(--ease-out),
+    background-color var(--motion-fast) var(--ease-out);
+}
+
+.coupon-option.active {
+  border-color: var(--color-brand);
+  background: var(--color-brand-tint);
+}
+
+.coupon-option.none {
+  justify-content: center;
+  color: var(--color-label-secondary);
+  font-size: 14px;
+}
+
+.option-value {
+  min-width: 72px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--color-brand);
+}
+
+.option-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.option-title {
+  font-size: 14px;
+  color: var(--color-label);
+}
+
+.option-condition {
+  font-size: 12px;
+  color: var(--color-label-secondary);
+}
+
+.coupon-empty {
+  padding: var(--space-5) 0;
+  text-align: center;
+  font-size: 14px;
+  color: var(--color-label-secondary);
+}
+
+/* 骨架 */
 .loading-panel {
-  padding: 24px;
+  margin-top: var(--space-4);
+  padding: var(--space-5);
 }
 
 .sk {
-  background: linear-gradient(90deg, #f2f3f5 25%, #e9ebef 37%, #f2f3f5 63%);
-  background-size: 400% 100%;
-  animation: shimmer 1.3s infinite;
+  background: #ececf1;
+  border-radius: 8px;
+  animation: pulse 1.4s ease-in-out infinite;
 }
 
 .sk-line {
   height: 14px;
-  border-radius: 7px;
-  margin-bottom: 18px;
+  margin-bottom: var(--space-3);
 }
 
 .sk-block {
-  height: 110px;
+  height: 96px;
+  margin-bottom: var(--space-4);
   border-radius: 12px;
-  margin-bottom: 18px;
 }
 
 .w40 {
@@ -1429,46 +1501,85 @@ init()
   width: 60%;
 }
 
-@keyframes shimmer {
-  0% {
-    background-position: 100% 50%;
-  }
+@keyframes pulse {
+  0%,
   100% {
-    background-position: 0 50%;
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
   }
 }
 
 @media (max-width: 768px) {
+  .page-head h1 {
+    font-size: 28px;
+  }
+
+  .section-card {
+    padding: var(--space-4);
+  }
+
   .address-grid {
     grid-template-columns: 1fr;
   }
 
-  .checkout-item {
-    flex-wrap: wrap;
-    gap: 10px;
+  .steps {
+    padding: var(--space-3);
   }
 
-  .item-info {
-    flex-basis: calc(100% - 90px);
+  .step-label {
+    display: none;
+  }
+
+  .step {
+    flex: 1;
+  }
+
+  .step-line {
+    display: block;
+  }
+
+  .checkout-item {
+    flex-wrap: wrap;
   }
 
   .item-price {
-    width: auto;
-    margin-left: 86px;
+    margin-left: auto;
   }
 
   .submit-bar {
-    flex-direction: column;
-    align-items: stretch;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    margin: 0;
+    border-radius: 0;
+    padding: 10px var(--space-4) calc(10px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--color-separator);
+    box-shadow: none;
+  }
+
+  .submit-left {
+    display: none;
   }
 
   .submit-right {
-    justify-content: flex-end;
+    margin-left: auto;
   }
 
-  .form-grid,
-  .form-grid.three {
-    grid-template-columns: 1fr;
+  .checkout-page {
+    padding-bottom: 88px;
+  }
+
+  .result-actions {
+    flex-direction: column;
+  }
+
+  .result-actions .submit-btn,
+  .result-actions .ghost-btn {
+    width: 100%;
+    margin: 0;
   }
 }
 </style>

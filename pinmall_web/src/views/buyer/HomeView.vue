@@ -33,13 +33,33 @@ const greeting = computed(() => {
 const welcomeName = computed(() => userStore.nickname || '朋友')
 
 const quickLinks = computed(() => [
-  { title: '我的订单', desc: '全部订单', to: '/orders' },
-  { title: '购物车', desc: '待结算商品', to: '/cart' },
-  { title: '退款/售后', desc: '退款进度', to: '/orders/refunds' },
+  {
+    title: '我的订单',
+    desc: '全部订单',
+    to: '/orders',
+    tint: '#007aff',
+    icon: 'M8 6h12M8 12h12M8 18h12M4.5 6h.01M4.5 12h.01M4.5 18h.01'
+  },
+  {
+    title: '购物车',
+    desc: '待结算商品',
+    to: '/cart',
+    tint: '#ff9500',
+    icon: 'M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 8H6M9 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2Zm9 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z'
+  },
+  {
+    title: '退款 / 售后',
+    desc: '退款进度',
+    to: '/orders/refunds',
+    tint: '#34c759',
+    icon: 'M9 14 4 9l5-5M4 9h9a6 6 0 0 1 0 12H7'
+  },
   {
     title: '消息中心',
     desc: '通知消息',
     to: '/messages',
+    tint: '#ff3b30',
+    icon: 'M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0',
     badge: notificationStore.unreadCount
   }
 ])
@@ -109,42 +129,59 @@ function priceText(item) {
 
 <template>
   <div class="home-page">
-    <section class="hero">
-      <div class="hero-copy">
-        <p class="hero-eyebrow">拼汇商城 · 好物低价</p>
-        <h1>{{ greeting }}，{{ welcomeName }}</h1>
-        <p class="hero-sub">拼着买，更便宜 · 精选好物 · 极速发货</p>
-        <div class="hero-search">
-          <input
-            v-model="keyword"
-            type="text"
-            placeholder="搜索你想买的商品"
-            @keyup.enter="handleSearch"
-          />
-          <button type="button" class="search-btn" @click="handleSearch">搜索</button>
-        </div>
-        <div v-if="history.length" class="search-history">
-          <span class="history-label">最近搜索</span>
-          <button
-            v-for="item in history"
-            :key="item"
-            type="button"
-            class="history-chip"
-            @click="handleHistoryClick(item)"
-          >
-            {{ item }}
-          </button>
-          <button type="button" class="history-clear" @click="handleClearHistory">清空</button>
-        </div>
-      </div>
+    <header class="page-title">
+      <h1>{{ greeting }}，{{ welcomeName }}</h1>
+      <p class="page-subtitle">拼着买更便宜 · 精选好物 · 极速发货</p>
+    </header>
 
-      <div class="hero-links">
-        <router-link
-          v-for="link in quickLinks"
-          :key="link.to"
-          :to="link.to"
-          class="quick-card"
+    <div class="search-field">
+      <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="11" cy="11" r="7" />
+        <path d="m20 20-3.5-3.5" />
+      </svg>
+      <input
+        v-model="keyword"
+        type="search"
+        placeholder="搜索你想买的商品"
+        aria-label="搜索商品"
+        @keyup.enter="handleSearch"
+      />
+      <button v-if="keyword" type="button" class="search-action" @click="handleSearch">
+        搜索
+      </button>
+    </div>
+
+    <div v-if="history.length" class="history">
+      <span class="history-label">最近搜索</span>
+      <button
+        v-for="item in history"
+        :key="item"
+        type="button"
+        class="history-chip"
+        @click="handleHistoryClick(item)"
+      >
+        {{ item }}
+      </button>
+      <button type="button" class="history-clear" @click="handleClearHistory">清空</button>
+    </div>
+
+    <section class="quick-grid">
+      <router-link
+        v-for="(link, index) in quickLinks"
+        :key="link.to"
+        :to="link.to"
+        class="quick-card"
+        :style="{ animationDelay: `${index * 40}ms` }"
+      >
+        <span
+          class="quick-icon"
+          :style="{ color: link.tint, backgroundColor: `${link.tint}1a` }"
         >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path :d="link.icon" />
+          </svg>
+        </span>
+        <span class="quick-body">
           <span class="quick-title">
             {{ link.title }}
             <span v-if="link.badge" class="quick-badge">
@@ -152,27 +189,24 @@ function priceText(item) {
             </span>
           </span>
           <span class="quick-desc">{{ link.desc }}</span>
-        </router-link>
-      </div>
+        </span>
+      </router-link>
     </section>
 
     <section class="section">
       <div class="section-head">
-        <div class="head-title">
-          <span class="head-bar" />
-          <h2>分类专区</h2>
-        </div>
-        <router-link to="/products" class="head-more">全部商品 →</router-link>
+        <h2>分类专区</h2>
+        <router-link to="/products" class="section-more">全部</router-link>
       </div>
 
-      <div v-if="categoryLoading" class="cat-grid">
+      <div v-if="categoryLoading" class="cat-list">
         <div v-for="n in 4" :key="n" class="cat-card skeleton-card">
           <div class="sk sk-line w40" />
           <div class="sk sk-line w70" />
         </div>
       </div>
 
-      <div v-else-if="categories.length" class="cat-grid">
+      <div v-else-if="categories.length" class="cat-list">
         <div v-for="cat in categories" :key="cat.id" class="cat-card">
           <div class="cat-title">{{ cat.name }}</div>
           <div class="cat-children">
@@ -189,16 +223,13 @@ function priceText(item) {
         </div>
       </div>
 
-      <div v-else class="panel empty-block">暂无分类</div>
+      <div v-else class="empty-block">暂无分类</div>
     </section>
 
     <section class="section">
       <div class="section-head">
-        <div class="head-title">
-          <span class="head-bar" />
-          <h2>猜你喜欢</h2>
-        </div>
-        <router-link to="/products" class="head-more">更多好物 →</router-link>
+        <h2>猜你喜欢</h2>
+        <router-link to="/products" class="section-more">更多</router-link>
       </div>
 
       <div v-if="productLoading" class="product-grid">
@@ -214,10 +245,11 @@ function priceText(item) {
 
       <div v-else-if="products.length" class="product-grid">
         <router-link
-          v-for="item in products"
+          v-for="(item, index) in products"
           :key="item.id"
           :to="`/spu/${item.id}`"
           class="product-card"
+          :style="{ animationDelay: `${index * 30}ms` }"
         >
           <div class="thumb">
             <img
@@ -248,7 +280,7 @@ function priceText(item) {
         </router-link>
       </div>
 
-      <div v-else class="panel empty-block">暂无商品</div>
+      <div v-else class="empty-block">暂无商品</div>
     </section>
   </div>
 </template>
@@ -258,293 +290,300 @@ function priceText(item) {
   width: 100%;
 }
 
-.hero {
-  display: flex;
-  gap: 24px;
-  align-items: stretch;
-  padding: 30px 32px;
-  margin-bottom: 20px;
-  border-radius: 18px;
-  background: linear-gradient(120deg, #ff7a45, #e02e24 65%);
-  color: #fff;
-  box-shadow: 0 14px 30px rgba(224, 46, 36, 0.22);
-}
-
-.hero-copy {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-
-.hero-eyebrow {
+.page-title h1 {
   margin: 0;
-  font-size: 12px;
-  letter-spacing: 2px;
-  opacity: 0.85;
+  font-size: 32px;
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  color: var(--color-label);
 }
 
-.hero-copy h1 {
-  margin: 10px 0 0;
-  font-size: 30px;
-  letter-spacing: 0.5px;
+.page-subtitle {
+  margin: 6px 0 0;
+  font-size: 15px;
+  color: var(--color-label-secondary);
 }
 
-.hero-sub {
-  margin: 10px 0 0;
-  font-size: 13px;
-  opacity: 0.9;
-}
-
-.hero-search {
+/* 搜索：iOS 搜索框 */
+.search-field {
   display: flex;
-  max-width: 440px;
+  align-items: center;
+  gap: var(--space-2);
+  height: 40px;
   margin-top: 20px;
-  border-radius: 999px;
-  overflow: hidden;
-  background: #fff;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+  padding: 0 var(--space-3);
+  border-radius: 12px;
+  background: #e3e3e8;
+  transition: background-color var(--motion-fast) var(--ease-out),
+    box-shadow var(--motion-fast) var(--ease-out);
 }
 
-.hero-search input {
+.search-field:focus-within {
+  background: var(--color-surface);
+  box-shadow: 0 0 0 3px rgba(255, 59, 48, 0.12);
+}
+
+.search-icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: var(--color-label-secondary);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.search-field input {
   flex: 1;
   min-width: 0;
-  height: 42px;
-  padding: 0 18px;
+  height: 100%;
   border: none;
   outline: none;
-  font-size: 14px;
-  color: #333;
+  background: transparent;
+  font-family: inherit;
+  font-size: 16px;
+  color: var(--color-label);
+  appearance: none;
 }
 
-.hero-search input::placeholder {
-  color: #bbb;
+.search-field input::placeholder {
+  color: var(--color-label-tertiary);
 }
 
-.search-btn {
-  height: 42px;
-  padding: 0 26px;
+.search-field input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.search-action {
+  flex-shrink: 0;
+  padding: 0 2px;
   border: none;
-  background: linear-gradient(135deg, #ff6a3d, #e02e24);
-  color: #fff;
-  font-size: 14px;
+  background: none;
+  color: var(--color-brand);
+  font-family: inherit;
+  font-size: 15px;
   font-weight: 600;
   cursor: pointer;
 }
 
-.search-btn:hover {
-  filter: brightness(1.05);
-}
-
-.search-history {
+.history {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   flex-wrap: wrap;
-  margin-top: 12px;
+  margin-top: var(--space-3);
 }
 
 .history-label {
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.75);
+  font-size: 13px;
+  color: var(--color-label-secondary);
 }
 
 .history-chip {
-  padding: 3px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.14);
-  color: #fff;
-  font-size: 12px;
+  padding: 5px 12px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-label);
+  font-family: inherit;
+  font-size: 13px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background-color var(--motion-fast) var(--ease-out);
 }
 
 .history-chip:hover {
-  background: rgba(255, 255, 255, 0.26);
+  background: #e9e9ee;
 }
 
 .history-clear {
+  padding: 0;
   border: none;
-  background: transparent;
-  color: rgba(255, 255, 255, 0.7);
-  font-size: 12px;
+  background: none;
+  color: var(--color-label-secondary);
+  font-family: inherit;
+  font-size: 13px;
   cursor: pointer;
-  text-decoration: underline;
 }
 
-.hero-links {
-  flex-shrink: 0;
+/* 快捷入口：白卡 + 语义色图标 */
+.quick-grid {
   display: grid;
-  grid-template-columns: repeat(2, 120px);
-  gap: 12px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin-top: var(--space-5);
 }
 
 .quick-card {
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 6px;
-  padding: 14px 16px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.14);
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  color: #fff;
-  backdrop-filter: blur(4px);
-  transition: all 0.2s;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 72px;
+  padding: 14px;
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  animation: rise var(--motion-base) var(--ease-out) backwards;
+  transition: transform var(--motion-fast) var(--ease-out),
+    box-shadow var(--motion-fast) var(--ease-out);
 }
 
 .quick-card:hover {
-  background: rgba(255, 255, 255, 0.24);
   transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
+}
+
+.quick-icon {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.quick-icon svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.quick-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
 
 .quick-title {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
+  color: var(--color-label);
+  white-space: nowrap;
 }
 
 .quick-badge {
   min-width: 16px;
   height: 16px;
   padding: 0 4px;
-  border-radius: 999px;
-  background: #fff;
-  color: #e02e24;
+  border-radius: var(--radius-pill);
+  background: var(--color-brand);
+  color: #fff;
   font-size: 10px;
+  font-weight: 600;
   line-height: 16px;
   text-align: center;
-  font-weight: 700;
 }
 
 .quick-desc {
-  font-size: 11px;
-  opacity: 0.85;
+  font-size: 12px;
+  color: var(--color-label-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .section {
-  margin-bottom: 22px;
+  margin-top: 28px;
 }
 
 .section-head {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
-  gap: 14px;
-  margin-bottom: 14px;
-}
-
-.head-title {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.head-bar {
-  width: 4px;
-  height: 18px;
-  border-radius: 2px;
-  background: linear-gradient(180deg, #ff6a3d, #e02e24);
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
 }
 
 .section-head h2 {
   margin: 0;
-  font-size: 19px;
-  color: #222;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+  color: var(--color-label);
 }
 
-.head-more {
-  font-size: 13px;
-  color: #e02e24;
+.section-more {
+  font-size: 15px;
+  color: var(--color-brand);
 }
 
-.head-more:hover {
-  text-decoration: underline;
-}
-
-.cat-grid {
+.cat-list {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
 }
 
 .cat-card {
-  padding: 18px;
-  border-radius: 14px;
-  background: #fff;
-  border: 1px solid #f2f2f2;
-  box-shadow: 0 4px 16px rgba(17, 24, 39, 0.04);
-  transition: all 0.2s;
-}
-
-.cat-card:hover {
-  border-color: #ffd0c9;
-  box-shadow: 0 8px 22px rgba(224, 46, 36, 0.1);
-  transform: translateY(-2px);
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
 }
 
 .cat-title {
   font-size: 15px;
   font-weight: 600;
-  color: #333;
-  padding-bottom: 12px;
-  margin-bottom: 12px;
-  border-bottom: 1px dashed #f0f0f0;
+  color: var(--color-label);
+  margin-bottom: 10px;
 }
 
 .cat-children {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .cat-chip {
-  padding: 5px 12px;
+  padding: 6px 12px;
   border: none;
-  border-radius: 999px;
-  background: #f7f8fa;
-  color: #666;
-  font-size: 12px;
+  border-radius: 10px;
+  background: var(--color-bg);
+  color: var(--color-label-secondary);
+  font-family: inherit;
+  font-size: 13px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background-color var(--motion-fast) var(--ease-out),
+    color var(--motion-fast) var(--ease-out);
 }
 
 .cat-chip:hover {
-  background: #fff1f0;
-  color: #e02e24;
+  background: var(--color-brand-tint);
+  color: var(--color-brand);
 }
 
 .product-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
+  gap: var(--space-3);
 }
 
 .product-card {
   display: flex;
   flex-direction: column;
-  border-radius: 14px;
+  border-radius: var(--radius-card);
   overflow: hidden;
-  background: #fff;
-  border: 1px solid #f2f2f2;
-  box-shadow: 0 4px 16px rgba(17, 24, 39, 0.04);
-  transition: all 0.2s;
+  background: var(--color-surface);
+  animation: rise var(--motion-base) var(--ease-out) backwards;
+  transition: transform var(--motion-fast) var(--ease-out),
+    box-shadow var(--motion-fast) var(--ease-out);
 }
 
 .product-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 12px 26px rgba(17, 24, 39, 0.1);
-  border-color: #ffd9d2;
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
 }
 
 .thumb {
   position: relative;
   aspect-ratio: 1 / 1;
-  background: #f7f8fa;
+  background: var(--color-bg);
   overflow: hidden;
 }
 
@@ -553,11 +592,11 @@ function priceText(item) {
   height: 100%;
   object-fit: cover;
   display: block;
-  transition: transform 0.3s;
+  transition: transform var(--motion-base) var(--ease-out);
 }
 
 .product-card:hover .thumb img {
-  transform: scale(1.04);
+  transform: scale(1.03);
 }
 
 .thumb-empty {
@@ -566,53 +605,54 @@ function priceText(item) {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #c0c4cc;
+  color: var(--color-label-tertiary);
   font-size: 12px;
-  background: linear-gradient(135deg, #fafbfc, #f2f3f5);
+  background: #f7f7fa;
 }
 
 .badge {
   position: absolute;
-  top: 10px;
-  left: 10px;
-  padding: 2px 9px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #ff6a3d, #e02e24);
-  color: #fff;
+  top: 8px;
+  left: 8px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: rgba(255, 149, 0, 0.16);
+  color: #c86a00;
   font-size: 11px;
   font-weight: 600;
 }
 
 .card-body {
-  padding: 12px 14px 14px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   flex: 1;
+  padding: 12px;
 }
 
 .title {
   font-size: 13px;
-  color: #333;
-  line-height: 1.5;
+  line-height: 1.45;
+  color: var(--color-label);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  min-height: 39px;
+  min-height: 38px;
 }
 
 .price-row {
   display: flex;
   align-items: baseline;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: wrap;
 }
 
 .price {
-  font-size: 19px;
+  font-size: 18px;
   font-weight: 700;
-  color: #e02e24;
+  color: var(--color-brand);
+  letter-spacing: -0.2px;
 }
 
 .price i {
@@ -622,10 +662,10 @@ function priceText(item) {
 }
 
 .group-chip {
-  padding: 2px 8px;
+  padding: 2px 6px;
   border-radius: 6px;
-  background: #fff1f0;
-  color: #e02e24;
+  background: rgba(255, 149, 0, 0.14);
+  color: #c86a00;
   font-size: 11px;
 }
 
@@ -634,56 +674,47 @@ function priceText(item) {
   align-items: center;
   justify-content: space-between;
   font-size: 12px;
-  color: #a8abb2;
+  color: var(--color-label-secondary);
 }
 
 .meta-tag {
-  padding: 1px 7px;
-  border-radius: 5px;
-  background: #edf9f1;
   color: #1f9d63;
 }
 
-.panel {
-  background: #fff;
-  border-radius: 14px;
-  border: 1px solid #f2f2f2;
-  box-shadow: 0 4px 16px rgba(17, 24, 39, 0.04);
-}
-
 .empty-block {
-  padding: 36px 0;
+  padding: 40px 0;
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
   text-align: center;
-  color: #909399;
-  font-size: 13px;
+  color: var(--color-label-secondary);
+  font-size: 14px;
 }
 
 .skeleton-card {
-  padding: 18px;
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
 }
 
 .product-card.skeleton-card {
   padding: 0;
-}
-
-.product-card.skeleton-card .card-body {
-  padding: 14px;
-}
-
-.sk {
-  background: linear-gradient(90deg, #f2f3f5 25%, #e9ebef 37%, #f2f3f5 63%);
-  background-size: 400% 100%;
-  animation: shimmer 1.3s infinite;
+  animation: none;
 }
 
 .product-card.skeleton-card .thumb.sk {
   aspect-ratio: 1 / 1;
+  border-radius: 0;
+}
+
+.sk {
+  background: #ececf1;
+  border-radius: 8px;
+  animation: pulse 1.4s ease-in-out infinite;
 }
 
 .sk-line {
-  height: 13px;
-  border-radius: 7px;
-  margin-bottom: 12px;
+  height: 12px;
+  margin-bottom: 10px;
 }
 
 .w40 {
@@ -702,44 +733,50 @@ function priceText(item) {
   width: 90%;
 }
 
-@keyframes shimmer {
-  0% {
-    background-position: 100% 50%;
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
   }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pulse {
+  0%,
   100% {
-    background-position: 0 50%;
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
   }
 }
 
 @media (max-width: 1024px) {
-  .hero {
-    flex-direction: column;
+  .quick-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .hero-links {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
-  .cat-grid,
   .product-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 768px) {
-  .hero {
-    padding: 22px;
+  .page-title h1 {
+    font-size: 28px;
   }
 
-  .hero-copy h1 {
-    font-size: 24px;
-  }
-
-  .hero-links {
+  .quick-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .cat-grid,
+  .cat-list {
+    grid-template-columns: 1fr;
+  }
+
   .product-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

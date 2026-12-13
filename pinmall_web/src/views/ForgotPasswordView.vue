@@ -147,17 +147,22 @@ onBeforeUnmount(() => {
 }
 
 .code-btn {
-  width: 128px;
-  height: 46px;
-  border-radius: 10px;
-  border-color: #ffd0c9;
-  color: #e02e24;
-  background: #fff8f7;
+  width: 120px;
+  height: 48px;
+  border: none;
+  border-radius: 12px;
+  background: var(--color-brand-tint);
+  color: var(--color-brand);
+  font-weight: 600;
 }
 
 .code-btn:hover:not(.is-disabled) {
-  border-color: #e02e24;
-  color: #e02e24;
-  background: #fff1f0;
+  background: rgba(255, 59, 48, 0.18);
+  color: var(--color-brand);
+}
+
+.code-btn.is-disabled {
+  background: var(--color-bg);
+  color: var(--color-label-tertiary);
 }
 </style>

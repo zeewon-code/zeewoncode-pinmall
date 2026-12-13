@@ -89,6 +89,19 @@ a {
   text-decoration: none;
 }
 
+/* 表单控件继承系统字体，并去掉 iOS 点击高亮 */
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
 :focus-visible {
   outline: 2px solid var(--color-brand);
   outline-offset: 2px;

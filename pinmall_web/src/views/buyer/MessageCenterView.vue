@@ -148,10 +148,12 @@ async function handleDelete(msg) {
 
 <template>
   <div class="message-page">
-    <div class="page-head">
+    <header class="page-head">
       <div class="head-left">
         <h1>消息中心</h1>
-        <span v-if="unreadCount" class="head-count">未读 {{ unreadCount }} 条</span>
+        <p class="page-subtitle">
+          {{ unreadCount ? `未读 ${unreadCount} 条消息` : '订单、物流与优惠通知' }}
+        </p>
       </div>
       <button
         type="button"
@@ -161,14 +163,16 @@ async function handleDelete(msg) {
       >
         全部已读
       </button>
-    </div>
+    </header>
 
-    <div class="status-tabs">
+    <div class="segmented" role="tablist" aria-label="消息状态">
       <button
         v-for="tab in statusTabs"
         :key="tab.label"
         type="button"
-        class="status-tab"
+        role="tab"
+        class="segment"
+        :aria-selected="isRead === tab.value"
         :class="{ active: isRead === tab.value }"
         @click="changeStatus(tab.value)"
       >
@@ -184,17 +188,18 @@ async function handleDelete(msg) {
     </div>
 
     <div v-else-if="list.length" class="msg-list">
-      <div
-        v-for="msg in list"
+      <article
+        v-for="(msg, index) in list"
         :key="msg.id"
         class="panel msg-card"
         :class="{ unread: msg.isRead === 0 }"
+        :style="{ animationDelay: `${index * 30}ms` }"
       >
         <div class="msg-main" @click="handleOpen(msg)">
           <div class="msg-top">
             <span class="type-tag" :class="`type-${msg.type}`">{{ msg.typeText }}</span>
             <span class="msg-title">{{ msg.title }}</span>
-            <span v-if="msg.isRead === 0" class="unread-dot" />
+            <span v-if="msg.isRead === 0" class="unread-dot" aria-label="未读" />
             <span class="msg-time">{{ formatDate(msg.createdAt) }}</span>
           </div>
           <p class="msg-content">{{ msg.content }}</p>
@@ -212,7 +217,7 @@ async function handleDelete(msg) {
             删除
           </button>
         </div>
-      </div>
+      </article>
 
       <div class="pager">
         <el-pagination
@@ -239,242 +244,246 @@ async function handleDelete(msg) {
 
 .page-head {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 16px;
-}
-
-.head-left {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
+  gap: var(--space-4);
+  flex-wrap: wrap;
 }
 
 .page-head h1 {
   margin: 0;
-  font-size: 22px;
-  color: #222;
+  font-size: 32px;
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  color: var(--color-label);
 }
 
-.head-count {
-  font-size: 13px;
-  color: #e02e24;
+.page-subtitle {
+  margin: 6px 0 0;
+  font-size: 15px;
+  color: var(--color-label-secondary);
 }
 
 .mark-all {
-  height: 32px;
-  padding: 0 18px;
-  border-radius: 999px;
-  border: 1px solid #ffd0c9;
-  background: #fff;
-  color: #e02e24;
-  font-size: 13px;
+  height: 36px;
+  padding: 0 16px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--color-bg);
+  color: var(--color-label);
+  font-family: inherit;
+  font-size: 14px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background-color var(--motion-fast) var(--ease-out),
+    color var(--motion-fast) var(--ease-out);
 }
 
 .mark-all:hover:not(:disabled) {
-  background: #fff1f0;
+  background: var(--color-brand-tint);
+  color: var(--color-brand);
 }
 
 .mark-all:disabled {
-  border-color: #eee;
-  color: #c0c4cc;
+  color: var(--color-label-tertiary);
   cursor: not-allowed;
 }
 
-.status-tabs {
-  display: flex;
-  gap: 4px;
-  padding: 8px 12px;
-  margin-bottom: 16px;
-  background: #fff;
-  border-radius: 14px;
-  border: 1px solid #f2f2f2;
-  box-shadow: 0 4px 16px rgba(17, 24, 39, 0.04);
+.segmented {
+  display: inline-flex;
+  gap: 3px;
+  margin-top: var(--space-4);
+  padding: 3px;
+  border-radius: 10px;
+  background: #e3e3e8;
 }
 
-.status-tab {
-  padding: 8px 18px;
+.segment {
+  height: 32px;
+  padding: 0 16px;
   border: none;
-  border-radius: 999px;
+  border-radius: 8px;
   background: transparent;
-  color: #666;
+  color: var(--color-label-secondary);
+  font-family: inherit;
   font-size: 14px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background-color var(--motion-fast) var(--ease-out),
+    color var(--motion-fast) var(--ease-out), box-shadow var(--motion-fast) var(--ease-out);
 }
 
-.status-tab:hover {
-  color: #e02e24;
-  background: #fff5f3;
-}
-
-.status-tab.active {
-  color: #e02e24;
-  background: #fff1f0;
+.segment.active {
+  background: var(--color-surface);
+  color: var(--color-label);
   font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
 }
 
 .panel {
-  background: #fff;
-  border-radius: 14px;
-  border: 1px solid #f2f2f2;
-  box-shadow: 0 4px 16px rgba(17, 24, 39, 0.04);
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
 }
 
+.loading-wrap,
 .msg-list {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
 }
 
 .msg-card {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 16px 20px;
+  padding: var(--space-4) var(--space-5);
+  animation: rise var(--motion-base) var(--ease-out) backwards;
+  transition: box-shadow var(--motion-fast) var(--ease-out);
+}
+
+.msg-card:hover {
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
 }
 
 .msg-card.unread {
-  border-color: #ffd9d2;
-  background: linear-gradient(180deg, #fffbfa, #fff);
+  box-shadow: inset 3px 0 0 var(--color-brand);
 }
 
 .msg-main {
-  flex: 1;
-  min-width: 0;
   cursor: pointer;
 }
 
 .msg-top {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2);
   flex-wrap: wrap;
 }
 
 .type-tag {
-  flex-shrink: 0;
-  padding: 2px 9px;
-  border-radius: 999px;
-  font-size: 12px;
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: var(--color-bg);
+  color: var(--color-label-secondary);
+  font-size: 11px;
+  font-weight: 600;
 }
 
 .type-1 {
-  background: #fff1f0;
-  color: #e02e24;
+  background: rgba(0, 122, 255, 0.12);
+  color: #0062cc;
 }
 
 .type-2 {
-  background: #eef4ff;
-  color: #2f6fed;
+  background: rgba(52, 199, 89, 0.14);
+  color: #1f9d63;
 }
 
 .type-3 {
-  background: #fff7e6;
-  color: #d48806;
-}
-
-.type-4 {
-  background: #f4ecff;
-  color: #7b3fe4;
-}
-
-.type-5 {
-  background: #edf9f1;
-  color: #1f9d63;
+  background: rgba(255, 149, 0, 0.14);
+  color: #c86a00;
 }
 
 .msg-title {
   font-size: 15px;
   font-weight: 600;
-  color: #333;
+  color: var(--color-label);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .unread-dot {
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
   border-radius: 50%;
-  background: #e02e24;
+  background: var(--color-brand);
 }
 
 .msg-time {
   margin-left: auto;
   font-size: 12px;
-  color: #a8abb2;
+  color: var(--color-label-tertiary);
+  font-variant-numeric: tabular-nums;
 }
 
 .msg-content {
   margin: 8px 0 0;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.6;
-  color: #666;
-  word-break: break-all;
+  color: var(--color-label-secondary);
 }
 
 .msg-actions {
-  flex-shrink: 0;
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-separator);
 }
 
 .action-btn {
-  height: 28px;
+  height: 32px;
   padding: 0 14px;
-  border-radius: 999px;
-  border: 1px solid #e8e8e8;
-  background: #fff;
-  color: #666;
-  font-size: 12px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--color-bg);
+  color: var(--color-label);
+  font-family: inherit;
+  font-size: 13px;
   cursor: pointer;
-  transition: all 0.2s;
-  white-space: nowrap;
+  transition: background-color var(--motion-fast) var(--ease-out),
+    color var(--motion-fast) var(--ease-out);
 }
 
 .action-btn:hover {
-  border-color: #ffb3ab;
-  color: #e02e24;
+  background: #e9e9ee;
+}
+
+.action-btn.danger {
+  background: transparent;
+  color: var(--color-brand);
 }
 
 .action-btn.danger:hover {
-  border-color: #ffb3ab;
-  color: #e02e24;
-  background: #fff5f3;
+  background: var(--color-brand-tint);
 }
 
 .pager {
-  margin-top: 8px;
   display: flex;
   justify-content: center;
+  margin-top: var(--space-2);
+}
+
+.pager :deep(.el-pager li),
+.pager :deep(.btn-prev),
+.pager :deep(.btn-next) {
+  border-radius: 8px;
+}
+
+.pager :deep(.el-pager li.is-active) {
+  background: var(--color-brand);
+  color: #fff;
 }
 
 .empty-panel {
+  margin-top: var(--space-4);
   padding: 48px 0;
 }
 
-.loading-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
 .skeleton-card {
-  padding: 20px;
+  animation: none;
 }
 
 .sk {
-  background: linear-gradient(90deg, #f2f3f5 25%, #e9ebef 37%, #f2f3f5 63%);
-  background-size: 400% 100%;
-  animation: shimmer 1.3s infinite;
+  background: #ececf1;
+  border-radius: 8px;
+  animation: pulse 1.4s ease-in-out infinite;
 }
 
 .sk-line {
-  height: 14px;
-  border-radius: 7px;
-  margin-bottom: 14px;
+  height: 12px;
+  margin-bottom: 10px;
 }
 
 .w40 {
@@ -485,29 +494,38 @@ async function handleDelete(msg) {
   width: 60%;
 }
 
-@keyframes shimmer {
-  0% {
-    background-position: 100% 50%;
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
   }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pulse {
+  0%,
   100% {
-    background-position: 0 50%;
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
   }
 }
 
 @media (max-width: 768px) {
-  .msg-card {
-    align-items: flex-start;
-    flex-direction: column;
-    padding: 14px;
+  .page-head h1 {
+    font-size: 28px;
   }
 
-  .msg-actions {
-    width: 100%;
-    flex-direction: row;
-    justify-content: flex-end;
+  .msg-card {
+    padding: var(--space-3) var(--space-4);
   }
 
   .msg-time {
+    width: 100%;
     margin-left: 0;
   }
 }

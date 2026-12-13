@@ -156,18 +156,22 @@ async function handleDelete(addr) {
 
 <template>
   <div class="address-page">
-    <div class="page-head">
+    <header class="page-head">
       <div class="head-left">
         <h1>收货地址</h1>
-        <span v-if="addresses.length" class="head-count">共 {{ addresses.length }} 个</span>
+        <p class="page-subtitle">
+          {{ addresses.length ? `共 ${addresses.length} 个地址` : '管理你的收货地址' }}
+        </p>
       </div>
-      <div class="head-right">
-        <router-link to="/profile" class="back-link">← 返回个人中心</router-link>
-        <button type="button" class="add-btn" @click="openCreate">+ 新增地址</button>
-      </div>
-    </div>
+      <button type="button" class="primary-btn" @click="openCreate">+ 新增地址</button>
+    </header>
 
-    <div v-if="loading" class="loading-wrap">
+    <router-link to="/profile" class="back-link">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
+      个人中心
+    </router-link>
+
+    <div v-if="loading" class="address-list">
       <div v-for="n in 2" :key="n" class="panel address-card skeleton-card">
         <div class="sk sk-line w40" />
         <div class="sk sk-line w60" />
@@ -175,7 +179,7 @@ async function handleDelete(addr) {
     </div>
 
     <div v-else-if="addresses.length" class="address-list">
-      <div v-for="addr in addresses" :key="addr.id" class="panel address-card">
+      <article v-for="addr in addresses" :key="addr.id" class="panel address-card">
         <div class="card-main">
           <div class="addr-top">
             <span class="addr-name">{{ addr.receiverName }}</span>
@@ -200,7 +204,7 @@ async function handleDelete(addr) {
             删除
           </button>
         </div>
-      </div>
+      </article>
     </div>
 
     <div v-else class="panel empty-panel">
@@ -210,22 +214,24 @@ async function handleDelete(addr) {
     </div>
 
     <el-dialog v-model="dialogVisible" :title="dialogTitle" width="480px">
-      <el-form ref="formRef" :model="form" :rules="rules" label-width="80px">
+      <el-form ref="formRef" :model="form" :rules="rules" label-position="top">
         <el-form-item label="收件人" prop="receiverName">
           <el-input v-model="form.receiverName" maxlength="10" placeholder="请输入收件人（不含空格）" />
         </el-form-item>
         <el-form-item label="手机号" prop="receiverPhone">
           <el-input v-model="form.receiverPhone" maxlength="11" placeholder="请输入手机号" />
         </el-form-item>
-        <el-form-item label="省份" prop="province">
-          <el-input v-model="form.province" placeholder="如：广东省" />
-        </el-form-item>
-        <el-form-item label="城市" prop="city">
-          <el-input v-model="form.city" placeholder="如：深圳市" />
-        </el-form-item>
-        <el-form-item label="区县" prop="district">
-          <el-input v-model="form.district" placeholder="如：南山区" />
-        </el-form-item>
+        <div class="form-grid three">
+          <el-form-item label="省份" prop="province">
+            <el-input v-model="form.province" placeholder="如：广东省" />
+          </el-form-item>
+          <el-form-item label="城市" prop="city">
+            <el-input v-model="form.city" placeholder="如：深圳市" />
+          </el-form-item>
+          <el-form-item label="区县" prop="district">
+            <el-input v-model="form.district" placeholder="如：南山区" />
+          </el-form-item>
+        </div>
         <el-form-item label="详细地址" prop="detail">
           <el-input v-model="form.detail" placeholder="街道、门牌号等（不含空格）" />
         </el-form-item>
@@ -248,178 +254,206 @@ async function handleDelete(addr) {
 
 .page-head {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 16px;
+  gap: var(--space-4);
   flex-wrap: wrap;
-}
-
-.head-left {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
 }
 
 .page-head h1 {
   margin: 0;
-  font-size: 22px;
-  color: #222;
+  font-size: 32px;
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  color: var(--color-label);
 }
 
-.head-count {
-  font-size: 13px;
-  color: #999;
+.page-subtitle {
+  margin: 6px 0 0;
+  font-size: 15px;
+  color: var(--color-label-secondary);
 }
 
-.head-right {
-  display: flex;
-  align-items: center;
-  gap: 16px;
+.primary-btn {
+  height: 38px;
+  padding: 0 18px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--color-brand);
+  color: #fff;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity var(--motion-fast) var(--ease-out);
+}
+
+.primary-btn:hover {
+  opacity: 0.9;
 }
 
 .back-link {
-  font-size: 13px;
-  color: #e02e24;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 36px;
+  margin-top: var(--space-2);
+  color: var(--color-brand);
+  font-size: 15px;
 }
 
-.back-link:hover {
-  text-decoration: underline;
-}
-
-.add-btn {
-  height: 34px;
-  padding: 0 20px;
-  border: none;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #ff6a3d, #e02e24);
-  color: #fff;
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  box-shadow: 0 6px 14px rgba(224, 46, 36, 0.22);
-  transition: all 0.2s;
-}
-
-.add-btn:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 9px 18px rgba(224, 46, 36, 0.28);
+.back-link svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .panel {
-  background: #fff;
-  border-radius: 14px;
-  border: 1px solid #f2f2f2;
-  box-shadow: 0 4px 16px rgba(17, 24, 39, 0.04);
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
 }
 
 .address-list {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
 }
 
 .address-card {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 18px 20px;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  padding: var(--space-4) var(--space-5);
+  animation: rise var(--motion-base) var(--ease-out) backwards;
 }
 
 .card-main {
-  flex: 1;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
 .addr-top {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-2);
   flex-wrap: wrap;
 }
 
 .addr-name {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--color-label);
 }
 
 .addr-phone {
-  font-size: 13px;
-  color: #777;
+  font-size: 14px;
+  color: var(--color-label-secondary);
+  font-variant-numeric: tabular-nums;
 }
 
 .default-tag {
-  padding: 2px 9px;
-  border-radius: 999px;
-  background: #fff1f0;
-  color: #e02e24;
-  font-size: 12px;
-  font-weight: 500;
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: var(--color-brand);
+  color: #fff;
+  font-size: 11px;
 }
 
 .addr-detail {
-  margin: 8px 0 0;
+  margin: 0;
   font-size: 14px;
-  line-height: 1.6;
-  color: #666;
-  word-break: break-all;
+  line-height: 1.55;
+  color: var(--color-label-secondary);
 }
 
 .card-actions {
-  flex-shrink: 0;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
+  flex-shrink: 0;
 }
 
 .action-btn {
-  height: 30px;
+  height: 34px;
   padding: 0 14px;
-  border-radius: 999px;
-  border: 1px solid #e8e8e8;
-  background: #fff;
-  color: #666;
-  font-size: 12px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--color-bg);
+  color: var(--color-label);
+  font-family: inherit;
+  font-size: 13px;
   cursor: pointer;
-  transition: all 0.2s;
-  white-space: nowrap;
+  transition: background-color var(--motion-fast) var(--ease-out),
+    color var(--motion-fast) var(--ease-out);
 }
 
 .action-btn:hover {
-  border-color: #ffb3ab;
-  color: #e02e24;
+  background: #e9e9ee;
+}
+
+.action-btn.danger {
+  background: transparent;
+  color: var(--color-brand);
 }
 
 .action-btn.danger:hover {
-  background: #fff5f3;
+  background: var(--color-brand-tint);
 }
 
 .empty-panel {
+  margin-top: var(--space-4);
   padding: 48px 0;
 }
 
-.loading-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+/* 弹层 */
+:deep(.el-dialog) {
+  border-radius: 20px;
+}
+
+:deep(.el-dialog__title) {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+:deep(.el-input__wrapper) {
+  border-radius: 10px;
+  background: var(--color-bg);
+  box-shadow: none;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 var(--space-4);
+}
+
+.form-grid.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .skeleton-card {
-  padding: 20px;
+  animation: none;
 }
 
 .sk {
-  background: linear-gradient(90deg, #f2f3f5 25%, #e9ebef 37%, #f2f3f5 63%);
-  background-size: 400% 100%;
-  animation: shimmer 1.3s infinite;
+  background: #ececf1;
+  border-radius: 8px;
+  animation: pulse 1.4s ease-in-out infinite;
 }
 
 .sk-line {
-  height: 14px;
-  border-radius: 7px;
-  margin-bottom: 14px;
+  height: 12px;
+  margin-bottom: 10px;
 }
 
 .w40 {
@@ -430,25 +464,47 @@ async function handleDelete(addr) {
   width: 60%;
 }
 
-@keyframes shimmer {
-  0% {
-    background-position: 100% 50%;
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
   }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pulse {
+  0%,
   100% {
-    background-position: 0 50%;
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
   }
 }
 
 @media (max-width: 768px) {
+  .page-head h1 {
+    font-size: 28px;
+  }
+
   .address-card {
-    align-items: flex-start;
-    flex-direction: column;
-    padding: 14px;
+    padding: var(--space-4);
   }
 
   .card-actions {
     width: 100%;
-    justify-content: flex-end;
+  }
+
+  .action-btn {
+    flex: 1;
+  }
+
+  .form-grid,
+  .form-grid.three {
+    grid-template-columns: 1fr;
   }
 }
 </style>

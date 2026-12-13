@@ -101,20 +101,21 @@ onMounted(fetchList)
 
 <template>
   <div class="my-groupons">
-    <div class="page-head">
-      <div class="head-left">
-        <h1>我的拼团</h1>
-        <span v-if="total" class="head-count">共 {{ total }} 个团</span>
-      </div>
-      <router-link to="/products" class="more-link">去逛逛 →</router-link>
-    </div>
+    <header class="page-head">
+      <h1>我的拼团</h1>
+      <p class="page-subtitle">{{ total ? `共 ${total} 个团` : '拼团进度一目了然' }}</p>
+    </header>
 
-    <div class="status-tabs">
+    <router-link to="/products" class="continue-link">去逛逛</router-link>
+
+    <div class="segmented" role="tablist" aria-label="拼团状态">
       <button
         v-for="tab in statusTabs"
         :key="tab.label"
         type="button"
-        class="status-tab"
+        role="tab"
+        class="segment"
+        :aria-selected="activeTab === tab.value"
         :class="{ active: activeTab === tab.value }"
         @click="changeTab(tab.value)"
       >
@@ -130,7 +131,12 @@ onMounted(fetchList)
     </div>
 
     <div v-else-if="filteredList().length" class="groupon-list">
-      <div v-for="row in filteredList()" :key="row.instanceId" class="panel groupon-card">
+      <article
+        v-for="(row, index) in filteredList()"
+        :key="row.instanceId"
+        class="panel groupon-card"
+        :style="{ animationDelay: `${index * 30}ms` }"
+      >
         <div class="card-head">
           <div class="head-meta">
             <span class="role-tag" :class="row.role === 1 ? 'leader' : 'member'">
@@ -144,33 +150,35 @@ onMounted(fetchList)
         </div>
 
         <div class="card-body">
-          <div class="progress-row">
-            <span class="count-text">
-              {{ row.currentCount }} / {{ row.targetCount }} 人
-            </span>
+          <div class="progress-block">
+            <div class="progress-row">
+              <span class="count-text">{{ row.currentCount }} / {{ row.targetCount }} 人</span>
+              <span v-if="row.status === 0" class="remain-text">
+                还差 {{ row.remainCount ?? 0 }} 人
+              </span>
+            </div>
             <div class="progress-bar">
               <div class="progress-fill" :style="{ width: `${progressPercent(row)}%` }" />
             </div>
-            <span class="remain-text">
-              {{ row.status === 0 ? `还差 ${row.remainCount ?? 0} 人` : '' }}
-            </span>
           </div>
 
-          <div class="info-row">
-            <span class="info-label">团长</span>
-            <span class="info-value">{{ row.leaderNickname || '-' }}</span>
-          </div>
-          <div class="info-row">
-            <span class="info-label">拼团价</span>
-            <span class="info-value price">¥{{ row.groupPrice }}</span>
-          </div>
-          <div class="info-row">
-            <span class="info-label">到期时间</span>
-            <span class="info-value">{{ formatDate(row.expireAt) }}</span>
-          </div>
-          <div v-if="row.orderNo" class="info-row">
-            <span class="info-label">订单号</span>
-            <span class="info-value">{{ row.orderNo }}</span>
+          <div class="info-grid">
+            <div class="info-row">
+              <span class="info-label">团长</span>
+              <span class="info-value">{{ row.leaderNickname || '-' }}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">拼团价</span>
+              <span class="info-value price">¥{{ row.groupPrice }}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">到期时间</span>
+              <span class="info-value">{{ formatDate(row.expireAt) }}</span>
+            </div>
+            <div v-if="row.orderNo" class="info-row">
+              <span class="info-label">订单号</span>
+              <span class="info-value mono">{{ row.orderNo }}</span>
+            </div>
           </div>
         </div>
 
@@ -205,7 +213,7 @@ onMounted(fetchList)
             </button>
           </div>
         </div>
-      </div>
+      </article>
 
       <div v-if="total > size" class="pager">
         <el-pagination
@@ -234,130 +242,123 @@ onMounted(fetchList)
   width: 100%;
 }
 
-.page-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 14px;
-}
-
-.head-left {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-}
-
 .page-head h1 {
   margin: 0;
-  font-size: 22px;
-  color: #222;
+  font-size: 32px;
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  color: var(--color-label);
 }
 
-.head-count {
-  font-size: 13px;
-  color: #999;
+.page-subtitle {
+  margin: 6px 0 0;
+  font-size: 15px;
+  color: var(--color-label-secondary);
 }
 
-.more-link {
-  font-size: 13px;
-  color: #e02e24;
+.continue-link {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  margin-top: var(--space-2);
+  color: var(--color-brand);
+  font-size: 15px;
 }
 
-.more-link:hover {
-  text-decoration: underline;
-}
-
-.status-tabs {
+.segmented {
   display: flex;
-  gap: 4px;
+  gap: 3px;
+  margin-top: var(--space-2);
+  padding: 3px;
+  border-radius: 10px;
+  background: #e3e3e8;
   overflow-x: auto;
-  padding: 8px 12px;
-  margin-bottom: 16px;
-  background: #fff;
-  border-radius: 14px;
-  border: 1px solid #f2f2f2;
-  box-shadow: 0 4px 16px rgba(17, 24, 39, 0.04);
+  scrollbar-width: none;
 }
 
-.status-tab {
-  flex-shrink: 0;
-  padding: 8px 18px;
+.segmented::-webkit-scrollbar {
+  display: none;
+}
+
+.segment {
+  height: 32px;
+  padding: 0 14px;
   border: none;
-  border-radius: 999px;
+  border-radius: 8px;
   background: transparent;
-  color: #666;
+  color: var(--color-label-secondary);
+  font-family: inherit;
   font-size: 14px;
+  white-space: nowrap;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background-color var(--motion-fast) var(--ease-out),
+    color var(--motion-fast) var(--ease-out), box-shadow var(--motion-fast) var(--ease-out);
 }
 
-.status-tab:hover {
-  color: #e02e24;
-  background: #fff5f3;
-}
-
-.status-tab.active {
-  color: #e02e24;
-  background: #fff1f0;
+.segment.active {
+  background: var(--color-surface);
+  color: var(--color-label);
   font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
 }
 
 .panel {
-  background: #fff;
-  border-radius: 14px;
-  border: 1px solid #f2f2f2;
-  box-shadow: 0 4px 16px rgba(17, 24, 39, 0.04);
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
 }
 
 .groupon-list {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
 }
 
 .groupon-card {
-  overflow: hidden;
+  padding: var(--space-4) var(--space-5);
+  animation: rise var(--motion-base) var(--ease-out) backwards;
 }
 
 .card-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 13px 20px;
-  background: #fffbfa;
-  border-bottom: 1px dashed #f0f0f0;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--color-separator);
 }
 
 .head-meta {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2);
   min-width: 0;
 }
 
 .role-tag {
   flex-shrink: 0;
-  padding: 2px 9px;
-  border-radius: 999px;
-  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .role-tag.leader {
-  background: #fff1f0;
-  color: #e02e24;
+  background: var(--color-brand-tint);
+  color: var(--color-brand);
 }
 
 .role-tag.member {
-  background: #eef4ff;
-  color: #2f6fed;
+  background: var(--color-bg);
+  color: var(--color-label-secondary);
 }
 
 .groupon-title {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
-  color: #333;
+  color: var(--color-label);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -366,175 +367,205 @@ onMounted(fetchList)
 .status-tag {
   flex-shrink: 0;
   padding: 3px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .status-0 {
-  background: #fff7e6;
-  color: #d48806;
+  background: rgba(255, 149, 0, 0.14);
+  color: #c86a00;
 }
 
 .status-1 {
-  background: #edf9f1;
+  background: rgba(52, 199, 89, 0.14);
   color: #1f9d63;
 }
 
 .status-2 {
-  background: #f5f7fa;
-  color: #909399;
+  background: rgba(255, 59, 48, 0.12);
+  color: var(--color-brand);
 }
 
 .status-3 {
-  background: #f5f7fa;
-  color: #909399;
+  background: var(--color-bg);
+  color: var(--color-label-secondary);
 }
 
 .card-body {
-  padding: 14px 20px;
+  padding: var(--space-3) 0;
+}
+
+.progress-block {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
+  padding: var(--space-3) var(--space-4);
+  border-radius: 14px;
+  background: var(--color-bg);
 }
 
 .progress-row {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 4px;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
 }
 
 .count-text {
-  flex-shrink: 0;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--color-label);
+  font-variant-numeric: tabular-nums;
+}
+
+.remain-text {
+  font-size: 12px;
+  color: #c86a00;
 }
 
 .progress-bar {
-  flex: 1;
-  height: 8px;
-  border-radius: 999px;
-  background: #f5f7fa;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: rgba(120, 120, 128, 0.16);
   overflow: hidden;
 }
 
 .progress-fill {
   height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #ffb347, #e02e24);
-  transition: width 0.3s;
+  border-radius: var(--radius-pill);
+  background: var(--color-brand);
+  transition: width var(--motion-base) var(--ease-out);
 }
 
-.remain-text {
-  flex-shrink: 0;
-  min-width: 60px;
-  text-align: right;
-  font-size: 12px;
-  color: #e02e24;
+.info-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 var(--space-5);
+  margin-top: var(--space-2);
 }
 
 .info-row {
   display: flex;
   align-items: baseline;
-  gap: 12px;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-separator);
   font-size: 13px;
 }
 
 .info-label {
-  width: 64px;
-  flex-shrink: 0;
-  color: #999;
+  color: var(--color-label-secondary);
 }
 
 .info-value {
-  color: #555;
-  word-break: break-all;
+  color: var(--color-label);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .info-value.price {
-  color: #e02e24;
   font-weight: 600;
+  color: var(--color-brand);
+}
+
+.info-value.mono {
+  font-variant-numeric: tabular-nums;
 }
 
 .card-foot {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
-  padding: 13px 20px;
-  border-top: 1px dashed #f0f0f0;
+  gap: var(--space-3);
   flex-wrap: wrap;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-separator);
 }
 
 .foot-tip {
   font-size: 12px;
-  color: #a8abb2;
+  color: var(--color-label-secondary);
 }
 
 .foot-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2);
 }
 
 .btn {
-  height: 32px;
-  padding: 0 18px;
-  border-radius: 999px;
-  border: 1px solid transparent;
+  height: 34px;
+  padding: 0 14px;
+  border: none;
+  border-radius: var(--radius-pill);
+  font-family: inherit;
   font-size: 13px;
   cursor: pointer;
-  transition: all 0.2s;
-  white-space: nowrap;
+  transition: opacity var(--motion-fast) var(--ease-out),
+    background-color var(--motion-fast) var(--ease-out);
 }
 
 .btn-ghost {
-  border-color: #e8e8e8;
-  background: #fff;
-  color: #666;
+  background: var(--color-bg);
+  color: var(--color-label);
 }
 
-.btn-ghost:hover {
-  border-color: #ffb3ab;
-  color: #e02e24;
+.btn-ghost:hover:not(:disabled) {
+  background: #e9e9ee;
+}
+
+.btn-ghost:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .btn-plain {
-  border-color: #ffd0c9;
-  background: #fff;
-  color: #e02e24;
+  background: transparent;
+  color: var(--color-label-secondary);
 }
 
 .btn-plain:hover {
-  background: #fff1f0;
-}
-
-.empty-panel {
-  padding: 48px 0;
+  color: var(--color-brand);
 }
 
 .pager {
-  margin-top: 8px;
   display: flex;
   justify-content: center;
+  margin-top: var(--space-2);
+}
+
+.pager :deep(.el-pager li),
+.pager :deep(.btn-prev),
+.pager :deep(.btn-next) {
+  border-radius: 8px;
+}
+
+.pager :deep(.el-pager li.is-active) {
+  background: var(--color-brand);
+  color: #fff;
+}
+
+.empty-panel {
+  margin-top: var(--space-4);
+  padding: 48px 0;
 }
 
 .skeleton-card {
-  padding: 20px;
+  animation: none;
 }
 
 .sk {
-  background: linear-gradient(90deg, #f2f3f5 25%, #e9ebef 37%, #f2f3f5 63%);
-  background-size: 400% 100%;
-  animation: shimmer 1.3s infinite;
+  background: #ececf1;
+  border-radius: 8px;
+  animation: pulse 1.4s ease-in-out infinite;
 }
 
 .sk-line {
-  height: 13px;
-  border-radius: 7px;
-  margin-bottom: 14px;
+  height: 12px;
+  margin-bottom: 10px;
 }
 
 .w40 {
@@ -545,26 +576,42 @@ onMounted(fetchList)
   width: 60%;
 }
 
-@keyframes shimmer {
-  0% {
-    background-position: 100% 50%;
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
   }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pulse {
+  0%,
   100% {
-    background-position: 0 50%;
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
   }
 }
 
 @media (max-width: 768px) {
-  .card-head,
-  .card-foot,
-  .card-body {
-    padding-left: 14px;
-    padding-right: 14px;
+  .page-head h1 {
+    font-size: 28px;
+  }
+
+  .groupon-card {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .info-grid {
+    grid-template-columns: 1fr;
   }
 
   .card-foot {
     align-items: flex-start;
-    flex-direction: column;
   }
 
   .foot-actions {

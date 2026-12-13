@@ -168,7 +168,7 @@ onMounted(fetchBalance)
 
 <template>
   <div class="profile-page">
-    <div class="panel user-card">
+    <section class="panel profile-head">
       <div class="avatar">
         <img v-if="userStore.avatar" :src="userStore.avatar" alt="头像" />
         <span v-else>{{ avatarText }}</span>
@@ -178,32 +178,32 @@ onMounted(fetchBalance)
         <p>买家账号</p>
       </div>
       <div class="user-actions">
-        <button type="button" class="logout-btn" @click="openEditProfile">编辑资料</button>
-        <button type="button" class="logout-btn" @click="handleLogout">退出登录</button>
+        <button type="button" class="ghost-btn" @click="openEditProfile">编辑资料</button>
+        <button type="button" class="ghost-btn" @click="handleLogout">退出登录</button>
       </div>
-    </div>
+    </section>
 
-    <div class="panel wallet-card">
+    <section class="panel wallet-card">
       <div class="wallet-info">
         <span class="wallet-label">账户余额</span>
         <span v-loading="balanceLoading" class="wallet-value"><i>¥</i>{{ balanceText }}</span>
       </div>
       <div class="wallet-actions">
-        <button type="button" class="wallet-btn ghost" @click="openLogsDialog">查看账单</button>
-        <button type="button" class="wallet-btn" @click="openRechargeDialog">充值余额</button>
+        <button type="button" class="ghost-btn" @click="openLogsDialog">查看账单</button>
+        <button type="button" class="primary-btn" @click="openRechargeDialog">充值余额</button>
       </div>
-    </div>
+    </section>
 
-    <div class="panel section-card">
+    <section class="panel section-card">
       <div class="section-head">我的服务</div>
-      <div class="entry-grid">
+      <div class="entry-list">
         <router-link
           v-for="entry in entries"
           :key="entry.to"
           :to="entry.to"
           class="entry-item"
         >
-          <div class="entry-main">
+          <span class="entry-body">
             <span class="entry-title">
               {{ entry.title }}
               <span v-if="entry.badge" class="entry-badge">
@@ -211,14 +211,15 @@ onMounted(fetchBalance)
               </span>
             </span>
             <span class="entry-desc">{{ entry.desc }}</span>
-          </div>
-          <span class="entry-arrow">›</span>
+          </span>
+          <span class="entry-arrow" aria-hidden="true">›</span>
         </router-link>
       </div>
-    </div>
+    </section>
 
     <router-link to="/products" class="panel shop-entry">
-      继续逛逛商品 →
+      继续逛逛商品
+      <span aria-hidden="true">›</span>
     </router-link>
 
     <el-dialog v-model="editVisible" title="编辑个人资料" width="420px" append-to-body>
@@ -299,159 +300,251 @@ onMounted(fetchBalance)
 <style scoped>
 .profile-page {
   width: 100%;
-  max-width: 820px;
-  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
 }
 
 .panel {
-  background: #fff;
-  border-radius: 14px;
-  border: 1px solid #f2f2f2;
-  box-shadow: 0 4px 16px rgba(17, 24, 39, 0.04);
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
 }
 
-.user-card {
+.profile-head {
   display: flex;
   align-items: center;
-  gap: 18px;
-  padding: 26px 28px;
-  margin-bottom: 16px;
-  background: linear-gradient(120deg, #fff6f3, #ffffff 60%);
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  padding: var(--space-5);
 }
 
 .avatar {
-  width: 64px;
-  height: 64px;
+  width: 72px;
+  height: 72px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: linear-gradient(135deg, #ffb199, #e02e24);
-  color: #fff;
-  font-size: 26px;
-  font-weight: 700;
+  overflow: hidden;
+  background: var(--color-brand-tint);
+  color: var(--color-brand);
+  font-size: 28px;
+  font-weight: 600;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 8px 18px rgba(224, 46, 36, 0.22);
 }
 
 .avatar img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  border-radius: 50%;
-}
-
-.user-actions {
-  display: flex;
-  gap: 10px;
-  flex-shrink: 0;
-}
-
-.user-info {
-  flex: 1;
-  min-width: 0;
+  display: block;
 }
 
 .user-info h1 {
   margin: 0;
-  font-size: 22px;
-  color: #222;
+  font-size: 24px;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  color: var(--color-label);
 }
 
 .user-info p {
-  margin: 8px 0 0;
-  font-size: 13px;
-  color: #999;
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--color-label-secondary);
 }
 
-.logout-btn {
-  height: 34px;
-  padding: 0 20px;
-  border-radius: 999px;
-  border: 1px solid #e8e8e8;
-  background: #fff;
-  color: #666;
-  font-size: 13px;
+.user-actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.ghost-btn,
+.primary-btn {
+  height: 38px;
+  padding: 0 16px;
+  border: none;
+  border-radius: var(--radius-pill);
+  font-family: inherit;
+  font-size: 14px;
   cursor: pointer;
-  transition: all 0.2s;
-  white-space: nowrap;
+  transition: opacity var(--motion-fast) var(--ease-out),
+    background-color var(--motion-fast) var(--ease-out);
 }
 
-.logout-btn:hover {
-  border-color: #ffb3ab;
-  color: #e02e24;
+.ghost-btn {
+  background: var(--color-bg);
+  color: var(--color-label);
 }
 
+.ghost-btn:hover {
+  background: #e9e9ee;
+}
+
+.primary-btn {
+  background: var(--color-brand);
+  color: #fff;
+  font-weight: 600;
+}
+
+.primary-btn:hover {
+  opacity: 0.9;
+}
+
+/* 余额卡片 */
 .wallet-card {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 20px 28px;
-  margin-bottom: 16px;
-  background: linear-gradient(120deg, #fffbf0, #ffffff 60%);
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  padding: var(--space-5);
+  background: linear-gradient(135deg, rgba(255, 59, 48, 0.08), rgba(255, 149, 0, 0.08));
 }
 
 .wallet-info {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 .wallet-label {
   font-size: 13px;
-  color: #999;
+  color: var(--color-label-secondary);
 }
 
 .wallet-value {
-  font-size: 30px;
+  font-size: 34px;
   font-weight: 700;
-  color: #e02e24;
+  letter-spacing: -1px;
+  color: var(--color-label);
   line-height: 1.1;
 }
 
 .wallet-value i {
-  margin-right: 3px;
   font-style: normal;
-  font-size: 15px;
-}
-
-.wallet-btn {
-  height: 34px;
-  padding: 0 20px;
-  border-radius: 999px;
-  border: 1px solid #ffd0c9;
-  background: #fff;
-  color: #e02e24;
-  font-size: 13px;
-  cursor: pointer;
-  transition: all 0.2s;
-  white-space: nowrap;
-}
-
-.wallet-btn:hover {
-  background: #fff1f0;
+  font-size: 16px;
+  margin-right: 3px;
+  color: var(--color-label-secondary);
 }
 
 .wallet-actions {
   display: flex;
-  gap: 10px;
-  flex-shrink: 0;
+  gap: var(--space-2);
 }
 
-.wallet-btn.ghost {
-  border-color: #e8e8e8;
-  color: #666;
+/* 服务列表 */
+.section-card {
+  padding: var(--space-4) var(--space-5);
 }
 
-.wallet-btn.ghost:hover {
-  border-color: #ffb3ab;
-  color: #e02e24;
-  background: #fff5f3;
+.section-head {
+  margin-bottom: var(--space-2);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+  color: var(--color-label);
+}
+
+.entry-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.entry-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 56px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-separator);
+  transition: opacity var(--motion-fast) var(--ease-out);
+}
+
+.entry-item:last-child {
+  border-bottom: none;
+}
+
+.entry-item:hover {
+  opacity: 0.65;
+}
+
+.entry-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.entry-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--color-label);
+}
+
+.entry-badge {
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: var(--radius-pill);
+  background: var(--color-brand);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 16px;
+  text-align: center;
+}
+
+.entry-desc {
+  font-size: 12px;
+  color: var(--color-label-secondary);
+}
+
+.entry-arrow {
+  margin-left: auto;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--color-label-tertiary);
+}
+
+.shop-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-4) var(--space-5);
+  font-size: 15px;
+  color: var(--color-brand);
+}
+
+/* 弹层 */
+:deep(.el-dialog) {
+  border-radius: 20px;
+}
+
+:deep(.el-dialog__title) {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+:deep(.el-input__wrapper) {
+  border-radius: 10px;
+  background: var(--color-bg);
+  box-shadow: none;
+}
+
+.balance-tip {
+  margin: 0 0 var(--space-3);
+  font-size: 13px;
+  color: var(--color-label-secondary);
 }
 
 .log-wrap {
-  min-height: 160px;
+  min-height: 120px;
 }
 
 .log-list {
@@ -463,9 +556,9 @@ onMounted(fetchBalance)
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
-  padding: 12px 0;
-  border-bottom: 1px dashed #f0f0f0;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-separator);
 }
 
 .log-row:last-child {
@@ -475,36 +568,36 @@ onMounted(fetchBalance)
 .log-main {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
   min-width: 0;
 }
 
 .log-type {
   font-size: 14px;
-  font-weight: 500;
-  color: #333;
+  font-weight: 600;
+  color: var(--color-label);
 }
 
 .log-remark {
   font-size: 12px;
-  color: #999;
+  color: var(--color-label-secondary);
 }
 
 .log-time {
   font-size: 12px;
-  color: #c0c4cc;
+  color: var(--color-label-tertiary);
 }
 
 .log-right {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 4px;
+  gap: 2px;
   flex-shrink: 0;
 }
 
 .log-amount {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
 }
 
@@ -513,138 +606,69 @@ onMounted(fetchBalance)
 }
 
 .log-amount.expense {
-  color: #e02e24;
+  color: var(--color-brand);
 }
 
 .log-balance {
   font-size: 12px;
-  color: #999;
+  color: var(--color-label-secondary);
 }
 
 .log-pager {
   display: flex;
   justify-content: center;
-  margin-top: 12px;
+  margin-top: var(--space-3);
 }
 
-.balance-tip {
-  margin: 0 0 12px;
-  font-size: 13px;
-  color: #909399;
-}
-
-.section-card {
-  padding: 22px 24px;
-  margin-bottom: 16px;
-}
-
-.section-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 16px;
-  font-size: 16px;
-  font-weight: 600;
-  color: #222;
-}
-
-.section-head::before {
-  content: '';
-  width: 4px;
-  height: 16px;
-  border-radius: 2px;
-  background: linear-gradient(180deg, #ff6a3d, #e02e24);
-}
-
-.entry-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.entry-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 16px 18px;
-  border-radius: 12px;
-  border: 1px solid #f2f2f2;
-  background: #fcfcfd;
-  transition: all 0.2s;
-}
-
-.entry-item:hover {
-  border-color: #ffd0c9;
-  background: #fff8f6;
-  transform: translateY(-1px);
-}
-
-.entry-main {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-
-.entry-title {
-  font-size: 15px;
-  font-weight: 600;
-  color: #333;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.entry-badge {
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: 999px;
-  background: #e02e24;
-  color: #fff;
-  font-size: 11px;
-  line-height: 18px;
-  text-align: center;
-  font-weight: 600;
-}
-
-.entry-desc {
-  font-size: 12px;
-  color: #999;
-}
-
-.entry-arrow {
-  flex-shrink: 0;
-  font-size: 20px;
-  color: #c0c4cc;
-}
-
-.shop-entry {
-  display: block;
-  padding: 16px;
-  text-align: center;
-  font-size: 14px;
-  color: #e02e24;
-  transition: all 0.2s;
-}
-
-.shop-entry:hover {
-  border-color: #ffd0c9;
-  background: #fff8f6;
+.log-pager :deep(.el-pager li),
+.log-pager :deep(.btn-prev),
+.log-pager :deep(.btn-next) {
+  border-radius: 8px;
 }
 
 @media (max-width: 768px) {
-  .user-card {
-    padding: 20px;
+  .profile-head {
+    padding: var(--space-4);
   }
 
-  .entry-grid {
-    grid-template-columns: 1fr;
+  .avatar {
+    width: 60px;
+    height: 60px;
+    font-size: 24px;
   }
 
-  .logout-btn {
-    padding: 0 14px;
+  .user-info h1 {
+    font-size: 20px;
+  }
+
+  .user-actions {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .user-actions .ghost-btn {
+    flex: 1;
+  }
+
+  .wallet-card {
+    padding: var(--space-4);
+  }
+
+  .wallet-value {
+    font-size: 28px;
+  }
+
+  .wallet-actions {
+    width: 100%;
+  }
+
+  .wallet-actions .ghost-btn,
+  .wallet-actions .primary-btn {
+    flex: 1;
+  }
+
+  .section-card {
+    padding: var(--space-3) var(--space-4);
   }
 }
 </style>

@@ -294,10 +294,12 @@ watch(() => route.params.id, fetchDetail, { immediate: true })
 
 <template>
   <div class="order-detail-page">
-    <el-breadcrumb separator="/" class="breadcrumb">
-      <el-breadcrumb-item :to="{ path: '/orders' }">我的订单</el-breadcrumb-item>
-      <el-breadcrumb-item>订单详情</el-breadcrumb-item>
-    </el-breadcrumb>
+    <router-link to="/orders" class="back-link">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="m15 6-6 6 6 6" />
+      </svg>
+      我的订单
+    </router-link>
 
     <div v-if="loading" class="panel loading-panel">
       <div class="sk sk-hero" />
@@ -307,11 +309,11 @@ watch(() => route.params.id, fetchDetail, { immediate: true })
     </div>
 
     <template v-else-if="detail">
-      <div class="status-hero panel" :class="statusTheme">
+      <section class="panel status-hero" :class="statusTheme">
         <div class="hero-copy">
           <h1>{{ detail.statusText }}</h1>
-          <p>{{ statusDesc }}</p>
-          <span class="hero-order-no">订单号：{{ detail.orderNo }}</span>
+          <p class="hero-desc">{{ statusDesc }}</p>
+          <span class="hero-order-no">订单号 {{ detail.orderNo }}</span>
         </div>
         <div class="hero-actions">
           <template v-if="detail.status === 0">
@@ -375,45 +377,47 @@ watch(() => route.params.id, fetchDetail, { immediate: true })
           >
             {{ rebuying ? '加入中…' : '再次购买' }}
           </button>
-          <button type="button" class="hero-btn ghost" @click="router.push('/orders')">
-            返回订单列表
-          </button>
         </div>
-      </div>
+      </section>
 
-      <div v-if="showLogistics" class="panel section-card">
+      <section v-if="showLogistics" class="panel section-card">
         <div class="section-head">
           物流信息
           <span v-if="shipment?.statusText" class="head-tag">{{ shipment.statusText }}</span>
           <router-link :to="`/orders/${detail.id}/logistics`" class="head-link">
-            查看完整轨迹 →
+            完整轨迹
           </router-link>
         </div>
 
         <div v-if="shipment?.trackingNo" class="logistics-meta">
           <span>{{ shipment.carrier || '快递' }}</span>
-          <span class="tracking-no">运单号：{{ shipment.trackingNo }}</span>
+          <span class="tracking-no">运单号 {{ shipment.trackingNo }}</span>
           <span v-if="shipment.shippedAt" class="ship-time">
-            发货时间：{{ formatDate(shipment.shippedAt) }}
+            {{ formatDate(shipment.shippedAt) }}
           </span>
         </div>
 
-        <el-timeline v-if="timelineSteps.length" class="timeline">
-          <el-timeline-item
+        <div v-if="timelineSteps.length" class="timeline">
+          <div
             v-for="(step, index) in timelineSteps"
             :key="`${step.time}-${index}`"
-            :timestamp="formatDate(step.time)"
-            placement="top"
-            :type="index === 0 ? 'primary' : ''"
+            class="timeline-item"
+            :class="{ latest: index === 0 }"
           >
-            <span :class="{ 'latest-step': index === 0 }">{{ step.desc }}</span>
-          </el-timeline-item>
-        </el-timeline>
+            <span class="timeline-dot" />
+            <div class="timeline-body">
+              <span class="timeline-desc" :class="{ 'latest-step': index === 0 }">
+                {{ step.desc }}
+              </span>
+              <span class="timeline-time">{{ formatDate(step.time) }}</span>
+            </div>
+          </div>
+        </div>
 
         <div v-else class="logistics-empty">商家正在备货，暂无物流轨迹</div>
-      </div>
+      </section>
 
-      <div class="panel section-card">
+      <section class="panel section-card">
         <div class="section-head">收货信息</div>
         <div v-if="detail.receiver" class="receiver">
           <span class="receiver-name">{{ detail.receiver.name }}</span>
@@ -421,9 +425,9 @@ watch(() => route.params.id, fetchDetail, { immediate: true })
           <p class="receiver-address">{{ detail.receiver.address }}</p>
         </div>
         <div v-else class="muted">暂无收货信息</div>
-      </div>
+      </section>
 
-      <div class="panel section-card">
+      <section class="panel section-card">
         <div class="section-head">商品清单</div>
         <div v-for="item in detail.items || []" :key="item.id" class="detail-item">
           <div class="item-thumb">
@@ -439,13 +443,14 @@ watch(() => route.params.id, fetchDetail, { immediate: true })
             <span class="item-title">{{ item.title }}</span>
             <span class="item-specs">{{ item.specs || '默认规格' }}</span>
           </div>
-          <span class="item-price">¥{{ item.price }}</span>
-          <span class="item-qty">× {{ item.quantity }}</span>
-          <span class="item-amount">¥{{ item.amount }}</span>
+          <div class="item-right">
+            <span class="item-price">¥{{ item.price }} × {{ item.quantity }}</span>
+            <span class="item-amount">¥{{ item.amount }}</span>
+          </div>
         </div>
-      </div>
+      </section>
 
-      <div class="panel section-card">
+      <section class="panel section-card">
         <div class="section-head">金额明细</div>
         <div class="amount-row">
           <span>商品金额</span>
@@ -463,9 +468,9 @@ watch(() => route.params.id, fetchDetail, { immediate: true })
           <span>实付金额</span>
           <span class="payable"><i>¥</i>{{ detail.payableAmount }}</span>
         </div>
-      </div>
+      </section>
 
-      <div v-if="refunds.length" class="panel section-card">
+      <section v-if="refunds.length" class="panel section-card">
         <div class="section-head">退款记录</div>
         <div v-for="refund in refunds" :key="refund.refundId" class="refund-item">
           <div class="refund-main">
@@ -476,13 +481,13 @@ watch(() => route.params.id, fetchDetail, { immediate: true })
               </span>
             </div>
             <div class="refund-reason">
-              退款原因：{{ refundReasonText(refund.reasonType)
+              退款原因 {{ refundReasonText(refund.reasonType)
               }}<template v-if="refund.reasonDesc"> · {{ refund.reasonDesc }}</template>
             </div>
             <div v-if="refund.rejectReason" class="refund-reject">
-              商家拒绝原因：{{ refund.rejectReason }}
+              商家拒绝原因 {{ refund.rejectReason }}
             </div>
-            <div class="refund-time">申请时间：{{ formatDate(refund.appliedAt) }}</div>
+            <div class="refund-time">申请时间 {{ formatDate(refund.appliedAt) }}</div>
           </div>
           <div class="refund-side">
             <span class="refund-amount">¥{{ refund.amount }}</span>
@@ -496,9 +501,9 @@ watch(() => route.params.id, fetchDetail, { immediate: true })
             </button>
           </div>
         </div>
-      </div>
+      </section>
 
-      <div class="panel section-card">
+      <section class="panel section-card">
         <div class="section-head">订单信息</div>
         <div class="info-row">
           <span class="info-label">订单编号</span>
@@ -516,7 +521,7 @@ watch(() => route.params.id, fetchDetail, { immediate: true })
           <span class="info-label">商品数量</span>
           <span class="info-value">{{ itemCount }} 件</span>
         </div>
-      </div>
+      </section>
     </template>
 
     <div v-else class="panel empty-panel">
@@ -538,7 +543,7 @@ watch(() => route.params.id, fetchDetail, { immediate: true })
             退款金额 <span>按所选商品计算，以商家审核为准</span>
           </template>
           <template v-else>
-            退款金额 <span>¥{{ detail.payableAmount }}</span>
+            退款金额 <span class="amount">¥{{ detail.payableAmount }}</span>
           </template>
         </div>
 
@@ -606,228 +611,299 @@ watch(() => route.params.id, fetchDetail, { immediate: true })
   width: 100%;
 }
 
-.breadcrumb {
-  margin-bottom: 16px;
-  font-size: 13px;
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 36px;
+  margin-bottom: var(--space-3);
+  color: var(--color-brand);
+  font-size: 15px;
+}
+
+.back-link svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .panel {
-  background: #fff;
-  border-radius: 14px;
-  border: 1px solid #f2f2f2;
-  box-shadow: 0 4px 16px rgba(17, 24, 39, 0.04);
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
 }
 
+/* 状态头 */
 .status-hero {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
-  padding: 26px 30px;
-  margin-bottom: 16px;
-  color: #fff;
-  border: none;
-  overflow: hidden;
-}
-
-.theme-pending {
-  background: linear-gradient(120deg, #ff7a45, #e02e24);
-}
-
-.theme-shipping {
-  background: linear-gradient(120deg, #ffb347, #fa8c16);
-}
-
-.theme-transit {
-  background: linear-gradient(120deg, #5b9dff, #2f6fed);
-}
-
-.theme-done {
-  background: linear-gradient(120deg, #4ecb8b, #1f9d63);
-}
-
-.theme-closed {
-  background: linear-gradient(120deg, #b6bac2, #8c9099);
+  gap: var(--space-5);
+  flex-wrap: wrap;
+  padding: var(--space-5);
 }
 
 .hero-copy h1 {
   margin: 0;
   font-size: 26px;
-  letter-spacing: 1px;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+  color: var(--color-label);
 }
 
-.hero-copy p {
-  margin: 10px 0 0;
-  font-size: 13px;
-  opacity: 0.9;
+.hero-desc {
+  margin: var(--space-2) 0 0;
+  font-size: 14px;
+  color: var(--color-label-secondary);
 }
 
 .hero-order-no {
   display: inline-block;
-  margin-top: 12px;
+  margin-top: var(--space-2);
   font-size: 12px;
-  opacity: 0.8;
+  color: var(--color-label-tertiary);
+  font-variant-numeric: tabular-nums;
 }
 
 .hero-actions {
   display: flex;
-  gap: 10px;
+  align-items: center;
+  gap: var(--space-2);
   flex-wrap: wrap;
-  justify-content: flex-end;
 }
 
 .hero-btn {
-  height: 36px;
-  padding: 0 20px;
-  border-radius: 999px;
-  font-size: 13px;
+  height: 38px;
+  padding: 0 18px;
+  border: none;
+  border-radius: var(--radius-pill);
+  font-family: inherit;
+  font-size: 14px;
   cursor: pointer;
-  transition: all 0.2s;
-  white-space: nowrap;
+  transition: opacity var(--motion-fast) var(--ease-out),
+    background-color var(--motion-fast) var(--ease-out);
 }
 
 .hero-btn.ghost {
-  border: 1px solid rgba(255, 255, 255, 0.6);
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
+  background: var(--color-bg);
+  color: var(--color-label);
 }
 
-.hero-btn.ghost:hover {
-  background: rgba(255, 255, 255, 0.22);
+.hero-btn.ghost:hover:not(:disabled) {
+  background: #e9e9ee;
+}
+
+.hero-btn.ghost:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .hero-btn.solid {
-  border: none;
-  background: #fff;
-  color: #e02e24;
+  background: var(--color-brand);
+  color: #fff;
   font-weight: 600;
 }
 
 .hero-btn.solid:hover {
-  transform: translateY(-1px);
+  opacity: 0.9;
+}
+
+.theme-pending {
+  background: linear-gradient(180deg, rgba(255, 149, 0, 0.1), var(--color-surface) 70%);
+}
+
+.theme-shipping,
+.theme-transit {
+  background: linear-gradient(180deg, rgba(0, 122, 255, 0.09), var(--color-surface) 70%);
+}
+
+.theme-done {
+  background: linear-gradient(180deg, rgba(52, 199, 89, 0.1), var(--color-surface) 70%);
+}
+
+.theme-closed {
+  background: var(--color-surface);
 }
 
 .section-card {
-  padding: 22px 24px;
-  margin-bottom: 16px;
+  margin-top: var(--space-4);
+  padding: var(--space-5);
 }
 
 .section-head {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 16px;
-  font-size: 16px;
-  font-weight: 600;
-  color: #222;
-}
-
-.section-head::before {
-  content: '';
-  width: 4px;
-  height: 16px;
-  border-radius: 2px;
-  background: linear-gradient(180deg, #ff6a3d, #e02e24);
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+  color: var(--color-label);
 }
 
 .head-tag {
-  padding: 2px 9px;
-  border-radius: 999px;
-  background: #eef4ff;
-  color: #2f6fed;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(0, 122, 255, 0.12);
+  color: #0062cc;
   font-size: 12px;
   font-weight: 500;
 }
 
 .head-link {
   margin-left: auto;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 400;
-  color: #2f6fed;
-}
-
-.head-link:hover {
-  text-decoration: underline;
+  color: var(--color-brand);
 }
 
 .logistics-meta {
   display: flex;
-  align-items: center;
-  gap: 16px;
   flex-wrap: wrap;
-  padding: 12px 16px;
-  margin-bottom: 12px;
-  border-radius: 10px;
-  background: #fafbfc;
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+  margin-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-separator);
   font-size: 13px;
-  color: #555;
+  color: var(--color-label-secondary);
 }
 
 .tracking-no {
-  color: #333;
-  font-weight: 500;
+  color: var(--color-label);
+  font-variant-numeric: tabular-nums;
 }
 
-.ship-time {
-  color: #a8abb2;
-  font-size: 12px;
-}
-
+/* iOS 时间线 */
 .timeline {
-  padding: 4px 4px 0;
+  position: relative;
+  padding-left: 18px;
 }
 
-.latest-step {
-  color: #e02e24;
-  font-weight: 500;
+.timeline-item {
+  position: relative;
+  display: flex;
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+}
+
+.timeline-item:last-child {
+  padding-bottom: 0;
+}
+
+.timeline-item::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 12px;
+  bottom: -4px;
+  width: 1px;
+  background: var(--color-separator);
+}
+
+.timeline-item:last-child::before {
+  display: none;
+}
+
+.timeline-dot {
+  position: absolute;
+  left: 0;
+  top: 5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--color-label-tertiary);
+}
+
+.timeline-item.latest .timeline-dot {
+  background: var(--color-brand);
+  box-shadow: 0 0 0 4px var(--color-brand-tint);
+}
+
+.timeline-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.timeline-desc {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-label-secondary);
+}
+
+.timeline-desc.latest-step {
+  color: var(--color-label);
+  font-weight: 600;
+}
+
+.timeline-time {
+  font-size: 12px;
+  color: var(--color-label-tertiary);
 }
 
 .logistics-empty {
-  padding: 18px 16px;
-  border-radius: 10px;
-  background: #fafbfc;
-  color: #909399;
-  font-size: 13px;
+  padding: var(--space-4) 0;
+  text-align: center;
+  font-size: 14px;
+  color: var(--color-label-secondary);
+}
+
+.receiver {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
 }
 
 .receiver-name {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--color-label);
 }
 
 .receiver-phone {
-  margin-left: 12px;
-  font-size: 13px;
-  color: #777;
+  font-size: 14px;
+  color: var(--color-label-secondary);
+  font-variant-numeric: tabular-nums;
 }
 
 .receiver-address {
-  margin: 8px 0 0;
+  flex-basis: 100%;
+  margin: var(--space-1) 0 0;
   font-size: 14px;
-  line-height: 1.6;
-  color: #666;
+  line-height: 1.55;
+  color: var(--color-label-secondary);
+}
+
+.muted {
+  font-size: 14px;
+  color: var(--color-label-secondary);
 }
 
 .detail-item {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 12px 0;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-separator);
 }
 
-.detail-item + .detail-item {
-  border-top: 1px solid #f8f8f8;
+.detail-item:last-child {
+  border-bottom: none;
 }
 
 .item-thumb {
-  width: 68px;
-  height: 68px;
+  width: 64px;
+  height: 64px;
   flex-shrink: 0;
-  border-radius: 10px;
+  border-radius: 12px;
   overflow: hidden;
-  background: #f7f8fa;
-  border: 1px solid #f2f2f2;
+  background: var(--color-bg);
 }
 
 .item-thumb img {
@@ -838,14 +914,14 @@ watch(() => route.params.id, fetchDetail, { immediate: true })
 }
 
 .thumb-empty {
-  width: 100%;
-  height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #c0c4cc;
+  width: 100%;
+  height: 100%;
+  color: var(--color-label-tertiary);
   font-size: 11px;
-  background: linear-gradient(135deg, #fafbfc, #f2f3f5);
+  background: #f7f7fa;
 }
 
 .item-info {
@@ -853,308 +929,309 @@ watch(() => route.params.id, fetchDetail, { immediate: true })
   min-width: 0;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
+  gap: 4px;
 }
 
 .item-title {
-  max-width: 100%;
   font-size: 14px;
-  color: #333;
+  color: var(--color-label);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .item-specs {
+  align-self: flex-start;
   padding: 2px 8px;
-  border-radius: 5px;
-  background: #f7f8fa;
-  color: #909399;
+  border-radius: 6px;
+  background: var(--color-bg);
+  color: var(--color-label-secondary);
   font-size: 12px;
 }
 
-.item-price {
-  width: 90px;
+.item-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
   flex-shrink: 0;
-  text-align: right;
-  font-size: 14px;
-  color: #666;
 }
 
-.item-qty {
-  width: 48px;
-  flex-shrink: 0;
-  text-align: right;
-  font-size: 13px;
-  color: #999;
+.item-price {
+  font-size: 12px;
+  color: var(--color-label-secondary);
 }
 
 .item-amount {
-  width: 100px;
-  flex-shrink: 0;
-  text-align: right;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
-  color: #e02e24;
+  color: var(--color-label);
 }
 
 .amount-row {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  padding: 8px 0;
+  gap: var(--space-3);
+  padding: 12px 0;
   font-size: 14px;
-  color: #666;
+  color: var(--color-label);
+  border-bottom: 1px solid var(--color-separator);
 }
 
-.amount-row .discount {
-  color: #35b26b;
+.amount-row:last-of-type {
+  border-bottom: none;
+}
+
+.amount-row > span:first-child {
+  color: var(--color-label-secondary);
+}
+
+.discount {
+  color: #1f9d63;
 }
 
 .amount-row.total {
-  margin-top: 6px;
-  padding-top: 14px;
-  border-top: 1px dashed #f0f0f0;
-  font-weight: 600;
-  color: #333;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-separator);
+  border-bottom: none;
 }
 
 .payable {
-  color: #e02e24;
   font-size: 24px;
   font-weight: 700;
+  color: var(--color-brand);
 }
 
 .payable i {
   font-style: normal;
-  font-size: 14px;
+  font-size: 13px;
   margin-right: 2px;
 }
 
 .refund-item {
   display: flex;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
-  padding: 14px 0;
+  gap: var(--space-4);
+  padding: var(--space-4) 0;
+  border-top: 1px solid var(--color-separator);
 }
 
-.refund-item + .refund-item {
-  border-top: 1px solid #f8f8f8;
+.refund-item:first-of-type {
+  padding-top: 0;
+  border-top: none;
 }
 
 .refund-main {
-  flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 
 .refund-top {
   display: flex;
   align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 .refund-no {
   font-size: 13px;
-  color: #555;
-  font-weight: 500;
+  color: var(--color-label);
+  font-variant-numeric: tabular-nums;
 }
 
 .refund-tag {
-  padding: 2px 9px;
-  border-radius: 999px;
+  padding: 2px 8px;
+  border-radius: 6px;
   font-size: 12px;
+  background: var(--color-bg);
+  color: var(--color-label-secondary);
 }
 
-.refund-0 {
-  background: #fff7e6;
-  color: #d48806;
-}
-
+.refund-0,
 .refund-1 {
-  background: #eef4ff;
-  color: #2f6fed;
+  background: rgba(255, 149, 0, 0.14);
+  color: #c86a00;
 }
 
 .refund-2 {
-  background: #edf9f1;
+  background: rgba(52, 199, 89, 0.14);
   color: #1f9d63;
 }
 
 .refund-3 {
-  background: #fff1f0;
-  color: #e02e24;
+  background: rgba(255, 59, 48, 0.12);
+  color: var(--color-brand);
 }
 
-.refund-4 {
-  background: #f5f7fa;
-  color: #909399;
-}
-
-.refund-reason {
+.refund-reason,
+.refund-time {
   font-size: 13px;
-  color: #666;
-  word-break: break-all;
+  color: var(--color-label-secondary);
 }
 
 .refund-reject {
   font-size: 13px;
-  color: #e02e24;
-  word-break: break-all;
-}
-
-.refund-time {
-  font-size: 12px;
-  color: #a8abb2;
+  color: var(--color-brand);
 }
 
 .refund-side {
-  flex-shrink: 0;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 8px;
+  gap: var(--space-2);
+  flex-shrink: 0;
 }
 
 .refund-amount {
   font-size: 16px;
-  font-weight: 600;
-  color: #e02e24;
+  font-weight: 700;
+  color: var(--color-brand);
 }
 
 .refund-revoke {
-  height: 28px;
+  height: 32px;
   padding: 0 14px;
-  border-radius: 999px;
-  border: 1px solid #ffd0c9;
-  background: #fff;
-  color: #e02e24;
-  font-size: 12px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--color-bg);
+  color: var(--color-label);
+  font-family: inherit;
+  font-size: 13px;
   cursor: pointer;
-  transition: all 0.2s;
 }
 
 .refund-revoke:hover {
-  background: #fff1f0;
-}
-
-.refund-goods {
-  margin-bottom: 16px;
-  padding: 12px 14px;
-  border: 1px solid #f0f0f0;
-  border-radius: 10px;
-}
-
-.refund-goods-title {
-  margin-bottom: 10px;
-  font-size: 13px;
-  font-weight: 600;
-  color: #333;
-}
-
-.refund-goods-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 0;
-  border-bottom: 1px dashed #f2f2f2;
-}
-
-.refund-goods-row:last-child {
-  border-bottom: none;
-}
-
-.refund-goods-specs {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 12px;
-  color: #909399;
-}
-
-.refund-dialog-amount {
-  padding: 10px 14px;
-  margin-bottom: 16px;
-  border-radius: 10px;
-  background: #fff7f5;
-  font-size: 13px;
-  color: #666;
-}
-
-.refund-dialog-amount span {
-  margin-left: 6px;
-  font-size: 20px;
-  font-weight: 700;
-  color: #e02e24;
-}
-
-.refund-dialog-tip {
-  margin: 0;
-  font-size: 12px;
-  color: #a8abb2;
+  background: #e9e9ee;
 }
 
 .info-row {
   display: flex;
-  align-items: baseline;
-  gap: 16px;
-  padding: 7px 0;
-  font-size: 13px;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 12px 0;
+  border-bottom: 1px solid var(--color-separator);
+  font-size: 14px;
+}
+
+.info-row:last-child {
+  border-bottom: none;
 }
 
 .info-label {
-  width: 76px;
-  flex-shrink: 0;
-  color: #999;
+  color: var(--color-label-secondary);
 }
 
 .info-value {
-  color: #555;
-  word-break: break-all;
-}
-
-.muted {
-  color: #909399;
-  font-size: 13px;
+  color: var(--color-label);
+  font-variant-numeric: tabular-nums;
 }
 
 .empty-panel {
   padding: 48px 0;
 }
 
-/* 骨架屏 */
+/* 弹层 */
+:deep(.el-dialog) {
+  border-radius: 20px;
+}
+
+:deep(.el-dialog__title) {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+:deep(.el-input__wrapper),
+:deep(.el-textarea__inner) {
+  border-radius: 10px;
+  background: var(--color-bg);
+  box-shadow: none;
+}
+
+.refund-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.refund-dialog-amount {
+  font-size: 14px;
+  color: var(--color-label-secondary);
+}
+
+.refund-dialog-amount span {
+  margin-left: var(--space-2);
+  font-size: 13px;
+}
+
+.refund-dialog-amount .amount {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--color-brand);
+}
+
+.refund-goods {
+  padding: var(--space-3) var(--space-4);
+  border-radius: 14px;
+  background: var(--color-bg);
+}
+
+.refund-goods-title {
+  margin-bottom: var(--space-2);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-label);
+}
+
+.refund-goods-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+}
+
+.refund-goods-specs {
+  flex: 1;
+  font-size: 12px;
+  color: var(--color-label-secondary);
+}
+
+.refund-dialog-tip {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--color-label-tertiary);
+}
+
+/* 骨架 */
 .loading-panel {
-  padding: 24px;
+  padding: var(--space-5);
 }
 
 .sk {
-  background: linear-gradient(90deg, #f2f3f5 25%, #e9ebef 37%, #f2f3f5 63%);
-  background-size: 400% 100%;
-  animation: shimmer 1.3s infinite;
+  background: #ececf1;
+  border-radius: 10px;
+  animation: pulse 1.4s ease-in-out infinite;
 }
 
 .sk-hero {
   height: 120px;
-  border-radius: 14px;
-  margin-bottom: 20px;
+  margin-bottom: var(--space-4);
+  border-radius: var(--radius-card);
 }
 
 .sk-line {
   height: 14px;
-  border-radius: 7px;
-  margin-bottom: 16px;
+  margin-bottom: var(--space-3);
 }
 
 .sk-block {
-  height: 110px;
+  height: 88px;
+  margin-bottom: var(--space-4);
   border-radius: 12px;
-  margin-bottom: 16px;
 }
 
 .w40 {
@@ -1165,38 +1242,44 @@ watch(() => route.params.id, fetchDetail, { immediate: true })
   width: 60%;
 }
 
-@keyframes shimmer {
-  0% {
-    background-position: 100% 50%;
-  }
+@keyframes pulse {
+  0%,
   100% {
-    background-position: 0 50%;
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
   }
 }
 
 @media (max-width: 768px) {
   .status-hero {
-    flex-direction: column;
     align-items: flex-start;
-    padding: 22px;
+    padding: var(--space-4);
+  }
+
+  .hero-copy h1 {
+    font-size: 22px;
   }
 
   .hero-actions {
-    justify-content: flex-start;
+    width: 100%;
+  }
+
+  .hero-btn {
+    flex: 1;
+  }
+
+  .section-card {
+    padding: var(--space-4);
   }
 
   .detail-item {
     flex-wrap: wrap;
-    gap: 10px;
   }
 
-  .item-info {
-    flex-basis: calc(100% - 84px);
-  }
-
-  .item-price {
-    width: auto;
-    margin-left: 82px;
+  .item-right {
+    margin-left: auto;
   }
 }
 </style>

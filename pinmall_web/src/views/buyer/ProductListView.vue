@@ -244,45 +244,55 @@ loadCategories()
 
 <template>
   <div class="product-list-page">
-    <section class="hero">
-      <div class="hero-copy">
-        <p class="hero-eyebrow">拼汇商城 · 好物低价</p>
-        <h1>拼着买，更便宜</h1>
-        <p class="hero-sub">精选好物 · 拼团优惠 · 极速发货</p>
-      </div>
-      <div class="hero-search">
-        <input
-          v-model="keywordInput"
-          type="text"
-          placeholder="搜索你想买的商品"
-          @keyup.enter="handleSearch"
-        />
-        <button type="button" class="search-btn" @click="handleSearch">搜索</button>
-      </div>
-      <div v-if="history.length" class="search-history">
-        <span class="history-label">最近搜索</span>
-        <button
-          v-for="item in history"
-          :key="item"
-          type="button"
-          class="history-chip"
-          @click="handleHistoryClick(item)"
-        >
-          {{ item }}
-        </button>
-        <button type="button" class="history-clear" @click="handleClearHistory">清空</button>
-      </div>
-    </section>
+    <header class="page-head">
+      <h1>{{ resultTitle }}</h1>
+      <p class="page-subtitle">
+        <span v-if="total > 0">共 {{ total }} 件商品</span>
+        <span v-else>精选好物 · 拼团优惠 · 极速发货</span>
+      </p>
+    </header>
+
+    <div class="search-field">
+      <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="11" cy="11" r="7" />
+        <path d="m20 20-3.5-3.5" />
+      </svg>
+      <input
+        v-model="keywordInput"
+        type="search"
+        placeholder="搜索你想买的商品"
+        aria-label="搜索商品"
+        @keyup.enter="handleSearch"
+      />
+      <button v-if="keywordInput" type="button" class="search-action" @click="handleSearch">
+        搜索
+      </button>
+    </div>
+
+    <div v-if="history.length" class="history">
+      <span class="history-label">最近搜索</span>
+      <button
+        v-for="item in history"
+        :key="item"
+        type="button"
+        class="history-chip"
+        @click="handleHistoryClick(item)"
+      >
+        {{ item }}
+      </button>
+      <button type="button" class="history-clear" @click="handleClearHistory">清空</button>
+    </div>
 
     <div class="layout">
       <aside class="sidebar">
-        <div class="panel category-panel">
-          <div class="panel-head">
+        <div class="side-card">
+          <div class="side-head">
             <span>商品分类</span>
-            <button type="button" class="link-btn" @click="clearCategory">全部</button>
+            <button type="button" class="side-all" @click="clearCategory">全部</button>
           </div>
           <el-tree
             ref="treeRef"
+            class="cat-tree"
             :data="categories"
             node-key="id"
             :props="{ label: 'name', children: 'children' }"
@@ -297,26 +307,22 @@ loadCategories()
       </aside>
 
       <section class="content">
-        <div class="content-head">
-          <div class="result-info">
-            <span class="result-title">{{ resultTitle }}</span>
-            <span v-if="total > 0" class="result-count">共 {{ total }} 件</span>
-          </div>
-          <div class="sort-tabs">
-            <button
-              v-for="opt in sortOptions"
-              :key="opt.value"
-              type="button"
-              class="sort-btn"
-              :class="{ active: sort === opt.value }"
-              @click="changeSort(opt.value)"
-            >
-              {{ opt.label }}
-            </button>
-          </div>
+        <div class="segmented" role="tablist" aria-label="排序方式">
+          <button
+            v-for="opt in sortOptions"
+            :key="opt.value"
+            type="button"
+            role="tab"
+            :aria-selected="sort === opt.value"
+            class="segment"
+            :class="{ active: sort === opt.value }"
+            @click="changeSort(opt.value)"
+          >
+            {{ opt.label }}
+          </button>
         </div>
 
-        <div class="filter-panel">
+        <div class="filter-card">
           <div class="filter-row">
             <span class="filter-label">价格</span>
             <el-input
@@ -327,7 +333,7 @@ loadCategories()
               placeholder="最低价"
               @keyup.enter="applyFilters"
             />
-            <span class="filter-sep">-</span>
+            <span class="filter-sep">–</span>
             <el-input
               v-model="priceMaxInput"
               class="filter-input"
@@ -348,7 +354,7 @@ loadCategories()
               placeholder="最低销量"
               @keyup.enter="applyFilters"
             />
-            <span class="filter-sep">-</span>
+            <span class="filter-sep">–</span>
             <el-input
               v-model="salesMaxInput"
               class="filter-input"
@@ -378,10 +384,11 @@ loadCategories()
 
         <div v-else-if="list.length" class="grid">
           <router-link
-            v-for="item in list"
+            v-for="(item, index) in list"
             :key="item.id"
             :to="`/spu/${item.id}`"
             class="product-card"
+            :style="{ animationDelay: `${index * 30}ms` }"
           >
             <div class="thumb">
               <img
@@ -391,10 +398,7 @@ loadCategories()
                 loading="lazy"
                 @error="markImageBroken(item.id)"
               />
-              <div v-else class="thumb-empty">
-                <span class="ph-icon" />
-                <span>暂无图片</span>
-              </div>
+              <div v-else class="thumb-empty">暂无图片</div>
               <span v-if="item.hasGroupon" class="badge">可拼团</span>
             </div>
             <div class="card-body">
@@ -441,415 +445,342 @@ loadCategories()
   width: 100%;
 }
 
-/* 顶部搜索横幅 */
-.hero {
-  position: relative;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  padding: 30px 36px;
-  margin-bottom: 20px;
-  border-radius: 16px;
-  color: #fff;
-  background: linear-gradient(120deg, #ff7a45 0%, #e02e24 55%, #c31c13 100%);
-  box-shadow: 0 12px 28px rgba(224, 46, 36, 0.22);
-}
-
-.hero::before,
-.hero::after {
-  content: '';
-  position: absolute;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.12);
-  pointer-events: none;
-}
-
-.hero::before {
-  width: 220px;
-  height: 220px;
-  right: 18%;
-  top: -120px;
-}
-
-.hero::after {
-  width: 140px;
-  height: 140px;
-  right: -30px;
-  bottom: -70px;
-}
-
-.hero-copy {
-  position: relative;
-  z-index: 1;
-}
-
-.hero-eyebrow {
-  margin: 0 0 6px;
-  font-size: 12px;
-  letter-spacing: 2px;
-  opacity: 0.85;
-}
-
-.hero-copy h1 {
+.page-head h1 {
   margin: 0;
-  font-size: 28px;
-  line-height: 1.2;
-  letter-spacing: 1px;
+  font-size: 32px;
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  color: var(--color-label);
 }
 
-.hero-sub {
-  margin: 8px 0 0;
-  font-size: 13px;
-  opacity: 0.85;
+.page-subtitle {
+  margin: 6px 0 0;
+  font-size: 15px;
+  color: var(--color-label-secondary);
 }
 
-.hero-search {
-  position: relative;
-  z-index: 1;
-  width: 360px;
-  height: 46px;
-  padding: 4px;
+/* iOS 搜索框 */
+.search-field {
   display: flex;
   align-items: center;
-  background: #fff;
-  border-radius: 999px;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+  gap: var(--space-2);
+  height: 40px;
+  margin-top: 20px;
+  padding: 0 var(--space-3);
+  border-radius: 12px;
+  background: #e3e3e8;
+  transition: background-color var(--motion-fast) var(--ease-out),
+    box-shadow var(--motion-fast) var(--ease-out);
 }
 
-.hero-search input {
+.search-field:focus-within {
+  background: var(--color-surface);
+  box-shadow: 0 0 0 3px rgba(255, 59, 48, 0.12);
+}
+
+.search-icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: var(--color-label-secondary);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.search-field input {
   flex: 1;
   min-width: 0;
   height: 100%;
-  padding: 0 18px;
   border: none;
   outline: none;
   background: transparent;
-  font-size: 14px;
-  color: #333;
+  font-family: inherit;
+  font-size: 16px;
+  color: var(--color-label);
+  appearance: none;
 }
 
-.hero-search input::placeholder {
-  color: #bbb;
+.search-field input::placeholder {
+  color: var(--color-label-tertiary);
 }
 
-.search-btn {
-  height: 38px;
-  padding: 0 26px;
+.search-field input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.search-action {
+  flex-shrink: 0;
+  padding: 0 2px;
   border: none;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #ff6a3d, #e02e24);
-  color: #fff;
-  font-size: 14px;
+  background: none;
+  color: var(--color-brand);
+  font-family: inherit;
+  font-size: 15px;
   font-weight: 600;
   cursor: pointer;
-  transition: opacity 0.2s;
 }
 
-.search-btn:hover {
-  opacity: 0.9;
-}
-
-.search-history {
+.history {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   flex-wrap: wrap;
-  margin-top: 12px;
+  margin-top: var(--space-3);
 }
 
 .history-label {
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.75);
+  font-size: 13px;
+  color: var(--color-label-secondary);
 }
 
 .history-chip {
-  padding: 3px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.14);
-  color: #fff;
-  font-size: 12px;
+  padding: 5px 12px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-label);
+  font-family: inherit;
+  font-size: 13px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background-color var(--motion-fast) var(--ease-out);
 }
 
 .history-chip:hover {
-  background: rgba(255, 255, 255, 0.26);
+  background: #e9e9ee;
 }
 
 .history-clear {
+  padding: 0;
   border: none;
-  background: transparent;
-  color: rgba(255, 255, 255, 0.7);
-  font-size: 12px;
+  background: none;
+  color: var(--color-label-secondary);
+  font-family: inherit;
+  font-size: 13px;
   cursor: pointer;
-  text-decoration: underline;
 }
 
-/* 主体布局 */
 .layout {
   display: flex;
-  gap: 16px;
   align-items: flex-start;
+  gap: var(--space-4);
+  margin-top: var(--space-5);
 }
 
 .sidebar {
-  width: 210px;
+  width: 240px;
   flex-shrink: 0;
-  position: sticky;
-  top: 84px;
 }
 
-.panel {
-  background: #fff;
-  border-radius: 14px;
-  border: 1px solid #f2f2f2;
-  box-shadow: 0 4px 16px rgba(17, 24, 39, 0.04);
+.side-card {
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
 }
 
-.category-panel {
-  padding: 18px 14px 14px;
-}
-
-.panel-head {
+.side-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 6px 12px;
+  margin-bottom: var(--space-3);
   font-size: 15px;
   font-weight: 600;
-  color: #222;
+  color: var(--color-label);
 }
 
-.link-btn {
+.side-all {
+  padding: 0;
   border: none;
   background: none;
-  padding: 0;
-  font-size: 13px;
-  color: #999;
+  color: var(--color-brand);
+  font-family: inherit;
+  font-size: 14px;
   cursor: pointer;
-  transition: color 0.2s;
 }
 
-.link-btn:hover {
-  color: #e02e24;
+.cat-tree {
+  --el-tree-node-hover-bg-color: var(--color-bg);
+  background: transparent;
+  color: var(--color-label);
+}
+
+.cat-tree :deep(.el-tree-node__content) {
+  height: 36px;
+  border-radius: 8px;
+  padding-right: var(--space-2);
+  transition: background-color var(--motion-fast) var(--ease-out);
+}
+
+.cat-tree :deep(.el-tree-node.is-current > .el-tree-node__content) {
+  background: var(--color-brand-tint);
+  color: var(--color-brand);
+  font-weight: 600;
 }
 
 .category-tip {
-  margin: 12px 6px 0;
-  padding-top: 12px;
-  border-top: 1px dashed #f0f0f0;
+  margin: var(--space-2) 0 0;
   font-size: 12px;
-  color: #bbb;
+  color: var(--color-label-tertiary);
 }
 
-/* 分类树 */
-.category-panel :deep(.el-tree) {
-  background: transparent;
-  --el-tree-node-hover-bg-color: #fff5f3;
-}
-
-.category-panel :deep(.el-tree-node__content) {
-  height: 36px;
-  border-radius: 8px;
-  padding-right: 8px;
-  font-size: 14px;
-  color: #555;
-}
-
-.category-panel :deep(.el-tree-node__content:hover) {
-  color: #e02e24;
-}
-
-.category-panel :deep(.el-tree-node.is-current > .el-tree-node__content) {
-  background: #fff1f0;
-  color: #e02e24;
-  font-weight: 600;
-}
-
-/* 右侧内容 */
 .content {
   flex: 1;
   min-width: 0;
 }
 
-.content-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 10px 16px;
-  margin-bottom: 16px;
-  background: #fff;
-  border-radius: 14px;
-  border: 1px solid #f2f2f2;
-  box-shadow: 0 4px 16px rgba(17, 24, 39, 0.04);
+/* iOS 分段控件 */
+.segmented {
+  display: inline-flex;
+  max-width: 100%;
+  padding: 3px;
+  border-radius: 10px;
+  background: #e3e3e8;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
-.result-info {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  min-width: 0;
+.segmented::-webkit-scrollbar {
+  display: none;
 }
 
-.result-title {
-  font-size: 15px;
-  font-weight: 600;
-  color: #222;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.result-count {
-  flex-shrink: 0;
-  font-size: 12px;
-  color: #999;
-}
-
-.sort-tabs {
-  display: flex;
-  gap: 4px;
-  flex-shrink: 0;
-}
-
-.sort-btn {
-  padding: 7px 13px;
+.segment {
+  height: 32px;
+  padding: 0 14px;
   border: none;
   border-radius: 8px;
   background: transparent;
-  color: #666;
-  font-size: 13px;
-  cursor: pointer;
-  transition: all 0.2s;
+  color: var(--color-label-secondary);
+  font-family: inherit;
+  font-size: 14px;
   white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--motion-fast) var(--ease-out),
+    color var(--motion-fast) var(--ease-out), box-shadow var(--motion-fast) var(--ease-out);
 }
 
-.sort-btn:hover {
-  color: #e02e24;
-  background: #fff5f3;
-}
-
-.sort-btn.active {
-  color: #e02e24;
-  background: #fff1f0;
+.segment.active {
+  background: var(--color-surface);
+  color: var(--color-label);
   font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
 }
 
-/* 价格 / 销量筛选 */
-.filter-panel {
+.filter-card {
   display: flex;
-  align-items: center;
   flex-wrap: wrap;
-  gap: 12px 20px;
-  padding: 12px 16px;
-  margin-bottom: 16px;
-  background: #fff;
-  border-radius: 14px;
-  border: 1px solid #f2f2f2;
-  box-shadow: 0 4px 16px rgba(17, 24, 39, 0.04);
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+  margin-top: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
 }
 
 .filter-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .filter-label {
-  font-size: 13px;
-  font-weight: 600;
-  color: #555;
-  white-space: nowrap;
+  font-size: 14px;
+  color: var(--color-label-secondary);
 }
 
 .filter-input {
-  width: 110px;
+  width: 96px;
 }
 
 .filter-input :deep(.el-input__wrapper) {
-  padding: 0 10px;
+  padding: 1px 10px;
+  border-radius: 10px;
+  background: var(--color-bg);
+  box-shadow: none;
+}
+
+.filter-input :deep(.el-input__inner) {
+  height: 32px;
 }
 
 .filter-sep {
-  color: #bbb;
+  color: var(--color-label-tertiary);
 }
 
 .filter-unit {
-  font-size: 12px;
-  color: #999;
+  font-size: 13px;
+  color: var(--color-label-secondary);
 }
 
 .filter-actions {
   display: flex;
-  gap: 8px;
+  align-items: center;
+  gap: var(--space-2);
   margin-left: auto;
 }
 
 .filter-apply {
-  height: 32px;
-  padding: 0 18px;
+  height: 34px;
+  padding: 0 16px;
   border: none;
-  border-radius: 8px;
-  background: linear-gradient(135deg, #ff6a3d, #e02e24);
+  border-radius: 10px;
+  background: var(--color-brand);
   color: #fff;
-  font-size: 13px;
+  font-family: inherit;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  transition: opacity 0.2s;
+  transition: opacity var(--motion-fast) var(--ease-out);
 }
 
 .filter-apply:hover {
-  opacity: 0.9;
+  opacity: 0.88;
 }
 
 .filter-reset {
-  height: 32px;
-  padding: 0 16px;
-  border: 1px solid #e8e8e8;
-  border-radius: 8px;
-  background: #fff;
-  color: #666;
-  font-size: 13px;
+  height: 34px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 10px;
+  background: var(--color-bg);
+  color: var(--color-label-secondary);
+  font-family: inherit;
+  font-size: 14px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background-color var(--motion-fast) var(--ease-out);
 }
 
 .filter-reset:hover {
-  border-color: #ffc9c0;
-  color: #e02e24;
+  background: #e9e9ee;
 }
 
-/* 商品卡片 */
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(206px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin-top: var(--space-4);
 }
 
 .product-card {
-  display: block;
-  background: #fff;
-  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-card);
   overflow: hidden;
-  border: 1px solid #f2f2f2;
-  transition: transform 0.25s, box-shadow 0.25s, border-color 0.25s;
+  background: var(--color-surface);
+  animation: rise var(--motion-base) var(--ease-out) backwards;
+  transition: transform var(--motion-fast) var(--ease-out),
+    box-shadow var(--motion-fast) var(--ease-out);
 }
 
 .product-card:hover {
-  transform: translateY(-4px);
-  border-color: #ffe0db;
-  box-shadow: 0 14px 28px rgba(224, 46, 36, 0.1);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
 }
 
 .thumb {
   position: relative;
-  width: 100%;
   aspect-ratio: 1 / 1;
-  background: #f7f8fa;
+  background: var(--color-bg);
   overflow: hidden;
 }
 
@@ -858,228 +789,227 @@ loadCategories()
   height: 100%;
   object-fit: cover;
   display: block;
-  transition: transform 0.35s;
+  transition: transform var(--motion-base) var(--ease-out);
 }
 
 .product-card:hover .thumb img {
-  transform: scale(1.05);
+  transform: scale(1.03);
 }
 
 .thumb-empty {
   width: 100%;
   height: 100%;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  color: #c0c4cc;
+  color: var(--color-label-tertiary);
   font-size: 12px;
-  background: linear-gradient(135deg, #fafbfc, #f2f3f5);
-}
-
-.ph-icon {
-  width: 34px;
-  height: 28px;
-  border: 2px solid #d9dde3;
-  border-radius: 6px;
-  position: relative;
-}
-
-.ph-icon::before {
-  content: '';
-  position: absolute;
-  left: 4px;
-  bottom: 4px;
-  width: 10px;
-  height: 10px;
-  background: #d9dde3;
-  clip-path: polygon(50% 0, 100% 100%, 0 100%);
-}
-
-.ph-icon::after {
-  content: '';
-  position: absolute;
-  right: 5px;
-  top: 5px;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #d9dde3;
+  background: #f7f7fa;
 }
 
 .badge {
   position: absolute;
-  top: 10px;
-  left: 10px;
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #ff6a3d, #e02e24);
-  color: #fff;
+  top: 8px;
+  left: 8px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: rgba(255, 149, 0, 0.16);
+  color: #c86a00;
   font-size: 11px;
   font-weight: 600;
-  box-shadow: 0 4px 10px rgba(224, 46, 36, 0.3);
 }
 
 .card-body {
-  padding: 12px 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  padding: 12px;
 }
 
 .title {
-  font-size: 14px;
-  line-height: 20px;
-  height: 40px;
-  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--color-label);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
-  color: #333;
+  overflow: hidden;
+  min-height: 38px;
 }
 
 .price-row {
-  margin-top: 10px;
   display: flex;
-  align-items: center;
-  gap: 8px;
+  align-items: baseline;
+  gap: 6px;
   flex-wrap: wrap;
 }
 
 .price {
-  color: #e02e24;
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 700;
-  line-height: 1;
+  color: var(--color-brand);
+  letter-spacing: -0.2px;
 }
 
 .price i {
   font-style: normal;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 12px;
   margin-right: 1px;
 }
 
 .group-chip {
-  padding: 2px 7px;
+  padding: 2px 6px;
   border-radius: 6px;
-  background: #fff1f0;
-  color: #e02e24;
+  background: rgba(255, 149, 0, 0.14);
+  color: #c86a00;
   font-size: 11px;
-  font-weight: 500;
 }
 
 .meta {
-  margin-top: 8px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  color: #a8abb2;
   font-size: 12px;
+  color: var(--color-label-secondary);
 }
 
 .meta-tag {
-  padding: 1px 6px;
-  border-radius: 4px;
-  border: 1px solid #ffe3df;
-  color: #f0654f;
-  font-size: 11px;
+  color: #1f9d63;
 }
 
-/* 骨架屏 */
+.empty-wrap {
+  margin-top: var(--space-4);
+  padding: var(--space-6) 0;
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.pager {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--space-5);
+}
+
+.pager :deep(.el-pagination) {
+  --el-pagination-button-bg-color: transparent;
+  --el-pagination-hover-color: var(--color-brand);
+  --el-pagination-font-size: 14px;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-1);
+}
+
+.pager :deep(.el-pager li),
+.pager :deep(.btn-prev),
+.pager :deep(.btn-next) {
+  border-radius: 8px;
+  background: var(--color-surface);
+}
+
+.pager :deep(.el-pager li.is-active) {
+  background: var(--color-brand);
+  color: #fff;
+}
+
 .skeleton-card {
-  pointer-events: none;
+  padding: 0;
+  animation: none;
+}
+
+.skeleton-card .thumb.sk {
+  aspect-ratio: 1 / 1;
+  border-radius: 0;
 }
 
 .sk {
-  background: linear-gradient(90deg, #f2f3f5 25%, #e9ebef 37%, #f2f3f5 63%);
-  background-size: 400% 100%;
-  animation: shimmer 1.3s infinite;
-}
-
-.skeleton-card .thumb {
-  border-radius: 0;
+  background: #ececf1;
+  border-radius: 8px;
+  animation: pulse 1.4s ease-in-out infinite;
 }
 
 .sk-line {
   height: 12px;
-  border-radius: 6px;
   margin-bottom: 10px;
-}
-
-.w90 {
-  width: 90%;
-}
-
-.w60 {
-  width: 60%;
 }
 
 .w40 {
   width: 40%;
 }
 
-@keyframes shimmer {
-  0% {
-    background-position: 100% 50%;
+.w60 {
+  width: 60%;
+}
+
+.w90 {
+  width: 90%;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
   }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pulse {
+  0%,
   100% {
-    background-position: 0 50%;
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
   }
 }
 
-.empty-wrap {
-  background: #fff;
-  border-radius: 14px;
-  padding: 40px 0;
-  border: 1px solid #f2f2f2;
+@media (max-width: 1024px) {
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
-.pager {
-  margin-top: 24px;
-  display: flex;
-  justify-content: center;
+@media (min-width: 1025px) {
+  .side-card {
+    position: sticky;
+    top: 72px;
+  }
 }
 
 @media (max-width: 768px) {
-  .hero {
-    flex-direction: column;
-    align-items: stretch;
-    padding: 24px;
-  }
-
-  .hero-search {
-    width: 100%;
+  .page-head h1 {
+    font-size: 28px;
   }
 
   .layout {
     flex-direction: column;
+    gap: var(--space-3);
   }
 
   .sidebar {
     width: 100%;
-    position: static;
   }
 
-  .content-head {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
+  .cat-tree {
+    max-height: 240px;
+    overflow-y: auto;
   }
 
-  .sort-tabs {
-    flex-wrap: wrap;
-  }
-
-  .filter-panel {
-    align-items: flex-start;
-  }
-
-  .filter-input {
-    width: 96px;
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .filter-actions {
     width: 100%;
     margin-left: 0;
+  }
+
+  .filter-apply,
+  .filter-reset {
+    flex: 1;
   }
 }
 </style>

@@ -430,23 +430,21 @@ watch(() => route.params.id, fetchDetail, { immediate: true })
 
 <template>
   <div class="product-detail-page">
-    <el-breadcrumb separator="/" class="breadcrumb">
-      <el-breadcrumb-item :to="{ path: '/' }">首页</el-breadcrumb-item>
-      <el-breadcrumb-item :to="{ path: '/products' }">全部商品</el-breadcrumb-item>
-      <el-breadcrumb-item>{{ detail?.title || '商品详情' }}</el-breadcrumb-item>
-    </el-breadcrumb>
+    <router-link to="/products" class="back-link">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="m15 6-6 6 6 6" />
+      </svg>
+      全部商品
+    </router-link>
 
     <!-- 加载骨架 -->
-    <div v-if="loading" class="panel main-panel">
-      <div class="main">
-        <div class="gallery">
-          <div class="main-image sk-block" />
-        </div>
-        <div class="info">
+    <div v-if="loading" class="panel skeleton-panel">
+      <div class="skeleton-grid">
+        <div class="sk sk-image" />
+        <div class="skeleton-info">
           <div class="sk sk-line w80" />
           <div class="sk sk-line w50" />
           <div class="sk sk-price" />
-          <div class="sk sk-line w40" />
           <div class="sk sk-line w70" />
           <div class="sk sk-button" />
         </div>
@@ -454,8 +452,8 @@ watch(() => route.params.id, fetchDetail, { immediate: true })
     </div>
 
     <template v-else-if="detail">
-      <div class="panel main-panel">
-        <div class="main">
+      <section class="panel product-panel">
+        <div class="product-main">
           <div class="gallery">
             <div class="main-image">
               <img
@@ -464,10 +462,7 @@ watch(() => route.params.id, fetchDetail, { immediate: true })
                 :alt="detail.title"
                 @error="markBroken(gallery[activeImage])"
               />
-              <div v-else class="image-empty">
-                <span class="ph-icon" />
-                <span>暂无图片</span>
-              </div>
+              <div v-else class="image-empty">暂无图片</div>
             </div>
             <div v-if="gallery.length > 1" class="thumbs">
               <button
@@ -489,33 +484,28 @@ watch(() => route.params.id, fetchDetail, { immediate: true })
             <p v-if="detail.subtitle" class="subtitle">{{ detail.subtitle }}</p>
 
             <div class="price-panel">
-              <div class="price-main">
-                <span class="price-label">到手价</span>
-                <span v-if="displayPrice != null" class="price">
-                  <i>¥</i>{{ displayPrice }}
-                </span>
-                <span v-else class="price-empty">暂无报价</span>
-              </div>
-              <div class="price-side">
-                <span v-if="grouponOfSelectedSku" class="groupon-badge">
-                  拼团价 ¥{{ grouponOfSelectedSku.groupPrice }}
-                </span>
-                <span v-if="selectedSku" class="selected-tip">
-                  已选：{{ formatSpecs(selectedSku.specs) }}
-                </span>
-              </div>
+              <span class="price-label">到手价</span>
+              <span v-if="displayPrice != null" class="price">
+                <i>¥</i>{{ displayPrice }}
+              </span>
+              <span v-else class="price-empty">暂无报价</span>
+              <span v-if="grouponOfSelectedSku" class="groupon-badge">
+                拼团价 ¥{{ grouponOfSelectedSku.groupPrice }}
+              </span>
             </div>
 
             <div class="meta-chips">
               <span class="meta-chip">已售 {{ detail.sales ?? 0 }}</span>
-              <span class="meta-chip">店铺：{{ detail.shopName || '-' }}</span>
+              <span class="meta-chip">{{ detail.shopName || '-' }}</span>
               <span v-if="shippingText" class="meta-chip">{{ shippingText }}</span>
             </div>
 
             <div class="sku-section">
               <div class="section-label">
                 选择规格
-                <span v-if="selectedSku" class="section-value">{{ formatSpecs(selectedSku.specs) }}</span>
+                <span v-if="selectedSku" class="section-value">
+                  {{ formatSpecs(selectedSku.specs) }}
+                </span>
               </div>
               <div class="sku-list">
                 <button
@@ -561,10 +551,13 @@ watch(() => route.params.id, fetchDetail, { immediate: true })
                 class="favorite-btn"
                 :class="{ active: favorited }"
                 :disabled="favoriteLoading"
+                :aria-label="favorited ? '取消收藏' : '收藏'"
                 @click="toggleFavorite"
               >
-                <span class="heart">{{ favorited ? '♥' : '♡' }}</span>
-                {{ favorited ? '已收藏' : '收藏' }}
+                <svg class="heart" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 20s-7-4.35-7-9a4 4 0 0 1 7-2.65A4 4 0 0 1 19 11c0 4.65-7 9-7 9Z" />
+                </svg>
+                <span class="favorite-text">{{ favorited ? '已收藏' : '收藏' }}</span>
               </button>
               <button
                 type="button"
@@ -572,20 +565,6 @@ watch(() => route.params.id, fetchDetail, { immediate: true })
                 :disabled="!selectedSku || adding"
                 @click="handleAddCart"
               >
-                <svg
-                  viewBox="0 0 24 24"
-                  width="18"
-                  height="18"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <circle cx="9" cy="20" r="1.5" />
-                  <circle cx="18" cy="20" r="1.5" />
-                  <path d="M3 3h2l2.4 12.2a2 2 0 0 0 2 1.8h7.7a2 2 0 0 0 2-1.6L21 7H6" />
-                </svg>
                 {{ adding ? '加入中…' : '加入购物车' }}
               </button>
               <button type="button" class="cart-page-btn" @click="router.push('/cart')">
@@ -594,19 +573,28 @@ watch(() => route.params.id, fetchDetail, { immediate: true })
             </div>
 
             <ul class="services">
-              <li><span class="dot" />正品保障</li>
-              <li><span class="dot" />极速发货</li>
-              <li><span class="dot" />七天无理由退货</li>
+              <li>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 13 4 4L19 7" /></svg>
+                正品保障
+              </li>
+              <li>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 13 4 4L19 7" /></svg>
+                极速发货
+              </li>
+              <li>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 13 4 4L19 7" /></svg>
+                七天无理由退货
+              </li>
             </ul>
           </div>
         </div>
-      </div>
+      </section>
 
-      <div v-if="grouponRows.length" class="panel section-card">
+      <section v-if="grouponRows.length" class="panel section-card">
         <div class="section-head">拼团活动</div>
         <div v-for="row in grouponRows" :key="row.id" class="groupon-row">
           <span class="groupon-tag">拼团</span>
-          <span class="groupon-specs">规格：{{ row.specs }}</span>
+          <span class="groupon-specs">{{ row.specs }}</span>
           <span class="groupon-price">¥{{ row.groupPrice }}</span>
           <span class="groupon-desc">{{ row.targetCount }} 人成团</span>
           <span v-if="row.expireHours" class="groupon-desc">
@@ -621,9 +609,9 @@ watch(() => route.params.id, fetchDetail, { immediate: true })
             </button>
           </span>
         </div>
-      </div>
+      </section>
 
-      <div class="panel section-card review-card">
+      <section class="panel section-card">
         <div class="section-head">
           商品评价
           <span v-if="reviewStat?.total" class="section-count">共 {{ reviewStat.total }} 条</span>
@@ -726,13 +714,13 @@ watch(() => route.params.id, fetchDetail, { immediate: true })
             @current-change="handleReviewPageChange"
           />
         </div>
-      </div>
+      </section>
 
-      <div class="panel section-card">
+      <section class="panel section-card">
         <div class="section-head">商品详情</div>
         <div v-if="detail.details" class="details-text">{{ detail.details }}</div>
         <el-empty v-else description="暂无详情" :image-size="80" />
-      </div>
+      </section>
     </template>
 
     <div v-else class="panel empty-panel">
@@ -824,41 +812,54 @@ watch(() => route.params.id, fetchDetail, { immediate: true })
   width: 100%;
 }
 
-.breadcrumb {
-  margin-bottom: 16px;
-  font-size: 13px;
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 36px;
+  margin-bottom: var(--space-3);
+  color: var(--color-brand);
+  font-size: 15px;
+}
+
+.back-link svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .panel {
-  background: #fff;
-  border-radius: 14px;
-  border: 1px solid #f2f2f2;
-  box-shadow: 0 4px 16px rgba(17, 24, 39, 0.04);
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
 }
 
-.main-panel {
-  padding: 28px;
-  margin-bottom: 16px;
+.product-panel {
+  padding: var(--space-5);
 }
 
-.main {
+.product-main {
   display: flex;
-  gap: 36px;
+  gap: var(--space-6);
+  align-items: flex-start;
 }
 
-/* 图集 */
 .gallery {
-  width: 420px;
+  width: 44%;
   flex-shrink: 0;
 }
 
 .main-image {
-  width: 420px;
-  height: 420px;
-  border-radius: 12px;
+  aspect-ratio: 1 / 1;
+  border-radius: var(--radius-card);
   overflow: hidden;
-  background: #f7f8fa;
-  border: 1px solid #f2f2f2;
+  background: var(--color-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .main-image img {
@@ -866,81 +867,40 @@ watch(() => route.params.id, fetchDetail, { immediate: true })
   height: 100%;
   object-fit: cover;
   display: block;
-  transition: transform 0.35s;
-}
-
-.main-image:hover img {
-  transform: scale(1.06);
 }
 
 .image-empty {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  color: #c0c4cc;
+  color: var(--color-label-tertiary);
   font-size: 13px;
-  background: linear-gradient(135deg, #fafbfc, #f2f3f5);
-}
-
-.ph-icon {
-  width: 44px;
-  height: 36px;
-  border: 2px solid #d9dde3;
-  border-radius: 8px;
-  position: relative;
-}
-
-.ph-icon::before {
-  content: '';
-  position: absolute;
-  left: 6px;
-  bottom: 5px;
-  width: 13px;
-  height: 13px;
-  background: #d9dde3;
-  clip-path: polygon(50% 0, 100% 100%, 0 100%);
-}
-
-.ph-icon::after {
-  content: '';
-  position: absolute;
-  right: 6px;
-  top: 6px;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #d9dde3;
 }
 
 .thumbs {
-  margin-top: 12px;
   display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.thumbs::-webkit-scrollbar {
+  display: none;
 }
 
 .thumb {
   width: 64px;
   height: 64px;
+  flex-shrink: 0;
   padding: 0;
   border: 2px solid transparent;
-  border-radius: 10px;
+  border-radius: 12px;
   overflow: hidden;
+  background: var(--color-bg);
   cursor: pointer;
-  background: #f7f8fa;
-  transition: border-color 0.2s;
-}
-
-.thumb:hover {
-  border-color: #ffb3ab;
+  transition: border-color var(--motion-fast) var(--ease-out);
 }
 
 .thumb.active {
-  border-color: #e02e24;
+  border-color: var(--color-brand);
 }
 
 .thumb img {
@@ -954,10 +914,9 @@ watch(() => route.params.id, fetchDetail, { immediate: true })
   display: block;
   width: 100%;
   height: 100%;
-  background: linear-gradient(135deg, #fafbfc, #f2f3f5);
+  background: #ececf1;
 }
 
-/* 右侧信息 */
 .info {
   flex: 1;
   min-width: 0;
@@ -966,116 +925,96 @@ watch(() => route.params.id, fetchDetail, { immediate: true })
 .title {
   margin: 0;
   font-size: 24px;
-  line-height: 32px;
-  color: #222;
+  line-height: 1.3;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  color: var(--color-label);
 }
 
 .subtitle {
-  margin: 10px 0 0;
-  color: #909399;
+  margin: var(--space-2) 0 0;
   font-size: 14px;
+  color: var(--color-label-secondary);
 }
 
 .price-panel {
-  margin-top: 18px;
-  padding: 16px 20px;
-  border-radius: 12px;
-  background: linear-gradient(120deg, #fff6f4, #ffece8);
-  border: 1px solid #ffe0da;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.price-main {
   display: flex;
   align-items: baseline;
   gap: 10px;
+  flex-wrap: wrap;
+  margin-top: var(--space-4);
+  padding: 14px var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--color-bg);
 }
 
 .price-label {
   font-size: 13px;
-  color: #a06a63;
+  color: var(--color-label-secondary);
 }
 
 .price {
-  color: #e02e24;
-  font-size: 34px;
+  font-size: 30px;
   font-weight: 700;
-  line-height: 1;
+  letter-spacing: -0.5px;
+  color: var(--color-brand);
 }
 
 .price i {
   font-style: normal;
-  font-size: 18px;
-  font-weight: 600;
+  font-size: 16px;
   margin-right: 2px;
 }
 
 .price-empty {
-  color: #a06a63;
-  font-size: 18px;
-}
-
-.price-side {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 6px;
+  font-size: 16px;
+  color: var(--color-label-secondary);
 }
 
 .groupon-badge {
+  margin-left: auto;
   padding: 4px 10px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #ff6a3d, #e02e24);
-  color: #fff;
-  font-size: 12px;
+  border-radius: 8px;
+  background: rgba(255, 149, 0, 0.16);
+  color: #c86a00;
+  font-size: 13px;
   font-weight: 600;
-  box-shadow: 0 4px 10px rgba(224, 46, 36, 0.25);
-}
-
-.selected-tip {
-  font-size: 12px;
-  color: #a06a63;
-  max-width: 260px;
-  text-align: right;
 }
 
 .meta-chips {
-  margin-top: 16px;
   display: flex;
-  gap: 10px;
   flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
 }
 
 .meta-chip {
-  padding: 5px 12px;
-  border-radius: 999px;
-  background: #f7f8fa;
-  color: #777;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--color-bg);
+  color: var(--color-label-secondary);
   font-size: 12px;
 }
 
 .sku-section,
 .quantity-section {
-  margin-top: 22px;
+  margin-top: var(--space-5);
 }
 
 .section-label {
   display: flex;
   align-items: baseline;
-  gap: 10px;
-  font-size: 14px;
-  color: #333;
+  gap: var(--space-2);
+  margin-bottom: 10px;
+  font-size: 15px;
   font-weight: 600;
-  margin-bottom: 12px;
+  color: var(--color-label);
 }
 
 .section-value {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 400;
-  color: #e02e24;
+  color: var(--color-label-secondary);
 }
 
 .sku-list {
@@ -1085,554 +1024,379 @@ watch(() => route.params.id, fetchDetail, { immediate: true })
 }
 
 .sku-btn {
-  position: relative;
-  min-width: 128px;
-  padding: 11px 16px;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 3px;
-  border: 1px solid #e8e8e8;
-  border-radius: 10px;
-  background: #fafafa;
+  gap: 2px;
+  padding: 10px 14px;
+  border: 1.5px solid transparent;
+  border-radius: 12px;
+  background: var(--color-bg);
+  color: var(--color-label);
+  font-family: inherit;
+  text-align: left;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: border-color var(--motion-fast) var(--ease-out),
+    background-color var(--motion-fast) var(--ease-out);
 }
 
 .sku-btn:hover {
-  border-color: #ff9d90;
-  background: #fff8f7;
+  background: #e9e9ee;
 }
 
 .sku-btn.active {
-  border-color: #e02e24;
-  background: #fff5f3;
-  box-shadow: 0 4px 12px rgba(224, 46, 36, 0.12);
-}
-
-.sku-btn.active::after {
-  content: '✓';
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 18px;
-  height: 18px;
-  border-radius: 0 9px 0 9px;
-  background: #e02e24;
-  color: #fff;
-  font-size: 11px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  border-color: var(--color-brand);
+  background: var(--color-brand-tint);
 }
 
 .sku-btn.disabled {
-  color: #c0c4cc;
-  background: #f5f7fa;
-  border-color: #eee;
+  opacity: 0.45;
   cursor: not-allowed;
-  opacity: 0.7;
 }
 
 .sku-specs {
   font-size: 14px;
-  color: #333;
-}
-
-.sku-btn.disabled .sku-specs {
-  color: #c0c4cc;
-}
-
-.sku-price {
-  color: #e02e24;
-  font-size: 13px;
   font-weight: 600;
 }
 
-.sku-btn.disabled .sku-price {
-  color: #c0c4cc;
+.sku-price {
+  font-size: 13px;
+  color: var(--color-brand);
 }
 
 .sku-stock {
   font-size: 12px;
-  color: #a8abb2;
+  color: var(--color-label-secondary);
+}
+
+.muted {
+  font-size: 13px;
+  color: var(--color-label-secondary);
+}
+
+.stock-warning {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--color-brand);
 }
 
 .quantity-row {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: var(--space-3);
+}
+
+.quantity-row :deep(.el-input-number) {
+  width: 140px;
+}
+
+.quantity-row :deep(.el-input__wrapper) {
+  border-radius: 10px;
+  background: var(--color-bg);
+  box-shadow: none;
 }
 
 .stock-tip {
-  color: #a8abb2;
   font-size: 13px;
+  color: var(--color-label-secondary);
 }
 
 .actions {
-  margin-top: 26px;
   display: flex;
-  align-items: center;
-  gap: 12px;
   flex-wrap: wrap;
-}
-
-.cart-page-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 48px;
-  padding: 0 28px;
-  border: 1px solid #ffd0c9;
-  border-radius: 999px;
-  background: #fff7f5;
-  color: #e02e24;
-  font-size: 15px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.cart-page-btn:hover {
-  background: #fff1f0;
-  border-color: #e02e24;
+  gap: 10px;
+  margin-top: var(--space-5);
 }
 
 .favorite-btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  height: 48px;
-  padding: 0 22px;
-  border-radius: 999px;
-  border: 1px solid #ffd0c9;
-  background: #fff;
-  color: #e02e24;
-  font-size: 14px;
+  height: 44px;
+  padding: 0 var(--space-4);
+  border: none;
+  border-radius: 12px;
+  background: var(--color-bg);
+  color: var(--color-label);
+  font-family: inherit;
+  font-size: 15px;
   cursor: pointer;
-  transition: all 0.2s;
-}
-
-.favorite-btn:hover {
-  background: #fff5f3;
+  transition: background-color var(--motion-fast) var(--ease-out),
+    color var(--motion-fast) var(--ease-out);
 }
 
 .favorite-btn.active {
-  background: #fff1f0;
-  border-color: #e02e24;
-  font-weight: 600;
+  color: var(--color-brand);
+  background: var(--color-brand-tint);
 }
 
-.favorite-btn .heart {
-  font-size: 18px;
-  line-height: 1;
+.heart {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+
+.favorite-btn.active .heart {
+  fill: currentColor;
 }
 
 .add-cart-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-width: 220px;
-  height: 48px;
-  padding: 0 32px;
+  flex: 1;
+  min-width: 180px;
+  height: 44px;
   border: none;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #ff6a3d, #e02e24);
+  border-radius: 12px;
+  background: var(--color-brand);
   color: #fff;
+  font-family: inherit;
   font-size: 16px;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 10px 22px rgba(224, 46, 36, 0.28);
-  transition: transform 0.2s, box-shadow 0.2s, opacity 0.2s;
+  transition: opacity var(--motion-fast) var(--ease-out);
 }
 
-.add-cart-btn:hover:not(:disabled) {
-  transform: translateY(-2px);
-  box-shadow: 0 14px 28px rgba(224, 46, 36, 0.34);
+.add-cart-btn:hover {
+  opacity: 0.9;
 }
 
 .add-cart-btn:disabled {
-  background: #f0b8b3;
-  box-shadow: none;
+  opacity: 0.45;
   cursor: not-allowed;
 }
 
+.cart-page-btn {
+  height: 44px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 12px;
+  background: var(--color-bg);
+  color: var(--color-label);
+  font-family: inherit;
+  font-size: 15px;
+  cursor: pointer;
+  transition: background-color var(--motion-fast) var(--ease-out);
+}
+
+.cart-page-btn:hover {
+  background: #e9e9ee;
+}
+
 .services {
-  margin: 24px 0 0;
-  padding: 14px 18px;
-  list-style: none;
   display: flex;
-  gap: 28px;
   flex-wrap: wrap;
-  background: #fafbfc;
-  border-radius: 10px;
-  color: #888;
-  font-size: 13px;
+  gap: var(--space-4);
+  margin: var(--space-5) 0 0;
+  padding: 0;
+  list-style: none;
 }
 
 .services li {
   display: flex;
   align-items: center;
   gap: 6px;
+  font-size: 13px;
+  color: var(--color-label-secondary);
 }
 
-.dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #35b26b;
+.services svg {
+  width: 16px;
+  height: 16px;
+  color: #34c759;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-/* 底部卡片 */
 .section-card {
-  padding: 22px 24px;
-  margin-bottom: 16px;
+  margin-top: var(--space-4);
+  padding: var(--space-5);
 }
 
 .section-head {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 16px;
-  font-size: 16px;
-  font-weight: 600;
-  color: #222;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+  color: var(--color-label);
 }
 
-.section-head::before {
-  content: '';
-  width: 4px;
-  height: 16px;
-  border-radius: 2px;
-  background: linear-gradient(180deg, #ff6a3d, #e02e24);
+.section-count {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--color-label-secondary);
 }
 
 .groupon-row {
   display: flex;
   align-items: center;
-  gap: 14px;
   flex-wrap: wrap;
-  padding: 12px 16px;
-  margin-bottom: 10px;
-  border-radius: 10px;
-  background: #fff8f7;
-  border: 1px solid #ffe6e1;
-  font-size: 14px;
-  color: #666;
+  gap: 10px;
+  padding: 14px 0;
+  border-top: 1px solid var(--color-separator);
 }
 
-.groupon-row:last-child {
-  margin-bottom: 0;
+.groupon-row:first-of-type {
+  padding-top: 0;
+  border-top: none;
 }
 
 .groupon-tag {
-  padding: 2px 9px;
+  padding: 2px 8px;
   border-radius: 6px;
-  background: linear-gradient(135deg, #ff6a3d, #e02e24);
-  color: #fff;
+  background: var(--color-brand-tint);
+  color: var(--color-brand);
   font-size: 12px;
   font-weight: 600;
 }
 
+.groupon-specs {
+  font-size: 14px;
+  color: var(--color-label);
+}
+
 .groupon-price {
-  color: #e02e24;
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 700;
+  color: var(--color-brand);
 }
 
 .groupon-desc {
-  color: #999;
   font-size: 13px;
+  color: var(--color-label-secondary);
 }
 
 .groupon-actions {
-  margin-left: auto;
   display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-shrink: 0;
+  gap: var(--space-2);
+  margin-left: auto;
 }
 
 .groupon-join,
 .groupon-start {
-  height: 30px;
-  padding: 0 16px;
-  border-radius: 999px;
-  font-size: 12px;
+  height: 34px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 14px;
   cursor: pointer;
-  transition: all 0.2s;
-  white-space: nowrap;
 }
 
 .groupon-join {
-  border: 1px solid #ffd0c9;
-  background: #fff;
-  color: #e02e24;
-}
-
-.groupon-join:hover {
-  background: #fff1f0;
+  background: var(--color-bg);
+  color: var(--color-label);
 }
 
 .groupon-start {
-  border: none;
-  background: linear-gradient(135deg, #ff6a3d, #e02e24);
+  background: var(--color-brand);
   color: #fff;
-  font-weight: 500;
-  box-shadow: 0 4px 12px rgba(224, 46, 36, 0.24);
-}
-
-.groupon-start:hover {
-  transform: translateY(-1px);
-}
-
-/* 拼团弹窗 */
-.instance-dialog {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-height: 80px;
-}
-
-.instance-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  padding: 12px 14px;
-  border-radius: 10px;
-  border: 1px solid #f2f2f2;
-  background: #fcfcfd;
-}
-
-.instance-main {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-
-.instance-top {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.instance-leader {
-  font-size: 14px;
   font-weight: 600;
-  color: #333;
 }
 
-.instance-tag {
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: #fff1f0;
-  color: #e02e24;
-  font-size: 11px;
-}
-
-.instance-meta {
-  font-size: 12px;
-  color: #a8abb2;
-}
-
-.instance-join {
-  flex-shrink: 0;
-  height: 30px;
-  padding: 0 16px;
-  border: none;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #ff6a3d, #e02e24);
-  color: #fff;
-  font-size: 12px;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.instance-empty {
-  padding: 20px 0;
-  text-align: center;
-  font-size: 13px;
-  color: #a8abb2;
-}
-
-.groupon-dialog {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.dialog-summary {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  padding: 12px 14px;
-  border-radius: 10px;
-  background: #fff7f5;
-}
-
-.dialog-price {
-  font-size: 20px;
-  font-weight: 700;
-  color: #e02e24;
-}
-
-.dialog-desc {
-  font-size: 12px;
-  color: #909399;
-}
-
-.dialog-row {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.dialog-label {
-  font-size: 13px;
-  color: #666;
-}
-
-.dialog-link {
-  font-size: 12px;
-  color: #e02e24;
-}
-
-.dialog-total {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  padding-top: 12px;
-  border-top: 1px dashed #f0f0f0;
-  font-size: 13px;
-  color: #666;
-}
-
-.dialog-total span {
-  font-size: 22px;
-  font-weight: 700;
-  color: #e02e24;
-}
-
-/* 库存提示 */
-.stock-warning {
-  margin: 12px 0 0;
-  font-size: 13px;
-  color: #e6a23c;
-}
-
-.section-count {
-  font-size: 12px;
-  font-weight: 400;
-  color: #a8abb2;
-}
-
-/* 商品评价 */
 .review-summary {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 32px;
-  padding: 16px 20px;
-  margin-bottom: 8px;
-  border-radius: 12px;
-  background: linear-gradient(120deg, #fff9f4, #fff4f1);
-  border: 1px solid #ffefe8;
+  gap: var(--space-5);
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--color-bg);
 }
 
 .review-score {
   display: flex;
   align-items: center;
-  gap: 14px;
-  flex-shrink: 0;
+  gap: var(--space-3);
 }
 
 .score-num {
-  font-size: 36px;
+  font-size: 34px;
   font-weight: 700;
-  color: #e02e24;
-  line-height: 1;
+  letter-spacing: -1px;
+  color: var(--color-label);
 }
 
 .score-meta {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 2px;
 }
 
 .stars {
   display: inline-flex;
-  gap: 1px;
-  line-height: 1;
+  gap: 2px;
 }
 
 .star {
-  font-size: 14px;
-  color: #e4e7ed;
+  font-size: 13px;
+  color: #d1d1d6;
 }
 
 .star.active {
-  color: #ff8f1f;
+  color: #ff9500;
 }
 
 .score-label {
   font-size: 12px;
-  color: #a8abb2;
+  color: var(--color-label-secondary);
 }
 
 .review-filters {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .review-filter {
-  padding: 6px 12px;
-  border: 1px solid #ffe0d8;
-  border-radius: 999px;
-  background: #fff;
-  color: #666;
-  font-size: 12px;
+  height: 32px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 8px;
+  background: var(--color-surface);
+  color: var(--color-label-secondary);
+  font-family: inherit;
+  font-size: 13px;
   cursor: pointer;
-  transition: all 0.2s;
-}
-
-.review-filter em {
-  margin-left: 3px;
-  font-style: normal;
-  color: #a8abb2;
-}
-
-.review-filter:hover:not(:disabled) {
-  border-color: #e02e24;
-  color: #e02e24;
+  transition: background-color var(--motion-fast) var(--ease-out),
+    color var(--motion-fast) var(--ease-out);
 }
 
 .review-filter.active {
-  border-color: #e02e24;
-  background: #fff1f0;
-  color: #e02e24;
+  background: var(--color-brand);
+  color: #fff;
   font-weight: 600;
 }
 
-.review-filter.active em {
-  color: #e02e24;
+.review-filter:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
-.review-filter:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+.review-filter em {
+  margin-left: 4px;
+  font-style: normal;
+  opacity: 0.8;
 }
 
 .review-list {
   min-height: 80px;
-  margin-top: 6px;
+  margin-top: var(--space-2);
 }
 
 .review-item {
-  padding: 16px 4px;
-  border-bottom: 1px dashed #f0f0f0;
+  padding: var(--space-4) 0;
+  border-bottom: 1px solid var(--color-separator);
 }
 
 .review-item:last-child {
@@ -1642,63 +1406,58 @@ watch(() => route.params.id, fetchDetail, { immediate: true })
 .review-head {
   display: flex;
   align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 .review-avatar {
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   object-fit: cover;
-  flex-shrink: 0;
-  background: #f5f7fa;
 }
 
 .avatar-fallback {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #ffb199, #e02e24);
-  color: #fff;
+  background: var(--color-bg);
+  color: var(--color-label-secondary);
   font-size: 13px;
-  font-weight: 600;
 }
 
 .review-name {
-  font-size: 13px;
-  font-weight: 500;
-  color: #333;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-label);
 }
 
 .review-date {
   margin-left: auto;
   font-size: 12px;
-  color: #c0c4cc;
+  color: var(--color-label-tertiary);
 }
 
 .review-content {
-  margin: 10px 0 0 40px;
+  margin: 10px 0 0;
   font-size: 14px;
-  line-height: 1.7;
-  color: #555;
-  word-break: break-word;
+  line-height: 1.6;
+  color: var(--color-label);
+  white-space: pre-wrap;
 }
 
 .review-images {
   display: flex;
-  gap: 8px;
-  margin: 10px 0 0 40px;
   flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: 10px;
 }
 
 .review-image {
-  width: 68px;
-  height: 68px;
-  border-radius: 8px;
+  width: 72px;
+  height: 72px;
+  border-radius: 10px;
   overflow: hidden;
-  background: #f5f7fa;
-  border: 1px solid #f2f2f2;
+  background: var(--color-bg);
 }
 
 .review-image img {
@@ -1712,127 +1471,307 @@ watch(() => route.params.id, fetchDetail, { immediate: true })
   display: block;
   width: 100%;
   height: 100%;
-  background: linear-gradient(135deg, #fafbfc, #f2f3f5);
+  background: #ececf1;
 }
 
 .review-more {
-  align-self: flex-end;
-  font-size: 12px;
-  color: #a8abb2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 10px;
+  background: var(--color-bg);
+  color: var(--color-label-secondary);
+  font-size: 14px;
 }
 
 .review-pager {
-  margin-top: 12px;
   display: flex;
-  justify-content: flex-end;
+  justify-content: center;
+  margin-top: var(--space-3);
+}
+
+.review-pager :deep(.el-pager li),
+.review-pager :deep(.btn-prev),
+.review-pager :deep(.btn-next) {
+  border-radius: 8px;
 }
 
 .details-text {
-  white-space: pre-wrap;
-  word-break: break-word;
-  color: #606266;
   font-size: 14px;
-  line-height: 1.9;
+  line-height: 1.7;
+  color: var(--color-label);
+  white-space: pre-wrap;
 }
 
 .empty-panel {
-  padding: 40px 0;
+  padding: 48px 0;
 }
 
-.muted {
-  color: #909399;
+/* 弹层 */
+:deep(.el-dialog) {
+  border-radius: 20px;
 }
 
-/* 骨架屏 */
+:deep(.el-dialog__title) {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.instance-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 12px 0;
+  border-bottom: 1px solid var(--color-separator);
+}
+
+.instance-row:last-child {
+  border-bottom: none;
+}
+
+.instance-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.instance-leader {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-label);
+}
+
+.instance-tag {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(255, 149, 0, 0.16);
+  color: #c86a00;
+  font-size: 12px;
+}
+
+.instance-meta {
+  font-size: 12px;
+  color: var(--color-label-secondary);
+}
+
+.instance-join {
+  height: 34px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 10px;
+  background: var(--color-brand);
+  color: #fff;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.instance-empty {
+  padding: var(--space-6) 0;
+  text-align: center;
+  color: var(--color-label-secondary);
+  font-size: 14px;
+}
+
+.groupon-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.dialog-summary {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.dialog-label {
+  font-size: 14px;
+  color: var(--color-label-secondary);
+}
+
+.dialog-price {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--color-brand);
+}
+
+.dialog-desc {
+  font-size: 13px;
+  color: var(--color-label-secondary);
+}
+
+.dialog-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.dialog-link {
+  font-size: 14px;
+  color: var(--color-brand);
+}
+
+.dialog-total {
+  text-align: right;
+  font-size: 14px;
+  color: var(--color-label-secondary);
+}
+
+.dialog-total span {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--color-brand);
+}
+
+/* 骨架 */
+.skeleton-panel {
+  padding: var(--space-5);
+}
+
+.skeleton-grid {
+  display: flex;
+  gap: var(--space-6);
+}
+
+.skeleton-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
 .sk {
-  background: linear-gradient(90deg, #f2f3f5 25%, #e9ebef 37%, #f2f3f5 63%);
-  background-size: 400% 100%;
-  animation: shimmer 1.3s infinite;
+  background: #ececf1;
+  border-radius: 10px;
+  animation: pulse 1.4s ease-in-out infinite;
 }
 
-.sk-block {
-  border-radius: 12px;
+.sk-image {
+  width: 44%;
+  aspect-ratio: 1 / 1;
+  border-radius: var(--radius-card);
 }
 
 .sk-line {
   height: 14px;
-  border-radius: 7px;
-  margin-bottom: 16px;
 }
 
 .sk-price {
-  height: 78px;
-  border-radius: 12px;
-  margin: 24px 0;
+  width: 50%;
+  height: 48px;
 }
 
 .sk-button {
   width: 220px;
-  height: 48px;
-  border-radius: 999px;
-  margin-top: 26px;
-}
-
-.w80 {
-  width: 80%;
-}
-
-.w70 {
-  width: 70%;
-}
-
-.w50 {
-  width: 50%;
+  height: 44px;
 }
 
 .w40 {
   width: 40%;
 }
 
-@keyframes shimmer {
-  0% {
-    background-position: 100% 50%;
-  }
+.w50 {
+  width: 50%;
+}
+
+.w70 {
+  width: 70%;
+}
+
+.w80 {
+  width: 80%;
+}
+
+@keyframes pulse {
+  0%,
   100% {
-    background-position: 0 50%;
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
   }
 }
 
 @media (max-width: 900px) {
-  .main {
+  .product-detail-page {
+    padding-bottom: 96px;
+  }
+
+  .product-panel {
+    padding: var(--space-4);
+  }
+
+  .product-main {
     flex-direction: column;
+    gap: var(--space-4);
   }
 
   .gallery {
     width: 100%;
-    max-width: 420px;
-    margin: 0 auto;
   }
 
-  .main-image {
+  .title {
+    font-size: 20px;
+  }
+
+  .price {
+    font-size: 26px;
+  }
+
+  .actions {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 90;
+    flex-wrap: nowrap;
+    margin: 0;
+    padding: 10px var(--space-4) calc(10px + env(safe-area-inset-bottom));
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: saturate(180%) blur(20px);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    border-top: 1px solid var(--color-separator);
+  }
+
+  .favorite-btn {
+    width: 44px;
+    padding: 0;
+  }
+
+  .favorite-text {
+    display: none;
+  }
+
+  .add-cart-btn {
+    min-width: 0;
+  }
+
+  .cart-page-btn {
+    padding: 0 12px;
+    font-size: 14px;
+  }
+
+  .skeleton-grid {
+    flex-direction: column;
+  }
+
+  .sk-image {
     width: 100%;
-    height: auto;
-    aspect-ratio: 1 / 1;
   }
 
-  .price-panel {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .price-side {
-    align-items: flex-start;
-  }
-
-  .review-summary {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
-  }
-
-  .review-content,
-  .review-images {
+  .groupon-actions {
+    width: 100%;
     margin-left: 0;
+  }
+
+  .groupon-join,
+  .groupon-start {
+    flex: 1;
   }
 }
 </style>

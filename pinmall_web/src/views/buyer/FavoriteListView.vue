@@ -65,13 +65,12 @@ fetchList()
 
 <template>
   <div class="favorite-page">
-    <div class="page-head">
-      <div class="head-left">
-        <h1>我的收藏</h1>
-        <span v-if="total" class="head-count">共 {{ total }} 件</span>
-      </div>
-      <router-link to="/products" class="more-link">继续逛逛 →</router-link>
-    </div>
+    <header class="page-head">
+      <h1>我的收藏</h1>
+      <p class="page-subtitle">{{ total ? `共 ${total} 件商品` : '收藏喜欢的商品' }}</p>
+    </header>
+
+    <router-link to="/products" class="continue-link">继续逛逛</router-link>
 
     <div v-if="loading" class="product-grid">
       <div v-for="n in 4" :key="n" class="product-card skeleton-card">
@@ -84,7 +83,7 @@ fetchList()
     </div>
 
     <div v-else-if="list.length" class="product-grid">
-      <div v-for="item in list" :key="item.id" class="product-card">
+      <div v-for="(item, index) in list" :key="item.id" class="product-card" :style="{ animationDelay: `${index * 30}ms` }">
         <router-link :to="`/spu/${item.id}`" class="card-link">
           <div class="thumb">
             <img
@@ -104,9 +103,7 @@ fetchList()
                 <i v-if="item.minPrice != null && Number(item.minPrice) > 0">¥</i>{{ priceText(item) }}
               </span>
             </div>
-            <div class="meta">
-              <span>已售 {{ item.sales ?? 0 }}</span>
-            </div>
+            <div class="meta">已售 {{ item.sales ?? 0 }}</div>
           </div>
         </router-link>
         <button type="button" class="remove-btn" @click="handleRemove(item)">
@@ -139,62 +136,51 @@ fetchList()
   width: 100%;
 }
 
-.page-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 16px;
-}
-
-.head-left {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-}
-
 .page-head h1 {
   margin: 0;
-  font-size: 22px;
-  color: #222;
+  font-size: 32px;
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  color: var(--color-label);
 }
 
-.head-count {
-  font-size: 13px;
-  color: #999;
+.page-subtitle {
+  margin: 6px 0 0;
+  font-size: 15px;
+  color: var(--color-label-secondary);
 }
 
-.more-link {
-  font-size: 13px;
-  color: #e02e24;
-}
-
-.more-link:hover {
-  text-decoration: underline;
+.continue-link {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  margin-top: var(--space-2);
+  color: var(--color-brand);
+  font-size: 15px;
 }
 
 .product-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
 }
 
 .product-card {
-  position: relative;
   display: flex;
   flex-direction: column;
-  border-radius: 14px;
+  border-radius: var(--radius-card);
   overflow: hidden;
-  background: #fff;
-  border: 1px solid #f2f2f2;
-  box-shadow: 0 4px 16px rgba(17, 24, 39, 0.04);
-  transition: all 0.2s;
+  background: var(--color-surface);
+  animation: rise var(--motion-base) var(--ease-out) backwards;
+  transition: transform var(--motion-fast) var(--ease-out),
+    box-shadow var(--motion-fast) var(--ease-out);
 }
 
 .product-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 12px 26px rgba(17, 24, 39, 0.1);
-  border-color: #ffd9d2;
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
 }
 
 .card-link {
@@ -206,7 +192,7 @@ fetchList()
 .thumb {
   position: relative;
   aspect-ratio: 1 / 1;
-  background: #f7f8fa;
+  background: var(--color-bg);
   overflow: hidden;
 }
 
@@ -215,6 +201,11 @@ fetchList()
   height: 100%;
   object-fit: cover;
   display: block;
+  transition: transform var(--motion-base) var(--ease-out);
+}
+
+.product-card:hover .thumb img {
+  transform: scale(1.03);
 }
 
 .thumb-empty {
@@ -223,50 +214,51 @@ fetchList()
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #c0c4cc;
+  color: var(--color-label-tertiary);
   font-size: 12px;
-  background: linear-gradient(135deg, #fafbfc, #f2f3f5);
+  background: #f7f7fa;
 }
 
 .off-tag {
   position: absolute;
-  top: 10px;
-  left: 10px;
-  padding: 2px 9px;
-  border-radius: 999px;
+  top: 8px;
+  left: 8px;
+  padding: 3px 8px;
+  border-radius: 8px;
   background: rgba(0, 0, 0, 0.55);
   color: #fff;
   font-size: 11px;
 }
 
 .card-body {
-  padding: 12px 14px 8px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  flex: 1;
+  gap: 6px;
+  padding: 12px;
 }
 
 .title {
   font-size: 13px;
-  color: #333;
-  line-height: 1.5;
+  line-height: 1.45;
+  color: var(--color-label);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  min-height: 39px;
+  min-height: 38px;
 }
 
 .price-row {
   display: flex;
   align-items: baseline;
+  gap: 6px;
 }
 
 .price {
   font-size: 18px;
   font-weight: 700;
-  color: #e02e24;
+  color: var(--color-brand);
+  letter-spacing: -0.2px;
 }
 
 .price i {
@@ -277,63 +269,75 @@ fetchList()
 
 .meta {
   font-size: 12px;
-  color: #a8abb2;
+  color: var(--color-label-secondary);
 }
 
 .remove-btn {
-  margin: 0 14px 12px;
-  height: 30px;
-  border-radius: 999px;
-  border: 1px solid #e8e8e8;
-  background: #fff;
-  color: #666;
-  font-size: 12px;
+  height: 36px;
+  margin: 0 12px 12px;
+  border: none;
+  border-radius: 10px;
+  background: var(--color-bg);
+  color: var(--color-label-secondary);
+  font-family: inherit;
+  font-size: 13px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background-color var(--motion-fast) var(--ease-out),
+    color var(--motion-fast) var(--ease-out);
 }
 
 .remove-btn:hover {
-  border-color: #ffb3ab;
-  color: #e02e24;
-  background: #fff5f3;
-}
-
-.panel {
-  background: #fff;
-  border-radius: 14px;
-  border: 1px solid #f2f2f2;
-  box-shadow: 0 4px 16px rgba(17, 24, 39, 0.04);
-}
-
-.empty-panel {
-  padding: 48px 0;
+  background: var(--color-brand-tint);
+  color: var(--color-brand);
 }
 
 .pager {
   grid-column: 1 / -1;
   display: flex;
   justify-content: center;
-  margin-top: 8px;
+  margin-top: var(--space-2);
+}
+
+.pager :deep(.el-pager li),
+.pager :deep(.btn-prev),
+.pager :deep(.btn-next) {
+  border-radius: 8px;
+}
+
+.pager :deep(.el-pager li.is-active) {
+  background: var(--color-brand);
+  color: #fff;
+}
+
+.panel {
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
+}
+
+.empty-panel {
+  margin-top: var(--space-4);
+  padding: 48px 0;
 }
 
 .skeleton-card {
   padding: 0;
+  animation: none;
+}
+
+.skeleton-card .thumb.sk {
+  aspect-ratio: 1 / 1;
+  border-radius: 0;
 }
 
 .sk {
-  background: linear-gradient(90deg, #f2f3f5 25%, #e9ebef 37%, #f2f3f5 63%);
-  background-size: 400% 100%;
-  animation: shimmer 1.3s infinite;
-}
-
-.product-card.skeleton-card .thumb.sk {
-  aspect-ratio: 1 / 1;
+  background: #ececf1;
+  border-radius: 8px;
+  animation: pulse 1.4s ease-in-out infinite;
 }
 
 .sk-line {
-  height: 13px;
-  border-radius: 7px;
-  margin-bottom: 12px;
+  height: 12px;
+  margin-bottom: 10px;
 }
 
 .w90 {
@@ -344,12 +348,24 @@ fetchList()
   width: 50%;
 }
 
-@keyframes shimmer {
-  0% {
-    background-position: 100% 50%;
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
   }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pulse {
+  0%,
   100% {
-    background-position: 0 50%;
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
   }
 }
 
@@ -360,6 +376,10 @@ fetchList()
 }
 
 @media (max-width: 768px) {
+  .page-head h1 {
+    font-size: 28px;
+  }
+
   .product-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
