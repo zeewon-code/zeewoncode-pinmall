@@ -911,7 +911,7 @@ onMounted(fetchList)
   flex-shrink: 0;
   border-radius: 9px;
   overflow: hidden;
-  background: #f7f8fa;
+  background: var(--color-bg);
   border: 1px solid var(--color-separator);
 }
 
@@ -931,7 +931,7 @@ onMounted(fetchList)
   justify-content: center;
   color: var(--color-label-tertiary);
   font-size: 10px;
-  background: linear-gradient(135deg, #fafbfc, var(--color-bg));
+  background: var(--color-bg);
 }
 
 .product-info {
@@ -1092,7 +1092,7 @@ onMounted(fetchList)
 }
 
 .table-panel :deep(.el-table th.el-table__cell) {
-  background: #fafbfc;
+  background: var(--color-bg);
   color: #777;
   font-weight: 500;
 }

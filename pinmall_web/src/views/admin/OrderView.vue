@@ -472,8 +472,8 @@ onMounted(() => {
 
 .status-1,
 .refund-0 {
-  background: #fff7e6;
-  color: #d48806;
+  background: var(--color-warning-tint);
+  color: var(--color-warning);
 }
 
 .status-2 {

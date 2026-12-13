@@ -309,7 +309,7 @@ onMounted(() => {
 .dist-fill {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #ffb347, var(--color-brand));
+  background: var(--color-brand);
   transition: width 0.3s;
 }
 
@@ -378,7 +378,7 @@ onMounted(() => {
   height: 38px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: linear-gradient(135deg, #ffb199, var(--color-brand));
+  background: var(--color-brand);
   color: #fff;
   font-size: 16px;
   font-weight: 600;
@@ -428,7 +428,7 @@ onMounted(() => {
   height: 74px;
   border-radius: 8px;
   overflow: hidden;
-  background: #f7f8fa;
+  background: var(--color-bg);
   border: 1px solid var(--color-separator);
 }
 

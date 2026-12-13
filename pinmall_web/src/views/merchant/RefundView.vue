@@ -506,7 +506,7 @@ onMounted(fetchList)
   justify-content: space-between;
   gap: 12px;
   padding: 13px 20px;
-  background: #fffbfa;
+  background: var(--color-bg);
   border-bottom: 1px dashed var(--color-separator);
 }
 
@@ -538,8 +538,8 @@ onMounted(fetchList)
 }
 
 .status-0 {
-  background: #fff7e6;
-  color: #d48806;
+  background: var(--color-warning-tint);
+  color: var(--color-warning);
 }
 
 .status-1 {
@@ -676,19 +676,19 @@ onMounted(fetchList)
 }
 
 .btn-ghost {
-  border-color: #e8e8e8;
+  border-color: var(--color-separator);
   background: #fff;
   color: #666;
 }
 
 .btn-ghost:hover {
-  border-color: #ffb3ab;
+  border-color: var(--color-brand-tint);
   color: var(--color-brand);
 }
 
 .btn-primary {
   border: none;
-  background: linear-gradient(135deg, var(--color-brand), var(--color-brand));
+  background: var(--color-brand);
   color: #fff;
   font-weight: 500;
   box-shadow: 0 6px 14px rgba(224, 46, 36, 0.22);

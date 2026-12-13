@@ -340,7 +340,7 @@ async function handleDelete(msg) {
 
 .msg-card.unread {
   border-color: #ffd9d2;
-  background: linear-gradient(180deg, #fffbfa, #fff);
+  background: var(--color-surface);
 }
 
 .msg-main {
@@ -374,8 +374,8 @@ async function handleDelete(msg) {
 }
 
 .type-3 {
-  background: #fff7e6;
-  color: #d48806;
+  background: var(--color-warning-tint);
+  color: var(--color-warning);
 }
 
 .type-4 {
@@ -426,7 +426,7 @@ async function handleDelete(msg) {
   height: 28px;
   padding: 0 14px;
   border-radius: 999px;
-  border: 1px solid #e8e8e8;
+  border: 1px solid var(--color-separator);
   background: #fff;
   color: #666;
   font-size: 12px;
@@ -436,12 +436,12 @@ async function handleDelete(msg) {
 }
 
 .action-btn:hover {
-  border-color: #ffb3ab;
+  border-color: var(--color-brand-tint);
   color: var(--color-brand);
 }
 
 .action-btn.danger:hover {
-  border-color: #ffb3ab;
+  border-color: var(--color-brand-tint);
   color: var(--color-brand);
   background: var(--color-brand-tint);
 }

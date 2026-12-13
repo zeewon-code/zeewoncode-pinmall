@@ -332,7 +332,7 @@ onMounted(() => {
   flex-shrink: 0;
   border-radius: 8px;
   overflow: hidden;
-  background: #f7f8fa;
+  background: var(--color-bg);
   border: 1px solid var(--color-separator);
 }
 

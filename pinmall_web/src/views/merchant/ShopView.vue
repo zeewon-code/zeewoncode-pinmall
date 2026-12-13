@@ -210,7 +210,7 @@ onMounted(loadShop)
   flex-shrink: 0;
   border-radius: 16px;
   overflow: hidden;
-  background: #f7f8fa;
+  background: var(--color-bg);
   border: 1px solid var(--color-separator);
 }
 
@@ -227,7 +227,7 @@ onMounted(loadShop)
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, var(--color-brand), var(--color-brand));
+  background: var(--color-brand);
   color: #fff;
   font-size: 26px;
   font-weight: 700;
@@ -315,7 +315,7 @@ onMounted(loadShop)
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #ffb199, var(--color-brand));
+  background: var(--color-brand);
   color: #fff;
   font-size: 20px;
   font-weight: 700;
@@ -327,7 +327,7 @@ onMounted(loadShop)
   height: 40px;
   border: none;
   border-radius: 10px;
-  background: linear-gradient(135deg, var(--color-brand), var(--color-brand));
+  background: var(--color-brand);
   font-weight: 600;
 }
 

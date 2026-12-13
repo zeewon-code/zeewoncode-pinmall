@@ -295,7 +295,7 @@ onMounted(refreshAll)
   align-items: center;
   padding: 24px 28px;
   margin-bottom: 16px;
-  background: linear-gradient(120deg, var(--color-info-tint), #ffffff 65%);
+  background: var(--color-info-tint);
 }
 
 .gmv-item {
@@ -348,7 +348,7 @@ onMounted(refreshAll)
   width: 4px;
   height: 16px;
   border-radius: 2px;
-  background: linear-gradient(180deg, #5b9dff, var(--color-info));
+  background: var(--color-info);
 }
 
 .dist-list {
@@ -414,7 +414,7 @@ onMounted(refreshAll)
   width: 4px;
   height: 18px;
   border-radius: 2px;
-  background: linear-gradient(180deg, #ff8a5b, var(--color-brand));
+  background: var(--color-brand);
 }
 
 .refund-stat-grid {
@@ -483,7 +483,7 @@ onMounted(refreshAll)
   max-width: 34px;
   min-height: 4px;
   border-radius: 6px 6px 0 0;
-  background: linear-gradient(180deg, #ff9a78, var(--color-brand));
+  background: var(--color-brand);
   transition: height 0.3s;
 }
 

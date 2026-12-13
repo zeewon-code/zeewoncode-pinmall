@@ -257,19 +257,19 @@ onMounted(loadData)
 }
 
 .stat-card.red::before {
-  background: linear-gradient(180deg, var(--color-brand), var(--color-brand));
+  background: var(--color-brand);
 }
 
 .stat-card.orange::before {
-  background: linear-gradient(180deg, #ffc069, #fa8c16);
+  background: var(--color-warning);
 }
 
 .stat-card.blue::before {
-  background: linear-gradient(180deg, #6ea8ff, var(--color-info));
+  background: var(--color-info);
 }
 
 .stat-card.green::before {
-  background: linear-gradient(180deg, #5fd79c, var(--color-success));
+  background: var(--color-success);
 }
 
 .stat-label {
@@ -360,7 +360,7 @@ button.todo-row:hover .todo-text {
 }
 
 .todo-dot.orange {
-  background: #fa8c16;
+  background: var(--color-warning);
 }
 
 .todo-dot.blue {
@@ -388,7 +388,7 @@ button.todo-row:hover .todo-text {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  background: linear-gradient(135deg, #fff7f5, #fff);
+  background: var(--color-brand-tint);
 }
 
 .welcome-title {
@@ -421,7 +421,7 @@ button.todo-row:hover .todo-text {
 
 .btn.primary {
   border: none;
-  background: linear-gradient(135deg, var(--color-brand), var(--color-brand));
+  background: var(--color-brand);
   color: #fff;
   font-weight: 500;
   box-shadow: 0 6px 14px rgba(224, 46, 36, 0.22);

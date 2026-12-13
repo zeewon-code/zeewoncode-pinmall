@@ -275,7 +275,7 @@ onMounted(fetchDashboard)
 }
 
 .stat-card.highlight {
-  background: linear-gradient(135deg, #fff4f1, #ffe9e3);
+  background: var(--color-brand-tint);
   border-color: #ffd9d2;
 }
 
@@ -360,7 +360,7 @@ onMounted(fetchDashboard)
 }
 
 .sku-table {
-  background: #fafbfc;
+  background: var(--color-bg);
   border-radius: 10px;
 }
 

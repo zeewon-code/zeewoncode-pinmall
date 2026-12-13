@@ -603,7 +603,7 @@ async function submitShip() {
   justify-content: space-between;
   gap: 12px;
   padding: 13px 20px;
-  background: #fffbfa;
+  background: var(--color-bg);
   border-bottom: 1px dashed var(--color-separator);
 }
 
@@ -640,8 +640,8 @@ async function submitShip() {
 }
 
 .status-1 {
-  background: #fff7e6;
-  color: #d48806;
+  background: var(--color-warning-tint);
+  color: var(--color-warning);
 }
 
 .status-2 {
@@ -681,7 +681,7 @@ async function submitShip() {
   flex-shrink: 0;
   border-radius: 9px;
   overflow: hidden;
-  background: #f7f8fa;
+  background: var(--color-bg);
   border: 1px solid var(--color-separator);
 }
 
@@ -700,7 +700,7 @@ async function submitShip() {
   justify-content: center;
   color: var(--color-label-tertiary);
   font-size: 11px;
-  background: linear-gradient(135deg, #fafbfc, var(--color-bg));
+  background: var(--color-bg);
 }
 
 .item-info {
@@ -724,7 +724,7 @@ async function submitShip() {
 .item-specs {
   padding: 2px 8px;
   border-radius: 5px;
-  background: #f7f8fa;
+  background: var(--color-bg);
   color: var(--color-label-secondary);
   font-size: 12px;
 }
@@ -792,19 +792,19 @@ async function submitShip() {
 }
 
 .btn-ghost {
-  border-color: #e8e8e8;
+  border-color: var(--color-separator);
   background: #fff;
   color: #666;
 }
 
 .btn-ghost:hover {
-  border-color: #ffb3ab;
+  border-color: var(--color-brand-tint);
   color: var(--color-brand);
 }
 
 .btn-primary {
   border: none;
-  background: linear-gradient(135deg, var(--color-brand), var(--color-brand));
+  background: var(--color-brand);
   color: #fff;
   font-weight: 500;
   box-shadow: 0 6px 14px rgba(224, 46, 36, 0.22);
@@ -836,7 +836,7 @@ async function submitShip() {
   padding: 12px 16px;
   margin-bottom: 16px;
   border-radius: 10px;
-  background: #fffbfa;
+  background: var(--color-bg);
 }
 
 .detail-status-text {

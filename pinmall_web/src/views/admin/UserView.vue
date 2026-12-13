@@ -310,7 +310,7 @@ onMounted(fetchList)
   flex-shrink: 0;
   border-radius: 50%;
   overflow: hidden;
-  background: linear-gradient(135deg, #7fb1ff, var(--color-info));
+  background: var(--color-info);
   color: #fff;
   font-size: 14px;
   font-weight: 600;

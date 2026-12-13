@@ -545,7 +545,7 @@ onMounted(fetchList)
 }
 
 .sku-table {
-  background: #fafbfc;
+  background: var(--color-bg);
   border-radius: 10px;
 }
 

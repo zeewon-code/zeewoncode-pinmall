@@ -289,7 +289,7 @@ onMounted(fetchTree)
 }
 
 .child-row:hover {
-  background: #fafbfc;
+  background: var(--color-bg);
 }
 
 .child-info {

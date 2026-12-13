@@ -361,7 +361,7 @@ onMounted(fetchList)
   flex-shrink: 0;
   border-radius: 10px;
   overflow: hidden;
-  background: linear-gradient(135deg, #7fb1ff, var(--color-info));
+  background: var(--color-info);
   color: #fff;
   font-size: 16px;
   font-weight: 600;
@@ -412,8 +412,8 @@ onMounted(fetchList)
 }
 
 .tag.pending {
-  background: #fff7e6;
-  color: #d48806;
+  background: var(--color-warning-tint);
+  color: var(--color-warning);
 }
 
 .tag.reject {

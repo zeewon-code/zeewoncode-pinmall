@@ -284,7 +284,7 @@ onMounted(fetchList)
   height: 38px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: linear-gradient(135deg, #7fb1ff, var(--color-info));
+  background: var(--color-info);
   color: #fff;
   font-size: 15px;
   font-weight: 600;
@@ -351,7 +351,7 @@ onMounted(fetchList)
   height: 72px;
   border-radius: 8px;
   overflow: hidden;
-  background: #f7f8fa;
+  background: var(--color-bg);
   border: 1px solid var(--color-separator);
 }
 
