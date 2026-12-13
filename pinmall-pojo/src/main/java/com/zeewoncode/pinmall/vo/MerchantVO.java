@@ -6,6 +6,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.io.Serializable;
+import java.time.LocalDateTime;
 
 @Data
 @NoArgsConstructor
@@ -18,5 +19,8 @@ public class MerchantVO implements Serializable {
     private String shopName;
     private String logo;
     private Integer status;
+    private Integer auditStatus;
+    private String auditRemark;
+    private LocalDateTime auditedAt;
 
 }

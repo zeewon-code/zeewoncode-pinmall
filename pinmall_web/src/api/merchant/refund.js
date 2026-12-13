@@ -33,3 +33,11 @@ export function confirmReturnReceipt(refundId) {
 export function rejectRefund(refundId, data) {
   return request.post(`/b/refunds/${refundId}/reject`, data)
 }
+
+/**
+ * 商家查询退货物流轨迹
+ * @param {number|string} refundId 退款单 id
+ */
+export function getRefundTracks(refundId) {
+  return request.get(`/b/refunds/${refundId}/tracks`)
+}

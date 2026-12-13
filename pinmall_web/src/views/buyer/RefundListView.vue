@@ -2,7 +2,7 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { getMyRefunds, cancelRefund, submitReturnShipment } from '@/api/order'
+import { getMyRefunds, cancelRefund, submitReturnShipment, getRefundTracks } from '@/api/order'
 
 const route = useRoute()
 const router = useRouter()
@@ -15,6 +15,11 @@ const returnVisible = ref(false)
 const returnSaving = ref(false)
 const returnTarget = ref(null)
 const returnForm = reactive({ carrier: '', trackingNo: '' })
+
+const trackVisible = ref(false)
+const trackLoading = ref(false)
+const trackList = ref([])
+const trackTarget = ref(null)
 
 const reasonLabels = {
   1: '不想要了',
@@ -110,6 +115,19 @@ function openReturnDialog(refund) {
   returnForm.carrier = ''
   returnForm.trackingNo = ''
   returnVisible.value = true
+}
+
+async function openTracks(refund) {
+  trackTarget.value = refund
+  trackVisible.value = true
+  trackLoading.value = true
+  try {
+    trackList.value = (await getRefundTracks(refund.refundId)) || []
+  } catch (e) {
+    trackList.value = []
+  } finally {
+    trackLoading.value = false
+  }
 }
 
 async function submitReturn() {
@@ -248,6 +266,14 @@ async function submitReturn() {
               撤销申请
             </button>
             <button
+              v-if="refund.returnTrackingNo"
+              type="button"
+              class="btn btn-ghost"
+              @click="openTracks(refund)"
+            >
+              退货物流
+            </button>
+            <button
               type="button"
               class="btn btn-ghost"
               @click="router.push(`/orders/${refund.orderId}`)"
@@ -297,12 +323,35 @@ async function submitReturn() {
         </el-button>
       </template>
     </el-dialog>
+
+    <el-dialog v-model="trackVisible" title="退货物流轨迹" width="480px" append-to-body>
+      <p v-if="trackTarget" class="return-tip">
+        {{ trackTarget.returnCarrier }} {{ trackTarget.returnTrackingNo }}
+      </p>
+      <div v-loading="trackLoading" class="track-wrap">
+        <el-timeline v-if="trackList.length">
+          <el-timeline-item
+            v-for="track in trackList"
+            :key="track.id"
+            :timestamp="formatDate(track.happenedAt)"
+            placement="top"
+          >
+            {{ track.description }}
+          </el-timeline-item>
+        </el-timeline>
+        <el-empty v-else-if="!trackLoading" description="暂无退货物流轨迹" :image-size="60" />
+      </div>
+    </el-dialog>
   </div>
 </template>
 
 <style scoped>
 .refund-list-page {
   width: 100%;
+}
+
+.track-wrap {
+  min-height: 80px;
 }
 
 .page-head {

@@ -130,4 +130,12 @@ public interface OrderService {
      * @param userId 买家id
      */
     void submitReturnShipment(Long refundId, RefundReturnShipDTO dto, Long userId);
+
+    /**
+     * 查询退款单的退货物流轨迹
+     * @param refundId 退款单id
+     * @param userId 买家id
+     * @return
+     */
+    List<RefundTrack> getRefundTracks(Long refundId, Long userId);
 }

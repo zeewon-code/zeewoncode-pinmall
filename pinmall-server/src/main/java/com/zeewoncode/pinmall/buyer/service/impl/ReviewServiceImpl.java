@@ -119,6 +119,10 @@ public class ReviewServiceImpl implements ReviewService {
         }
         ProductReview productReview = new ProductReview();
         BeanUtils.copyProperties(req, productReview);
+        // DTO 的 images 是 List，实体是 JSON 字符串，BeanUtils 不会自动转换，需要显式序列化
+        if (req.getImages() != null && !req.getImages().isEmpty()) {
+            productReview.setImages(com.alibaba.fastjson.JSON.toJSONString(req.getImages()));
+        }
         productReview.setUserId(userId);
         OrderItem orderItem = orderMapper.selectItemById(req.getOrderItemId());
         productReview.setSpuId(orderItem.getSpuId());

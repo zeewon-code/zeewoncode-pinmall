@@ -86,6 +86,8 @@ public class OrderServiceImpl implements OrderService {
     private SeckillOrderHook seckillOrderHook;
     @Autowired
     private GrouponMapper grouponMapper;
+    @Autowired
+    private RefundTrackMapper refundTrackMapper;
 
 
     //定义超时时长为 15 分钟
@@ -866,9 +868,20 @@ public class OrderServiceImpl implements OrderService {
                 || refund.getReturnStatus() == null || refund.getReturnStatus() != 1) {
             throw new BaseException(ErrorCode.REFUND_STATUS_ERROR);
         }
+        LocalDateTime now = LocalDateTime.now();
         if (refundMapper.updateReturnShipment(refundId, dto.getCarrier(),
-                dto.getTrackingNo(), LocalDateTime.now()) != 1) {
+                dto.getTrackingNo(), now) != 1) {
             throw new BaseException(ErrorCode.REFUND_STATUS_UPDATE_FAILED);
+        }
+        try {
+            refundTrackMapper.insertIgnore(RefundTrack.builder()
+                    .refundId(refundId)
+                    .status(1)
+                    .description("买家已寄出退货商品（" + dto.getCarrier() + " " + dto.getTrackingNo() + "）")
+                    .happenedAt(now)
+                    .build());
+        } catch (Exception e) {
+            log.warn("写入退货物流首节点失败: refundId={}", refundId, e);
         }
         Merchant merchant = merchantMapper.selectMerchantById(refund.getMerchantId());
         if (merchant != null) {
@@ -884,6 +897,21 @@ public class OrderServiceImpl implements OrderService {
                 log.warn("发送退货物流通知失败: refundId={}", refundId, e);
             }
         }
+    }
+
+    /**
+     * 查询退款单的退货物流轨迹
+     * @param refundId
+     * @param userId
+     * @return
+     */
+    @Override
+    public List<RefundTrack> getRefundTracks(Long refundId, Long userId) {
+        Refund refund = refundMapper.selectRefundById(refundId);
+        if (refund == null || !refund.getUserId().equals(userId)) {
+            throw new BaseException(ErrorCode.REFUND_NOT_EXIST);
+        }
+        return refundTrackMapper.selectByRefundId(refundId);
     }
 
     /**

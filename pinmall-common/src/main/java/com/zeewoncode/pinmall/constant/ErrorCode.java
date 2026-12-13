@@ -97,6 +97,10 @@ public enum ErrorCode {
     MERCHANT_CREATE_FAILED(2303, "店铺创建失败"),
     MERCHANT_UPDATE_FAILED(2304, "店铺修改信息失败"),
     MERCHANT_CLOSED(2305, "店铺已关闭"),
+    MERCHANT_APPLY_PENDING(2306, "开店申请审核中，请耐心等待"),
+    MERCHANT_APPLY_APPROVED(2307, "开店申请已通过，请直接激活店铺"),
+    MERCHANT_APPLY_NOT_APPROVED(2308, "开店申请尚未通过审核"),
+    MERCHANT_AUDIT_FAILED(2309, "店铺审核操作失败"),
 
     // ==================== 购物车 30xx ====================
     CART_SKU_QUANTITY_UPDATE_FAILED(3001, "购物车商品规格数量更新失败"),

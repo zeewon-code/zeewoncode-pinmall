@@ -18,6 +18,8 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/orders")
 @Slf4j
@@ -224,5 +226,15 @@ public class OrderController {
         log.info("填写退货物流: 退款单{}", refundId);
         orderService.submitReturnShipment(refundId, dto, loginUser.getUserId());
         return Result.success("退货物流已提交");
+    }
+
+    /**
+     * 买家查看退货物流轨迹
+     */
+    @GetMapping("refunds/{refundId}/tracks")
+    public Result<List<RefundTrack>> getRefundTracks(@PathVariable Long refundId,
+                                                     @AuthenticationPrincipal LoginUser loginUser) {
+        log.info("查看退货物流轨迹: 退款单{}", refundId);
+        return Result.success(orderService.getRefundTracks(refundId, loginUser.getUserId()));
     }
 }

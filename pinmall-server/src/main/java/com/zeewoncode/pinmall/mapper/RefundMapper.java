@@ -25,6 +25,13 @@ public interface RefundMapper {
     @Select("SELECT COUNT(*) FROM refund WHERE user_id = #{userId} AND status IN (0, 1)")
     int countProcessingRefundByUserId(Long userId);
 
+    /**
+     * 查询买家已寄回、等待商家收货的退货退款单，用于生成退货物流轨迹
+     */
+    @Select("SELECT * FROM refund WHERE status = 1 AND refund_type = 2 " +
+            "AND return_status = 2 AND return_shipped_at IS NOT NULL")
+    List<Refund> selectReturnTracking();
+
     @Options(useGeneratedKeys = true, keyProperty = "id")
     @Insert("INSERT INTO refund (refund_no, order_id, order_no, user_id, merchant_id, " +
             "payment_id, amount, reason_type, reason_desc, status, reject_reason, " +

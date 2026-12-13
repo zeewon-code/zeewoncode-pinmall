@@ -340,7 +340,7 @@ onMounted(fetchList)
       </el-table>
     </div>
 
-    <el-dialog v-model="dialogVisible" title="创建秒杀活动" width="760px" append-to-body>
+    <el-dialog v-model="dialogVisible" title="创建秒杀活动" width="1000px" append-to-body>
       <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
         <el-form-item label="活动名称" prop="title">
           <el-input v-model="form.title" maxlength="64" placeholder="如：店铺双十二限时秒杀" />
@@ -360,11 +360,20 @@ onMounted(fetchList)
 
         <el-form-item label="秒杀商品">
           <div class="item-list">
+            <div class="item-header">
+              <span class="item-index-placeholder" />
+              <span class="item-col-label">商品</span>
+              <span class="item-col-label">规格</span>
+              <span class="item-col-label">秒杀价</span>
+              <span class="item-col-label">秒杀数量</span>
+              <span class="item-col-label">限制用户可购买的数量</span>
+              <span class="item-col-label" />
+            </div>
             <div v-for="(item, index) in form.items" :key="index" class="item-row">
               <div class="item-index">{{ index + 1 }}</div>
               <el-select
                 v-model="item.spuId"
-                class="item-field spu-field"
+                class="item-field"
                 placeholder="选择商品"
                 filterable
                 :loading="spuLoading"
@@ -379,7 +388,7 @@ onMounted(fetchList)
               </el-select>
               <el-select
                 v-model="item.skuId"
-                class="item-field sku-field"
+                class="item-field"
                 placeholder="选择规格"
                 :loading="item.skusLoading"
               >
@@ -399,14 +408,14 @@ onMounted(fetchList)
               </el-input>
               <el-input-number
                 v-model="item.stock"
-                class="item-number"
+                class="item-field"
                 :min="1"
                 :max="999999"
                 controls-position="right"
               />
               <el-input-number
                 v-model="item.perUserLimit"
-                class="item-number"
+                class="item-field"
                 :min="1"
                 :max="10"
                 controls-position="right"
@@ -414,7 +423,7 @@ onMounted(fetchList)
               <el-button link type="danger" @click="removeItem(index)">删除</el-button>
             </div>
             <div class="item-tip">
-              先选择商品，再选择商品规格，填写秒杀价、库存和每人限购；
+              先选择商品，再选择商品规格，填写秒杀价、秒杀数量和每人限购；
               只能选择本店铺商品，且秒杀价需低于原价。
             </div>
             <el-button plain class="add-item-btn" @click="addItem">+ 添加商品</el-button>
@@ -557,10 +566,26 @@ onMounted(fetchList)
   gap: 10px;
 }
 
+.item-header,
 .item-row {
-  display: flex;
-  align-items: center;
+  display: grid;
+  grid-template-columns: 24px minmax(180px, 1.5fr) minmax(160px, 1.2fr) 140px 130px 180px 46px;
   gap: 8px;
+  align-items: center;
+}
+
+.item-header {
+  padding-bottom: 2px;
+}
+
+.item-col-label {
+  font-size: 12px;
+  color: #909399;
+  white-space: nowrap;
+}
+
+.item-index-placeholder {
+  width: 22px;
 }
 
 .item-index {
@@ -578,20 +603,7 @@ onMounted(fetchList)
 }
 
 .item-field {
-  flex: 1;
-}
-
-.sku-field {
-  max-width: 190px;
-}
-
-.spu-field {
-  max-width: 190px;
-}
-
-.item-number {
-  width: 120px;
-  flex-shrink: 0;
+  width: 100%;
 }
 
 .item-tip {

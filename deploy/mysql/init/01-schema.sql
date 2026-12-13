@@ -121,10 +121,14 @@ CREATE TABLE `merchant` (
   `shop_name` varchar(128) NOT NULL COMMENT '店铺名称',
   `logo` varchar(255) DEFAULT NULL,
   `status` tinyint NOT NULL DEFAULT '1' COMMENT '1营业 0停业',
+  `audit_status` tinyint NOT NULL DEFAULT '1' COMMENT '0待审核 1已通过 2已拒绝',
+  `audit_remark` varchar(255) DEFAULT NULL COMMENT '审核备注/拒绝原因',
+  `audited_at` datetime DEFAULT NULL COMMENT '审核时间',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `deleted_flag` tinyint NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
-  KEY `idx_user` (`user_id`)
+  KEY `idx_user` (`user_id`),
+  KEY `idx_audit_status` (`audit_status`)
 ) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='商家店铺表';
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `notification`;
@@ -290,6 +294,21 @@ CREATE TABLE `refund_item` (
   KEY `idx_refund` (`refund_id`),
   KEY `idx_order_item` (`order_item_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `refund_track`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `refund_track` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `refund_id` bigint unsigned NOT NULL,
+  `status` tinyint NOT NULL COMMENT '1已寄出 2运输中 3派送中 4商家已收货',
+  `description` varchar(255) NOT NULL,
+  `happened_at` datetime NOT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_refund_status` (`refund_id`,`status`),
+  KEY `idx_refund` (`refund_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='退款退货物流轨迹';
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `shipment`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;

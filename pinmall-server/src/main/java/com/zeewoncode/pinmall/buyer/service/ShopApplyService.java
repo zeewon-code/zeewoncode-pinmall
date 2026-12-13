@@ -12,4 +12,18 @@ public interface ShopApplyService {
      * @return
      */
     ShopApplyVO applyShop(ShopApplyDTO shopApplyDTO, Long userId);
+
+    /**
+     * 查询当前用户的开店申请状态
+     * @param userId
+     * @return 未申请返回 null
+     */
+    ShopApplyVO getApplyStatus(Long userId);
+
+    /**
+     * 审核通过后，买家确认开店
+     * @param userId
+     * @return
+     */
+    ShopApplyVO activateShop(Long userId);
 }

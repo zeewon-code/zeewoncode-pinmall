@@ -20,6 +20,9 @@ public class Merchant implements Serializable {
     private String shopName;
     private String logo;
     private Integer status;
+    private Integer auditStatus;
+    private String auditRemark;
+    private LocalDateTime auditedAt;
     private LocalDateTime createdAt;
     private Integer deletedFlag;
 }

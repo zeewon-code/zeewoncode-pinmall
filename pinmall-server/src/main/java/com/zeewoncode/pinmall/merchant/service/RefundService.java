@@ -1,8 +1,11 @@
 package com.zeewoncode.pinmall.merchant.service;
 
 import com.zeewoncode.pinmall.dto.RefundApproveDTO;
+import com.zeewoncode.pinmall.entity.RefundTrack;
 import com.zeewoncode.pinmall.result.PageResult;
 import com.zeewoncode.pinmall.vo.RefundVO;
+
+import java.util.List;
 
 public interface RefundService {
     /**
@@ -37,4 +40,12 @@ public interface RefundService {
      * @param userId
      */
     void rejectRefund(Long refundId, String rejectReason, Long userId);
+
+    /**
+     * 商家查询退款单的退货物流轨迹
+     * @param refundId
+     * @param userId
+     * @return
+     */
+    List<RefundTrack> getRefundTracks(Long refundId, Long userId);
 }

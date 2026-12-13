@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
+import { nextTick, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getCategories } from '@/api/spu'
 import {
@@ -290,6 +290,7 @@ function openCreateSpu() {
   resetSpuForm()
   loadCategories()
   spuDialogVisible.value = true
+  nextTick(() => spuFormRef.value?.clearValidate())
 }
 
 async function openEditSpu(row) {
@@ -310,6 +311,8 @@ async function openEditSpu(row) {
       freeShipping: data.freeShipping ?? 1,
       shippingFee: data.shippingFee != null ? Number(data.shippingFee) : null
     })
+    // 回填后清除上一次打开弹窗遗留的校验提示
+    nextTick(() => spuFormRef.value?.clearValidate())
   } catch (e) {
     spuDialogVisible.value = false
   }

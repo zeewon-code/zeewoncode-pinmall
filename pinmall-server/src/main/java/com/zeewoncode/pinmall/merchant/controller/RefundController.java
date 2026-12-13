@@ -2,6 +2,7 @@ package com.zeewoncode.pinmall.merchant.controller;
 
 import com.zeewoncode.pinmall.dto.RefundApproveDTO;
 import com.zeewoncode.pinmall.dto.RefundRejectDTO;
+import com.zeewoncode.pinmall.entity.RefundTrack;
 import com.zeewoncode.pinmall.merchant.service.RefundService;
 import com.zeewoncode.pinmall.security.LoginUser;
 import com.zeewoncode.pinmall.result.PageResult;
@@ -82,5 +83,15 @@ public class RefundController {
         log.info("商家拒绝退款: 退款单ID{}, 拒绝原因{}", refundId, refundRejectDTO.getRejectReason());
         refundService.rejectRefund(refundId, refundRejectDTO.getRejectReason(), loginUser.getUserId());
         return Result.success("已拒绝退款");
+    }
+
+    /**
+     * 商家查看退货物流轨迹
+     */
+    @GetMapping("/{refundId}/tracks")
+    public Result<java.util.List<RefundTrack>> getRefundTracks(@PathVariable Long refundId,
+                                                              @AuthenticationPrincipal LoginUser loginUser) {
+        log.info("商家查看退货物流轨迹: 退款单ID{}", refundId);
+        return Result.success(refundService.getRefundTracks(refundId, loginUser.getUserId()));
     }
 }

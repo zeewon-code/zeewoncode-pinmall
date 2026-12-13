@@ -1,5 +1,6 @@
 package com.zeewoncode.pinmall.admin.controller;
 
+import com.zeewoncode.pinmall.dto.MerchantAuditDTO;
 import com.zeewoncode.pinmall.dto.StatusDTO;
 import com.zeewoncode.pinmall.result.PageResult;
 import com.zeewoncode.pinmall.result.Result;
@@ -31,12 +32,14 @@ public class MerchantController {
     @GetMapping
     public Result<PageResult<MerchantVO>> merchantsList(
             @RequestParam(required = false) Integer status,  // 1营业 0停业
+            @RequestParam(required = false) Integer auditStatus, // 0待审核 1已通过 2已拒绝
             @RequestParam(required = false) String keyword, // 店铺名模糊搜索
             @RequestParam(defaultValue = "1") Integer page,
             @RequestParam(defaultValue = "10") Integer size
     ) {
-        log.info("店铺列表：status:{}, keyword:{}, page:{}, size:{}", status, keyword, page, size);
-        return Result.success(merchantService.getMerchantsList(status, keyword, page, size));
+        log.info("店铺列表：status:{}, auditStatus:{}, keyword:{}, page:{}, size:{}",
+                status, auditStatus, keyword, page, size);
+        return Result.success(merchantService.getMerchantsList(status, auditStatus, keyword, page, size));
     }
 
     /**
@@ -64,5 +67,26 @@ public class MerchantController {
         log.info("更新店铺状态：merchantId:{}, status:{}", merchantId, dto.getStatus());
         merchantService.updateMerchantStatus(merchantId, dto.getStatus());
         return Result.success();
+    }
+
+    /**
+     * 审核通过开店申请
+     */
+    @PostMapping("/{id}/approve")
+    public Result<String> approveMerchant(@PathVariable("id") Long merchantId) {
+        log.info("审核通过开店申请：merchantId:{}", merchantId);
+        merchantService.approveMerchant(merchantId);
+        return Result.success("审核通过");
+    }
+
+    /**
+     * 审核拒绝开店申请
+     */
+    @PostMapping("/{id}/reject")
+    public Result<String> rejectMerchant(@PathVariable("id") Long merchantId,
+                                         @RequestBody(required = false) MerchantAuditDTO dto) {
+        log.info("审核拒绝开店申请：merchantId:{}", merchantId);
+        merchantService.rejectMerchant(merchantId, dto == null ? null : dto.getRemark());
+        return Result.success("已拒绝");
     }
 }

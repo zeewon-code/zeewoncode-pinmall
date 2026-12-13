@@ -13,7 +13,8 @@ public interface MerchantService {
      * @param size
      * @return
      */
-    PageResult<MerchantVO> getMerchantsList(Integer status, String keyword, Integer page, Integer size);
+    PageResult<MerchantVO> getMerchantsList(Integer status, Integer auditStatus,
+                                            String keyword, Integer page, Integer size);
 
     /**
      * 获取店铺详情
@@ -28,4 +29,17 @@ public interface MerchantService {
      * @param status
      */
     void updateMerchantStatus(Long merchantId, Integer status);
+
+    /**
+     * 审核通过开店申请
+     * @param merchantId
+     */
+    void approveMerchant(Long merchantId);
+
+    /**
+     * 审核拒绝开店申请
+     * @param merchantId
+     * @param remark
+     */
+    void rejectMerchant(Long merchantId, String remark);
 }

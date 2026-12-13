@@ -28,6 +28,9 @@
             <if test="status != null">
                 AND status = #{status}
             </if>
+            <if test="auditStatus != null">
+                AND audit_status = #{auditStatus}
+            </if>
             <if test="keyword != null">
                 AND shop_name LIKE CONCAT('%', #{keyword}, '%')
             </if>

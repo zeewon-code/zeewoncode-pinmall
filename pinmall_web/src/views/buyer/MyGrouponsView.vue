@@ -176,7 +176,15 @@ onMounted(fetchList)
 
         <div class="card-foot">
           <span class="foot-tip">
-            {{ row.status === 0 ? '邀请好友参团，人齐后自动成团发货' : '' }}
+            {{
+              row.status === 0
+                ? '邀请好友参团，人齐后自动成团发货'
+                : row.status === 2
+                  ? '拼团未成功，订单已取消并退款'
+                  : row.status === 3
+                    ? '拼团已取消'
+                    : ''
+            }}
           </span>
           <div class="foot-actions">
             <button

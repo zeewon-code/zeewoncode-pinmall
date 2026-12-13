@@ -109,6 +109,10 @@ async function handleOpen(msg) {
   }
   if (msg.bizType === 'ORDER' && msg.bizId) {
     router.push(`/orders/${msg.bizId}`)
+    return
+  }
+  if (msg.bizType === 'SYSTEM') {
+    router.push('/apply-shop')
   }
 }
 

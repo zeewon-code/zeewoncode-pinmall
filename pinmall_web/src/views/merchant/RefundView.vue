@@ -5,7 +5,8 @@ import {
   getMerchantRefunds,
   approveRefund,
   rejectRefund,
-  confirmReturnReceipt
+  confirmReturnReceipt,
+  getRefundTracks
 } from '@/api/merchant/refund'
 
 const loading = ref(false)
@@ -19,6 +20,11 @@ const rejectVisible = ref(false)
 const rejecting = ref(false)
 const rejectTarget = ref(null)
 const rejectReason = ref('')
+
+const trackVisible = ref(false)
+const trackLoading = ref(false)
+const trackList = ref([])
+const trackTarget = ref(null)
 
 const approveVisible = ref(false)
 const approveSaving = ref(false)
@@ -78,6 +84,19 @@ function changeStatus(value) {
 function handlePageChange(current) {
   page.value = current
   fetchList()
+}
+
+async function openTracks(refund) {
+  trackTarget.value = refund
+  trackVisible.value = true
+  trackLoading.value = true
+  try {
+    trackList.value = (await getRefundTracks(refund.refundId)) || []
+  } catch (e) {
+    trackList.value = []
+  } finally {
+    trackLoading.value = false
+  }
 }
 
 async function handleApprove(refund) {
@@ -267,6 +286,9 @@ onMounted(fetchList)
               <template v-if="refund.returnShippedAt">
                 （{{ formatDate(refund.returnShippedAt) }}）
               </template>
+              <el-button link type="primary" class="track-link" @click="openTracks(refund)">
+                查看轨迹
+              </el-button>
             </span>
           </div>
           <div v-if="refund.returnAddress" class="info-row">
@@ -366,12 +388,39 @@ onMounted(fetchList)
         </el-button>
       </template>
     </el-dialog>
+
+    <el-dialog v-model="trackVisible" title="退货物流轨迹" width="480px" append-to-body>
+      <p v-if="trackTarget" class="reject-tip">
+        {{ trackTarget.returnCarrier }} {{ trackTarget.returnTrackingNo }}
+      </p>
+      <div v-loading="trackLoading" class="track-wrap">
+        <el-timeline v-if="trackList.length">
+          <el-timeline-item
+            v-for="track in trackList"
+            :key="track.id"
+            :timestamp="formatDate(track.happenedAt)"
+            placement="top"
+          >
+            {{ track.description }}
+          </el-timeline-item>
+        </el-timeline>
+        <el-empty v-else-if="!trackLoading" description="暂无退货物流轨迹" :image-size="60" />
+      </div>
+    </el-dialog>
   </div>
 </template>
 
 <style scoped>
 .merchant-refunds {
   width: 100%;
+}
+
+.track-link {
+  margin-left: 8px;
+}
+
+.track-wrap {
+  min-height: 80px;
 }
 
 .page-head {

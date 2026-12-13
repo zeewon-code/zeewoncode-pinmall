@@ -22,7 +22,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * C端-开店申请：买家升级为商家
+ * C端-开店申请：买家提交申请，管理员审核通过后由买家确认开店
  */
 @Service
 public class ShopApplyServiceImpl implements ShopApplyService {
@@ -39,43 +39,108 @@ public class ShopApplyServiceImpl implements ShopApplyService {
     @Override
     @Transactional
     public ShopApplyVO applyShop(ShopApplyDTO shopApplyDTO, Long userId) {
-        // 只有买家身份可以申请开店
         User userDb = userMapper.selectById(userId);
-        if (userDb.getUserType() != 1) {
+        if (userDb == null || userDb.getUserType() != 1) {
             throw new BaseException(ErrorCode.CURRENT_USER_IDENTITY_NOT_USER);
         }
         InfoValidator.validateName(shopApplyDTO.getShopName());
         InfoValidator.validateAvatarUrl(shopApplyDTO.getLogo());
-        Merchant merchantDb = merchantMapper.selectMerchantByShopName(shopApplyDTO.getShopName());
-        if (merchantDb != null) {
+
+        Merchant existing = merchantMapper.selectMerchantByUserId(userId);
+        if (existing != null) {
+            if (Integer.valueOf(0).equals(existing.getAuditStatus())) {
+                throw new BaseException(ErrorCode.MERCHANT_APPLY_PENDING);
+            }
+            if (Integer.valueOf(1).equals(existing.getAuditStatus())) {
+                throw new BaseException(ErrorCode.MERCHANT_APPLY_APPROVED);
+            }
+        }
+        ensureBuyerCanUpgrade(userId);
+
+        Merchant nameOwner = merchantMapper.selectMerchantByShopName(shopApplyDTO.getShopName());
+        if (nameOwner != null && !nameOwner.getUserId().equals(userId)) {
             throw new BaseException(ErrorCode.MERCHANT_NAME_EXIST_ALREADY);
         }
-        // 开店后账号会切换为商家身份，未完成订单和处理中的退款将无法在买家端继续处理，因此先拦截
-        List<Integer> orderStatusList = List.of(0, 1, 2, 6);
-        List<Order> unFinishedOrders = orderMapper.selectOrderListByUserIdAndStatusList(userId, orderStatusList);
-        if (unFinishedOrders != null && !unFinishedOrders.isEmpty()) {
-            throw new BaseException(ErrorCode.USER_HAS_UNFINISHED_ORDER);
+
+        if (existing != null) {
+            // 审核被拒绝后允许修改资料重新提交
+            Merchant reapply = Merchant.builder()
+                    .id(existing.getId())
+                    .userId(userId)
+                    .shopName(shopApplyDTO.getShopName())
+                    .logo(shopApplyDTO.getLogo())
+                    .build();
+            if (merchantMapper.reapply(reapply) != 1) {
+                throw new BaseException(ErrorCode.MERCHANT_CREATE_FAILED);
+            }
+            return buildApplyVO(merchantMapper.selectMerchantById(existing.getId()));
         }
-        if (refundMapper.countProcessingRefundByUserId(userId) > 0) {
-            throw new BaseException(ErrorCode.USER_HAS_PROCESSING_REFUND);
-        }
+
         Merchant merchant = new Merchant();
         BeanUtils.copyProperties(shopApplyDTO, merchant);
-        merchant.setStatus(1);
+        merchant.setStatus(0);
+        merchant.setAuditStatus(0);
         merchant.setUserId(userId);
         merchant.setCreatedAt(LocalDateTime.now());
         merchant.setDeletedFlag(0);
         if (merchantMapper.insert(merchant) != 1) {
             throw new BaseException(ErrorCode.MERCHANT_CREATE_FAILED);
         }
+        return buildApplyVO(merchant);
+    }
+
+    @Override
+    public ShopApplyVO getApplyStatus(Long userId) {
+        Merchant merchant = merchantMapper.selectMerchantByUserId(userId);
+        return merchant == null ? null : buildApplyVO(merchant);
+    }
+
+    @Override
+    @Transactional
+    public ShopApplyVO activateShop(Long userId) {
+        Merchant merchant = merchantMapper.selectMerchantByUserId(userId);
+        if (merchant == null) {
+            throw new BaseException(ErrorCode.MERCHANT_NOT_EXIST);
+        }
+        if (!Integer.valueOf(1).equals(merchant.getAuditStatus())
+                || !Integer.valueOf(0).equals(merchant.getStatus())) {
+            throw new BaseException(ErrorCode.MERCHANT_APPLY_NOT_APPROVED);
+        }
+        // 等待审核期间可能又产生了新订单或退款，开店前再校验一次
+        ensureBuyerCanUpgrade(userId);
+        if (merchantMapper.activateShop(merchant.getId(), userId) != 1) {
+            throw new BaseException(ErrorCode.MERCHANT_UPDATE_FAILED);
+        }
         User user = User.builder().id(userId).userType(2).build();
         if (userMapper.updateById(user) != 1) {
             throw new BaseException(ErrorCode.USER_UPDATE_FAILED);
         }
+        merchant.setStatus(1);
+        return buildApplyVO(merchant);
+    }
+
+    /**
+     * 开店后账号会切换为商家身份，未完成订单和处理中的退款将无法在买家端继续处理
+     */
+    private void ensureBuyerCanUpgrade(Long userId) {
+        List<Integer> orderStatusList = List.of(0, 1, 2, 6);
+        List<Order> orders = orderMapper.selectOrderListByUserIdAndStatusList(userId, orderStatusList);
+        if (orders != null && !orders.isEmpty()) {
+            throw new BaseException(ErrorCode.USER_HAS_UNFINISHED_ORDER);
+        }
+        if (refundMapper.countProcessingRefundByUserId(userId) > 0) {
+            throw new BaseException(ErrorCode.USER_HAS_PROCESSING_REFUND);
+        }
+    }
+
+    private ShopApplyVO buildApplyVO(Merchant merchant) {
         return ShopApplyVO.builder()
                 .merchantId(merchant.getId())
                 .shopName(merchant.getShopName())
                 .status(merchant.getStatus())
+                .auditStatus(merchant.getAuditStatus())
+                .auditRemark(merchant.getAuditRemark())
+                .auditedAt(merchant.getAuditedAt())
                 .build();
     }
 }

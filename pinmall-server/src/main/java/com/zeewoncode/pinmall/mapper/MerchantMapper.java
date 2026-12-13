@@ -30,10 +30,10 @@ public interface MerchantMapper {
      * @return
      */
     @Options(useGeneratedKeys = true, keyProperty = "id")
-    @Insert("INSERT INTO merchant (shop_name, logo, status, user_id, " +
-            "created_at, deleted_flag) " +
-            "VALUES (#{shopName}, #{logo}, #{status}, #{userId}, " +
-            "#{createdAt}, #{deletedFlag})")
+    @Insert("INSERT INTO merchant (shop_name, logo, status, audit_status, " +
+            "audit_remark, audited_at, user_id, created_at, deleted_flag) " +
+            "VALUES (#{shopName}, #{logo}, #{status}, #{auditStatus}, " +
+            "#{auditRemark}, #{auditedAt}, #{userId}, #{createdAt}, #{deletedFlag})")
     int insert(Merchant merchant);
 
     /**
@@ -57,7 +57,7 @@ public interface MerchantMapper {
      * @param keyword
      * @return
      */
-    List<MerchantVO> selectList(Integer status, String keyword);
+    List<MerchantVO> selectList(Integer status, Integer auditStatus, String keyword);
 
     /**
      * 根据商户ID和状态更新商户状态
@@ -67,6 +67,35 @@ public interface MerchantMapper {
      */
     @Update("UPDATE merchant SET status = #{status} WHERE id = #{merchantId}")
     int updateMerchantStatus(Long merchantId, Integer status);
+
+    /**
+     * 管理员审核通过：记录审核结果，店铺仍保持停业，等待买家点击开店
+     */
+    @Update("UPDATE merchant SET audit_status = 1, status = 0, audit_remark = NULL, " +
+            "audited_at = NOW() WHERE id = #{merchantId} AND audit_status = 0 AND deleted_flag = 0")
+    int approveApply(Long merchantId);
+
+    /**
+     * 管理员审核拒绝
+     */
+    @Update("UPDATE merchant SET audit_status = 2, audit_remark = #{remark}, " +
+            "audited_at = NOW() WHERE id = #{merchantId} AND audit_status = 0 AND deleted_flag = 0")
+    int rejectApply(Long merchantId, String remark);
+
+    /**
+     * 买家确认开店：审核通过且未营业的店铺才允许激活
+     */
+    @Update("UPDATE merchant SET status = 1 WHERE id = #{merchantId} AND user_id = #{userId} " +
+            "AND audit_status = 1 AND status = 0 AND deleted_flag = 0")
+    int activateShop(Long merchantId, Long userId);
+
+    /**
+     * 审核被拒绝后重新提交申请
+     */
+    @Update("UPDATE merchant SET shop_name = #{shopName}, logo = #{logo}, status = 0, " +
+            "audit_status = 0, audit_remark = NULL, audited_at = NULL, created_at = NOW() " +
+            "WHERE id = #{id} AND user_id = #{userId} AND audit_status = 2")
+    int reapply(Merchant merchant);
 
     /**
      * 查询商户总数

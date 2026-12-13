@@ -1,27 +1,38 @@
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { getMerchants, updateMerchantStatus } from '@/api/admin/merchant'
+import {
+  getMerchants,
+  updateMerchantStatus,
+  approveMerchant,
+  rejectMerchant
+} from '@/api/admin/merchant'
 
 const loading = ref(false)
 const list = ref([])
 const total = ref(0)
 const page = ref(1)
 const size = ref(10)
-const query = reactive({ status: null, keyword: '' })
+const query = reactive({ auditStatus: null, keyword: '' })
 const brokenLogos = ref(new Set())
 
-const statusTabs = [
+const rejectVisible = ref(false)
+const rejecting = ref(false)
+const rejectTarget = ref(null)
+const rejectRemark = ref('')
+
+const auditTabs = [
   { label: '全部', value: null },
-  { label: '营业中', value: 1 },
-  { label: '已停业', value: 0 }
+  { label: '待审核', value: 0 },
+  { label: '已通过', value: 1 },
+  { label: '已拒绝', value: 2 }
 ]
 
 async function fetchList() {
   loading.value = true
   try {
     const data = await getMerchants({
-      status: query.status ?? undefined,
+      auditStatus: query.auditStatus ?? undefined,
       keyword: query.keyword.trim() || undefined,
       page: page.value,
       size: size.value
@@ -36,9 +47,9 @@ async function fetchList() {
   }
 }
 
-function changeStatus(value) {
-  if (query.status === value) return
-  query.status = value
+function changeAuditStatus(value) {
+  if (query.auditStatus === value) return
+  query.auditStatus = value
   page.value = 1
   fetchList()
 }
@@ -55,6 +66,47 @@ function handlePageChange(current) {
 
 function markLogoBroken(id) {
   brokenLogos.value.add(id)
+}
+
+async function handleApprove(row) {
+  try {
+    await ElMessageBox.confirm(`确定通过店铺「${row.shopName}」的开店申请吗？`, '审核通过', {
+      type: 'warning'
+    })
+  } catch (e) {
+    return
+  }
+  try {
+    await approveMerchant(row.id)
+    ElMessage.success('已通过审核，等待买家确认开店')
+    await fetchList()
+  } catch (e) {
+    // 错误提示由拦截器统一处理
+  }
+}
+
+function openReject(row) {
+  rejectTarget.value = row
+  rejectRemark.value = ''
+  rejectVisible.value = true
+}
+
+async function submitReject() {
+  if (!rejectRemark.value.trim()) {
+    ElMessage.warning('请填写拒绝原因')
+    return
+  }
+  rejecting.value = true
+  try {
+    await rejectMerchant(rejectTarget.value.id, { remark: rejectRemark.value.trim() })
+    ElMessage.success('已拒绝开店申请')
+    rejectVisible.value = false
+    await fetchList()
+  } catch (e) {
+    // 错误提示由拦截器统一处理
+  } finally {
+    rejecting.value = false
+  }
 }
 
 async function toggleStatus(row) {
@@ -100,12 +152,12 @@ onMounted(fetchList)
       <el-button type="primary" @click="handleSearch">搜索</el-button>
       <div class="tabs">
         <button
-          v-for="tab in statusTabs"
+          v-for="tab in auditTabs"
           :key="tab.label"
           type="button"
           class="tab"
-          :class="{ active: query.status === tab.value }"
-          @click="changeStatus(tab.value)"
+          :class="{ active: query.auditStatus === tab.value }"
+          @click="changeAuditStatus(tab.value)"
         >
           {{ tab.label }}
         </button>
@@ -138,23 +190,46 @@ onMounted(fetchList)
           <template #default="{ row }">{{ row.userId }}</template>
         </el-table-column>
 
-        <el-table-column label="状态" width="110">
+        <el-table-column label="审核状态" width="120">
+          <template #default="{ row }">
+            <span
+              class="tag"
+              :class="row.auditStatus === 1 ? 'on' : row.auditStatus === 2 ? 'reject' : 'pending'"
+            >
+              {{ row.auditStatus === 1 ? '已通过' : row.auditStatus === 2 ? '已拒绝' : '待审核' }}
+            </span>
+            <div v-if="row.auditStatus === 2 && row.auditRemark" class="audit-remark">
+              {{ row.auditRemark }}
+            </div>
+          </template>
+        </el-table-column>
+
+        <el-table-column label="营业状态" width="110">
           <template #default="{ row }">
             <span class="tag" :class="row.status === 1 ? 'on' : 'off'">
-              {{ row.status === 1 ? '营业中' : '已停业' }}
+              {{ row.status === 1 ? '营业中' : '未营业' }}
             </span>
           </template>
         </el-table-column>
 
-        <el-table-column label="操作" width="130" align="right">
+        <el-table-column label="操作" width="170" align="right">
           <template #default="{ row }">
-            <el-button
-              link
-              :type="row.status === 1 ? 'danger' : 'success'"
-              @click="toggleStatus(row)"
-            >
-              {{ row.status === 1 ? '强制关店' : '恢复营业' }}
-            </el-button>
+            <template v-if="row.auditStatus === 0">
+              <el-button link type="success" @click="handleApprove(row)">通过</el-button>
+              <el-button link type="danger" @click="openReject(row)">拒绝</el-button>
+            </template>
+            <template v-else-if="row.auditStatus === 1">
+              <el-button
+                v-if="row.status === 1"
+                link
+                type="danger"
+                @click="toggleStatus(row)"
+              >
+                强制关店
+              </el-button>
+              <span v-else class="wait-tip">待买家开店</span>
+            </template>
+            <span v-else class="wait-tip">—</span>
           </template>
         </el-table-column>
 
@@ -174,6 +249,22 @@ onMounted(fetchList)
         />
       </div>
     </div>
+
+    <el-dialog v-model="rejectVisible" title="拒绝开店申请" width="440px" append-to-body>
+      <p class="reject-tip">店铺：{{ rejectTarget?.shopName }}</p>
+      <el-input
+        v-model="rejectRemark"
+        type="textarea"
+        :rows="3"
+        maxlength="255"
+        show-word-limit
+        placeholder="请填写拒绝原因，将通知给申请人"
+      />
+      <template #footer>
+        <el-button @click="rejectVisible = false">取消</el-button>
+        <el-button type="danger" :loading="rejecting" @click="submitReject">确认拒绝</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -318,6 +409,35 @@ onMounted(fetchList)
 .tag.off {
   background: #f5f7fa;
   color: #909399;
+}
+
+.tag.pending {
+  background: #fff7e6;
+  color: #d48806;
+}
+
+.tag.reject {
+  background: #fef0f0;
+  color: #e02e24;
+}
+
+.audit-remark {
+  margin-top: 4px;
+  font-size: 11px;
+  color: #a8abb2;
+  white-space: normal;
+  word-break: break-all;
+}
+
+.wait-tip {
+  font-size: 12px;
+  color: #a8abb2;
+}
+
+.reject-tip {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: #666;
 }
 
 .pager {

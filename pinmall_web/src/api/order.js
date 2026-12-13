@@ -121,3 +121,11 @@ export function cancelRefund(refundId) {
 export function submitReturnShipment(refundId, data) {
   return request.post(`/orders/refunds/${refundId}/return-shipment`, data)
 }
+
+/**
+ * 查询退货物流轨迹
+ * @param {number|string} refundId 退款单 id
+ */
+export function getRefundTracks(refundId) {
+  return request.get(`/orders/refunds/${refundId}/tracks`)
+}

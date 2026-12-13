@@ -52,6 +52,8 @@ public class RefundServiceImpl implements RefundService {
     private BalanceService balanceService;
     @Autowired
     private SeckillOrderHook seckillOrderHook;
+    @Autowired
+    private RefundTrackMapper refundTrackMapper;
 
     @Override
     public PageResult<RefundVO> listRefunds(Integer page, Integer size, Integer status, Long userId) {
@@ -136,8 +138,19 @@ public class RefundServiceImpl implements RefundService {
         if (orderDb == null) {
             throw new BaseException(ErrorCode.ORDER_NOT_EXIST);
         }
-        if (refundMapper.confirmReturnReceipt(refundId, LocalDateTime.now()) != 1) {
+        LocalDateTime now = LocalDateTime.now();
+        if (refundMapper.confirmReturnReceipt(refundId, now) != 1) {
             throw new BaseException(ErrorCode.REFUND_STATUS_UPDATE_FAILED);
+        }
+        try {
+            refundTrackMapper.insertIgnore(RefundTrack.builder()
+                    .refundId(refundId)
+                    .status(4)
+                    .description("商家已确认收到退货，退款完成")
+                    .happenedAt(now)
+                    .build());
+        } catch (Exception e) {
+            log.warn("写入退货物流签收节点失败: refundId={}", refundId, e);
         }
         // 退款金额原路返回买家账户余额并记录流水
         balanceService.add(refund.getUserId(), refund.getAmount(), BalanceService.TYPE_REFUND,
@@ -322,5 +335,18 @@ public class RefundServiceImpl implements RefundService {
             case 4 -> "用户撤销";
             default -> "未知";
         };
+    }
+
+    @Override
+    public List<RefundTrack> getRefundTracks(Long refundId, Long userId) {
+        Merchant merchant = merchantMapper.selectMerchantByUserId(userId);
+        if (merchant == null) {
+            throw new BaseException(ErrorCode.CURRENT_USER_IDENTITY_NOT_BUSINESS);
+        }
+        Refund refund = refundMapper.selectRefundById(refundId);
+        if (refund == null || !refund.getMerchantId().equals(merchant.getId())) {
+            throw new BaseException(ErrorCode.REFUND_NOT_EXIST);
+        }
+        return refundTrackMapper.selectByRefundId(refundId);
     }
 }
