@@ -1,3 +1,67 @@
+/* ============================================================
+   设计令牌：iOS HIG（简约版）
+   参考 ui-ux-pro-max / apple-native-experience
+   ============================================================ */
+:root {
+  /* 品牌与语义色 */
+  --color-brand: #ff3b30;
+  --color-brand-tint: rgba(255, 59, 48, 0.1);
+  --color-accent: #ff9500;
+  --color-bg: #f2f2f7;
+  --color-surface: #ffffff;
+  --color-label: #1c1c1e;
+  --color-label-secondary: #8e8e93;
+  --color-label-tertiary: #c7c7cc;
+  --color-separator: #e5e5ea;
+
+  /* 间距：8pt 网格 */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  /* 圆角与触控目标 */
+  --radius-control: 10px;
+  --radius-card: 16px;
+  --radius-pill: 999px;
+  --touch-target: 44px;
+
+  /* 动效：进入 240ms，退出更快 160ms */
+  --ease-out: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  --motion-fast: 160ms;
+  --motion-base: 240ms;
+
+  /* Element Plus 主题变量覆盖 */
+  --el-font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC',
+    'Microsoft YaHei', system-ui, sans-serif;
+  --el-color-primary: #ff3b30;
+  --el-color-primary-light-3: #ff7a73;
+  --el-color-primary-light-5: #ff9d98;
+  --el-color-primary-light-7: #ffc1bd;
+  --el-color-primary-light-8: #ffd3d0;
+  --el-color-primary-light-9: #ffe5e3;
+  --el-color-primary-dark-2: #d62f26;
+  --el-color-success: #34c759;
+  --el-color-warning: #ff9500;
+  --el-color-danger: #ff3b30;
+  --el-color-info: #8e8e93;
+  --el-border-radius-base: 10px;
+  --el-border-radius-small: 8px;
+  --el-border-radius-round: 999px;
+  --el-text-color-primary: #1c1c1e;
+  --el-text-color-regular: #3a3a3c;
+  --el-text-color-secondary: #8e8e93;
+  --el-text-color-placeholder: #c7c7cc;
+  --el-border-color: #e5e5ea;
+  --el-border-color-light: #efeff4;
+  --el-border-color-lighter: #f2f2f7;
+  --el-bg-color-page: #f2f2f7;
+  --el-fill-color-blank: #ffffff;
+  --el-box-shadow-light: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.06);
+}
+
 * {
   box-sizing: border-box;
 }
@@ -10,13 +74,54 @@ body,
 }
 
 body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
-    'Microsoft YaHei', sans-serif;
-  color: #303133;
-  background: #f5f7fa;
+  font-family: var(--el-font-family);
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--color-label);
+  background: var(--color-bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-text-size-adjust: 100%;
 }
 
 a {
   color: inherit;
   text-decoration: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+  border-radius: var(--space-1);
+}
+
+/* 路由切换：进入 240ms，退出 160ms（退出比进入快，返回才跟手） */
+.page-enter-active {
+  transition: opacity var(--motion-base) var(--ease-out),
+    transform var(--motion-base) var(--ease-out);
+}
+
+.page-leave-active {
+  transition: opacity var(--motion-fast) ease-in, transform var(--motion-fast) ease-in;
+}
+
+.page-enter-from {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+.page-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

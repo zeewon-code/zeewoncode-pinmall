@@ -38,6 +38,7 @@ dist/
 data/uploads/
 uploads/
 .screenshots/
+.trae/skills/
 .env
 .env.*
 !.env.example

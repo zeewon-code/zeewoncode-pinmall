@@ -1,15 +1,32 @@
 <script setup>
 import { computed, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
 import { useUserStore } from '@/stores/user'
 import { useNotificationStore } from '@/stores/notification'
 
+const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
 const notificationStore = useNotificationStore()
 
 const avatarText = computed(() => (userStore.nickname || '买').slice(0, 1))
+
+const navItems = [
+  { to: '/', label: '首页' },
+  { to: '/seckill', label: '限时秒杀' },
+  { to: '/products', label: '全部商品' },
+  { to: '/coupons', label: '领券中心' },
+  { to: '/cart', label: '购物车' },
+  { to: '/orders', label: '我的订单' },
+  { to: '/groupons', label: '我的拼团' },
+  { to: '/messages', label: '消息' }
+]
+
+function isActive(item) {
+  if (item.to === '/') return route.path === '/'
+  return route.path === item.to || route.path.startsWith(`${item.to}/`)
+}
 
 onMounted(() => {
   notificationStore.fetchUnreadCount()
@@ -28,31 +45,33 @@ async function handleLogout() {
 
 <template>
   <div class="buyer-layout">
-    <header class="header">
-      <div class="header-inner">
-        <router-link to="/" class="brand">
-          <span class="brand-mark">拼</span>
+    <header class="navbar">
+      <div class="navbar-inner">
+        <router-link to="/" class="brand" aria-label="拼汇商城首页">
+          <span class="brand-mark" aria-hidden="true">拼</span>
           <span class="brand-name">拼汇商城</span>
         </router-link>
 
-        <nav class="nav">
-          <router-link to="/" class="nav-link" exact-active-class="active">首页</router-link>
-          <router-link to="/seckill" class="nav-link" active-class="active">限时秒杀</router-link>
-          <router-link to="/products" class="nav-link" active-class="active">全部商品</router-link>
-          <router-link to="/coupons" class="nav-link" active-class="active">领券中心</router-link>
-          <router-link to="/cart" class="nav-link" active-class="active">购物车</router-link>
-          <router-link to="/orders" class="nav-link" active-class="active">我的订单</router-link>
-          <router-link to="/groupons" class="nav-link" active-class="active">我的拼团</router-link>
-          <router-link to="/messages" class="nav-link" active-class="active">
-            消息
-            <span v-if="notificationStore.unreadCount" class="nav-badge">
+        <nav class="nav" aria-label="主导航">
+          <router-link
+            v-for="item in navItems"
+            :key="item.to"
+            :to="item.to"
+            class="nav-link"
+            :class="{ active: isActive(item) }"
+          >
+            {{ item.label }}
+            <span
+              v-if="item.to === '/messages' && notificationStore.unreadCount"
+              class="nav-badge"
+            >
               {{ notificationStore.unreadCount > 99 ? '99+' : notificationStore.unreadCount }}
             </span>
           </router-link>
         </nav>
 
         <div class="user">
-          <router-link to="/profile" class="user-link">
+          <router-link to="/profile" class="user-link" aria-label="个人中心">
             <span class="avatar">{{ avatarText }}</span>
             <span class="nickname">{{ userStore.nickname || '买家' }}</span>
           </router-link>
@@ -62,7 +81,11 @@ async function handleLogout() {
     </header>
 
     <main class="main">
-      <router-view />
+      <router-view v-slot="{ Component }">
+        <transition name="page" mode="out-in">
+          <component :is="Component" />
+        </transition>
+      </router-view>
     </main>
   </div>
 </template>
@@ -72,119 +95,131 @@ async function handleLogout() {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background: linear-gradient(180deg, #fff4f1 0, #f5f7fa 260px);
+  background: var(--color-bg);
 }
 
-.header {
+.navbar {
   position: sticky;
   top: 0;
   z-index: 100;
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(12px);
-  border-bottom: 1px solid #f0f0f0;
+  padding-top: env(safe-area-inset-top);
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 1px solid var(--color-separator);
 }
 
-.header-inner {
+.navbar-inner {
   max-width: 1200px;
   margin: 0 auto;
-  height: 64px;
-  padding: 0 24px;
+  height: 56px;
+  padding: 0 var(--space-5);
   display: flex;
   align-items: center;
-  gap: 32px;
+  gap: var(--space-5);
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2);
+  min-height: var(--touch-target);
 }
 
 .brand-mark {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  background: linear-gradient(135deg, #ff6a3d, #e02e24);
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-control);
+  background: var(--color-brand);
   color: #fff;
-  font-size: 17px;
-  font-weight: 700;
+  font-size: 16px;
+  font-weight: 600;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 6px 14px rgba(224, 46, 36, 0.28);
 }
 
 .brand-name {
-  font-size: 18px;
-  font-weight: 700;
-  color: #222;
-  letter-spacing: 0.3px;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  color: var(--color-label);
 }
 
 .nav {
   flex: 1;
   display: flex;
-  gap: 6px;
+  align-items: center;
+  gap: var(--space-1);
 }
 
 .nav-link {
   position: relative;
-  padding: 8px 16px;
-  border-radius: 999px;
-  font-size: 14px;
-  color: #555;
-  transition: all 0.2s;
+  display: inline-flex;
+  align-items: center;
+  height: 38px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  font-size: 15px;
+  color: var(--color-label-secondary);
+  white-space: nowrap;
+  transition: color var(--motion-fast) var(--ease-out),
+    background-color var(--motion-fast) var(--ease-out);
+}
+
+.nav-link:hover {
+  color: var(--color-label);
+  background: rgba(120, 120, 128, 0.08);
+}
+
+.nav-link.active {
+  color: var(--color-brand);
+  background: var(--color-brand-tint);
+  font-weight: 600;
 }
 
 .nav-badge {
   position: absolute;
-  top: 0;
+  top: 2px;
   right: 2px;
   min-width: 16px;
   height: 16px;
   padding: 0 4px;
-  border-radius: 999px;
-  background: #e02e24;
+  border-radius: var(--radius-pill);
+  background: var(--color-brand);
   color: #fff;
   font-size: 10px;
+  font-weight: 600;
   line-height: 16px;
   text-align: center;
-  font-weight: 600;
-}
-
-.nav-link:hover {
-  color: #e02e24;
-  background: #fff1f0;
-}
-
-.nav-link.active {
-  color: #e02e24;
-  background: #fff1f0;
-  font-weight: 600;
 }
 
 .user {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2);
 }
 
 .user-link {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2);
+  min-height: var(--touch-target);
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-pill);
+  transition: opacity var(--motion-fast) var(--ease-out);
 }
 
-.user-link:hover .nickname {
-  color: #e02e24;
+.user-link:hover {
+  opacity: 0.7;
 }
 
 .avatar {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #ffb199, #e02e24);
-  color: #fff;
+  background: var(--color-brand-tint);
+  color: var(--color-brand);
   font-size: 14px;
   font-weight: 600;
   display: flex;
@@ -193,21 +228,22 @@ async function handleLogout() {
 }
 
 .nickname {
-  color: #333;
-  font-size: 14px;
   max-width: 120px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: 15px;
+  color: var(--color-label);
 }
 
 .logout {
-  color: #999;
-  font-size: 13px;
+  color: var(--color-label-secondary);
+  font-size: 14px;
+  transition: color var(--motion-fast) var(--ease-out);
 }
 
 .logout:hover {
-  color: #e02e24;
+  color: var(--color-brand);
 }
 
 .main {
@@ -215,29 +251,55 @@ async function handleLogout() {
   width: 100%;
   max-width: 1200px;
   margin: 0 auto;
-  padding: 20px 24px 56px;
+  padding: var(--space-5) var(--space-5)
+    calc(var(--space-6) + env(safe-area-inset-bottom));
+}
+
+/* 触屏设备补齐 44px 触控目标 */
+@media (pointer: coarse) {
+  .nav-link {
+    height: var(--touch-target);
+    padding: 0 var(--space-4);
+  }
 }
 
 @media (max-width: 768px) {
-  .header-inner {
-    gap: 12px;
-    padding: 0 16px;
-  }
-
-  .brand-name {
-    display: none;
+  .navbar-inner {
+    flex-wrap: wrap;
+    height: auto;
+    padding: var(--space-1) var(--space-4) var(--space-2);
+    gap: var(--space-1);
   }
 
   .nav {
-    gap: 2px;
+    order: 3;
+    flex: 0 0 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
   }
 
+  .nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .nav-link {
+    height: 36px;
+    padding: 0 var(--space-3);
+  }
+
+  .user {
+    margin-left: auto;
+  }
+
+  .brand-name,
   .nickname {
     display: none;
   }
 
   .main {
-    padding: 16px 16px 40px;
+    padding: var(--space-4) var(--space-4)
+      calc(var(--space-5) + env(safe-area-inset-bottom));
   }
 }
 </style>
