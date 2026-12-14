@@ -28,7 +28,9 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * 商家端秒杀活动管理：商家只能管理自己店铺的活动与商品
@@ -91,17 +93,79 @@ public class MerchantSeckillServiceImpl implements MerchantSeckillService {
             throw new BaseException(ErrorCode.SECKILL_ACTIVITY_CREATE_FAILED);
         }
 
+        List<Long> seckillSkuIds = createItems(
+                activity.getId(), dto.getItems(), merchant.getId());
+        warmUpAfterCommit(seckillSkuIds);
+        return activity.getId();
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public void updateActivity(Long activityId, SeckillActivityCreateDTO dto, Long userId) {
+        Merchant merchant = currentMerchant(userId);
+        SeckillActivity activity = activityMapper.selectById(activityId);
+        if (activity == null) {
+            throw new BaseException(ErrorCode.SECKILL_NOT_EXIST);
+        }
+        if (!merchant.getId().equals(activity.getMerchantId())) {
+            throw new BaseException(ErrorCode.FORBIDDEN, "无权操作其他店铺的秒杀活动");
+        }
+        LocalDateTime now = LocalDateTime.now();
+        if (!activity.getStartTime().isAfter(now)) {
+            throw new BaseException(ErrorCode.SECKILL_ACTIVITY_STATUS_ERROR, "活动已开始，不能编辑");
+        }
+        if (!dto.getEndTime().isAfter(dto.getStartTime())) {
+            throw new BaseException(ErrorCode.SECKILL_ACTIVITY_TIME_ERROR);
+        }
+        if (dto.getEndTime().isBefore(now)) {
+            throw new BaseException(ErrorCode.SECKILL_ACTIVITY_TIME_ERROR);
+        }
+
+        // 活动开始前不存在秒杀订单，可安全重建秒杀商品
+        List<Long> oldSeckillSkuIds = seckillSkuMapper.selectByActivityId(activityId)
+                .stream().map(SeckillSku::getId).toList();
+
+        SeckillActivity updated = SeckillActivity.builder()
+                .id(activityId)
+                .merchantId(merchant.getId())
+                .title(dto.getTitle().trim())
+                .startTime(dto.getStartTime())
+                .endTime(dto.getEndTime())
+                .build();
+        if (activityMapper.update(updated) != 1) {
+            throw new BaseException(ErrorCode.SECKILL_ACTIVITY_CREATE_FAILED);
+        }
+        seckillSkuMapper.deleteByActivityId(activityId);
+        List<Long> newSeckillSkuIds = createItems(
+                activityId, dto.getItems(), merchant.getId());
+
+        runAfterCommit(() -> {
+            oldSeckillSkuIds.forEach(stockService::evict);
+            newSeckillSkuIds.forEach(stockService::warmUp);
+        });
+        log.info("商家编辑秒杀活动: merchantId={}, activityId={}, skuCount={}",
+                merchant.getId(), activityId, newSeckillSkuIds.size());
+    }
+
+    /**
+     * 校验并写入活动下的秒杀商品，创建与编辑共用
+     */
+    private List<Long> createItems(Long activityId, List<SeckillItemCreateDTO> items,
+                                   Long merchantId) {
         List<Long> seckillSkuIds = new ArrayList<>();
-        for (SeckillItemCreateDTO item : dto.getItems()) {
+        Set<Long> skuIds = new HashSet<>();
+        for (SeckillItemCreateDTO item : items) {
+            if (!skuIds.add(item.getSkuId())) {
+                throw new BaseException(ErrorCode.PARAM_ERROR, "存在重复的秒杀商品");
+            }
             Sku sku = skuMapper.selectById(item.getSkuId());
             validateSku(sku, item.getSeckillPrice());
             Spu spu = loadSpu(sku.getSpuId());
-            if (!merchant.getId().equals(spu.getMerchantId())) {
+            if (!merchantId.equals(spu.getMerchantId())) {
                 throw new BaseException(ErrorCode.FORBIDDEN, "只能选择自己店铺的商品");
             }
 
             SeckillSku seckillSku = SeckillSku.builder()
-                    .activityId(activity.getId())
+                    .activityId(activityId)
                     .skuId(sku.getId())
                     .seckillPrice(item.getSeckillPrice())
                     .totalStock(item.getStock())
@@ -113,12 +177,10 @@ public class MerchantSeckillServiceImpl implements MerchantSeckillService {
                 throw new BaseException(ErrorCode.SECKILL_ACTIVITY_CREATE_FAILED);
             }
             seckillSkuIds.add(seckillSku.getId());
-            log.info("商家创建秒杀商品: merchantId={}, activityId={}, skuId={}",
-                    merchant.getId(), activity.getId(), sku.getId());
+            log.info("商家保存秒杀商品: merchantId={}, activityId={}, skuId={}",
+                    merchantId, activityId, sku.getId());
         }
-
-        warmUpAfterCommit(seckillSkuIds);
-        return activity.getId();
+        return seckillSkuIds;
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -174,15 +236,19 @@ public class MerchantSeckillServiceImpl implements MerchantSeckillService {
     }
 
     private void warmUpAfterCommit(List<Long> seckillSkuIds) {
+        runAfterCommit(() -> seckillSkuIds.forEach(stockService::warmUp));
+    }
+
+    private void runAfterCommit(Runnable action) {
         if (!TransactionSynchronizationManager.isSynchronizationActive()) {
-            seckillSkuIds.forEach(stockService::warmUp);
+            action.run();
             return;
         }
         TransactionSynchronizationManager.registerSynchronization(
                 new TransactionSynchronization() {
                     @Override
                     public void afterCommit() {
-                        seckillSkuIds.forEach(stockService::warmUp);
+                        action.run();
                     }
                 });
     }

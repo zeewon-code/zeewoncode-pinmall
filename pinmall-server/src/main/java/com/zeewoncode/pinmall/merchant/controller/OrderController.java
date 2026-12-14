@@ -74,6 +74,21 @@ public class OrderController {
     }
 
     /**
+     * 商家取消待发货订单并退款给买家
+     * @param id 订单id
+     * @return
+     */
+    @PostMapping("/{id}/cancel")
+    public Result<Void> cancel(
+            @PathVariable Long id,
+            @AuthenticationPrincipal LoginUser loginUser
+    ) {
+        log.info("商家取消订单: 订单id{}", id);
+        orderService.cancelOrder(id, loginUser.getUserId());
+        return Result.success();
+    }
+
+    /**
      * 批量发货
      */
     @PostMapping("/batch-ship")

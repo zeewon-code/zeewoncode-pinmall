@@ -496,7 +496,15 @@ watch(() => route.params.id, fetchDetail, { immediate: true })
 
             <div class="meta-chips">
               <span class="meta-chip">已售 {{ detail.sales ?? 0 }}</span>
-              <span class="meta-chip">{{ detail.shopName || '-' }}</span>
+              <router-link
+                v-if="detail.merchantId"
+                class="meta-chip shop-link"
+                :to="`/shops/${detail.merchantId}`"
+              >
+                {{ detail.shopName || '店铺' }}
+                <span class="shop-arrow">›</span>
+              </router-link>
+              <span v-else class="meta-chip">{{ detail.shopName || '-' }}</span>
               <span v-if="shippingText" class="meta-chip">{{ shippingText }}</span>
             </div>
 
@@ -994,6 +1002,24 @@ watch(() => route.params.id, fetchDetail, { immediate: true })
   background: var(--color-bg);
   color: var(--color-label-secondary);
   font-size: 12px;
+}
+
+.shop-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--color-brand);
+  text-decoration: none;
+  transition: background-color var(--motion-fast) var(--ease-out);
+}
+
+.shop-link:hover {
+  background: var(--color-brand-tint);
+}
+
+.shop-arrow {
+  font-size: 14px;
+  line-height: 1;
 }
 
 .sku-section,

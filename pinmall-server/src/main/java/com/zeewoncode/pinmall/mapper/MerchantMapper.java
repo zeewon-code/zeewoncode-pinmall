@@ -3,6 +3,7 @@ package com.zeewoncode.pinmall.mapper;
 
 import com.zeewoncode.pinmall.entity.Merchant;
 import com.zeewoncode.pinmall.vo.MerchantVO;
+import com.zeewoncode.pinmall.vo.ShopVO;
 import org.apache.ibatis.annotations.*;
 import java.util.List;
 
@@ -57,6 +58,20 @@ public interface MerchantMapper {
      * @return
      */
     List<MerchantVO> selectList(Integer auditStatus, String keyword);
+
+    /**
+     * C端：搜索可售店铺（排除冻结、删除、未开通的商家）
+     * @param keyword 店铺名关键字
+     * @return
+     */
+    List<ShopVO> selectVisibleShops(@Param("keyword") String keyword);
+
+    /**
+     * C端：查询可售店铺详情
+     * @param id 店铺id
+     * @return
+     */
+    ShopVO selectVisibleShopById(@Param("id") Long id);
 
     /**
      * 管理员审核通过：记录审核结果，等待买家点击开店

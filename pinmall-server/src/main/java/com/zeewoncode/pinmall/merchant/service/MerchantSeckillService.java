@@ -14,5 +14,13 @@ public interface MerchantSeckillService {
 
     Long createActivity(SeckillActivityCreateDTO dto, Long userId);
 
+    /**
+     * 编辑已发布且尚未开始的秒杀活动
+     * @param activityId 活动id
+     * @param dto 活动信息
+     * @param userId 当前商家用户id
+     */
+    void updateActivity(Long activityId, SeckillActivityCreateDTO dto, Long userId);
+
     void updateStatus(Long activityId, Integer status, Long userId);
 }

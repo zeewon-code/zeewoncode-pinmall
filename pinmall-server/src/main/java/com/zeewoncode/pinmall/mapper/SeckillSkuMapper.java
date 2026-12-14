@@ -2,6 +2,7 @@ package com.zeewoncode.pinmall.mapper;
 
 import com.zeewoncode.pinmall.entity.SeckillSku;
 import com.zeewoncode.pinmall.vo.SeckillSkuVO;
+import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Options;
@@ -45,6 +46,12 @@ public interface SeckillSkuMapper {
             "#{availableStock}, #{perUserLimit})")
     @Options(useGeneratedKeys = true, keyProperty = "id", keyColumn = "id")
     int insert(SeckillSku seckillSku);
+
+    /**
+     * 活动开始前编辑时重建秒杀商品
+     */
+    @Delete("DELETE FROM seckill_sku WHERE activity_id = #{activityId}")
+    int deleteByActivityId(Long activityId);
 
     /**
      * 数据库条件扣减，最终防超卖

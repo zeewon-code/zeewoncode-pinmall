@@ -22,6 +22,7 @@ import java.math.BigDecimal;
 public class SpuListQueryDTO implements Serializable {
 
         private Long categoryId; //二级分类筛选
+        private Long merchantId; //店铺筛选
         @Pattern(regexp = "^\\S+$", message = "标题不能包含任何空白字符")
         private String keyword; //标题模糊搜索
 

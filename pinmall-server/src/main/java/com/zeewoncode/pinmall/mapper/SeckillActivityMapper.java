@@ -42,4 +42,11 @@ public interface SeckillActivityMapper {
 
     @Update("UPDATE seckill_activity SET status = #{status} WHERE id = #{id}")
     int updateStatus(@Param("id") Long id, @Param("status") Integer status);
+
+    /**
+     * 编辑活动基础信息，只能修改自己店铺的活动
+     */
+    @Update("UPDATE seckill_activity SET title = #{title}, start_time = #{startTime}, " +
+            "end_time = #{endTime} WHERE id = #{id} AND merchant_id = #{merchantId}")
+    int update(SeckillActivity activity);
 }

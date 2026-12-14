@@ -4,6 +4,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   getSeckillActivities,
   createSeckillActivity,
+  updateSeckillActivity,
   updateSeckillStatus
 } from '@/api/merchant/seckill'
 import { getMerchantSpus, getMerchantSpuDetail } from '@/api/merchant/spu'
@@ -11,6 +12,7 @@ import { getMerchantSpus, getMerchantSpuDetail } from '@/api/merchant/spu'
 const loading = ref(false)
 const list = ref([])
 const dialogVisible = ref(false)
+const editingId = ref(null)
 const saving = ref(false)
 const formRef = ref()
 const spuOptions = ref([])
@@ -78,9 +80,41 @@ function resetForm() {
 }
 
 function openCreate() {
+  editingId.value = null
   resetForm()
   loadSpuOptions()
   dialogVisible.value = true
+}
+
+async function openEdit(row) {
+  editingId.value = row.id
+  form.title = row.title
+  form.timeRange = [toRangeValue(row.startTime), toRangeValue(row.endTime)]
+  form.items = (row.skus || []).map((sku) => ({
+    spuId: sku.spuId,
+    skuId: sku.skuId,
+    skuOptions: [],
+    skusLoading: false,
+    seckillPrice: sku.seckillPrice,
+    stock: sku.totalStock,
+    perUserLimit: sku.perUserLimit
+  }))
+  if (!form.items.length) {
+    form.items = [newItem()]
+  }
+  formRef.value?.clearValidate()
+  dialogVisible.value = true
+  loadSpuOptions()
+  form.items.forEach((item) => loadItemSkuOptions(item))
+}
+
+function toRangeValue(value) {
+  if (!value) return ''
+  return String(value).slice(0, 19)
+}
+
+function canEdit(row) {
+  return row.startTime ? new Date(row.startTime).getTime() > Date.now() : false
 }
 
 async function loadSpuOptions() {
@@ -98,6 +132,10 @@ async function loadSpuOptions() {
 async function handleSpuChange(item) {
   item.skuId = null
   item.skuOptions = []
+  await loadItemSkuOptions(item)
+}
+
+async function loadItemSkuOptions(item) {
   if (!item.spuId) return
   item.skusLoading = true
   try {
@@ -192,8 +230,13 @@ async function submitForm() {
 
   saving.value = true
   try {
-    await createSeckillActivity(payload)
-    ElMessage.success('秒杀活动创建成功，商品已上架')
+    if (editingId.value) {
+      await updateSeckillActivity(editingId.value, payload)
+      ElMessage.success('秒杀活动已更新')
+    } else {
+      await createSeckillActivity(payload)
+      ElMessage.success('秒杀活动创建成功，商品已上架')
+    }
     dialogVisible.value = false
     await fetchList()
   } catch (e) {
@@ -322,8 +365,16 @@ onMounted(fetchList)
           </template>
         </el-table-column>
 
-        <el-table-column label="操作" width="130" align="right">
+        <el-table-column label="操作" width="160" align="right">
           <template #default="{ row }">
+            <el-button
+              v-if="canEdit(row)"
+              link
+              type="primary"
+              @click="openEdit(row)"
+            >
+              编辑
+            </el-button>
             <el-button
               link
               :type="row.status === 1 ? 'danger' : 'primary'"
@@ -340,7 +391,12 @@ onMounted(fetchList)
       </el-table>
     </div>
 
-    <el-dialog v-model="dialogVisible" title="创建秒杀活动" width="1000px" append-to-body>
+    <el-dialog
+      v-model="dialogVisible"
+      :title="editingId ? '编辑秒杀活动' : '创建秒杀活动'"
+      width="1000px"
+      append-to-body
+    >
       <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
         <el-form-item label="活动名称" prop="title">
           <el-input v-model="form.title" maxlength="64" placeholder="如：店铺双十二限时秒杀" />
@@ -433,7 +489,9 @@ onMounted(fetchList)
 
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" :loading="saving" @click="submitForm">创建并上架</el-button>
+        <el-button type="primary" :loading="saving" @click="submitForm">
+          {{ editingId ? '保存修改' : '创建并上架' }}
+        </el-button>
       </template>
     </el-dialog>
   </div>

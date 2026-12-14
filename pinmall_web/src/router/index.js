@@ -48,6 +48,11 @@ const routes = [
         component: () => import('@/views/buyer/ProductListView.vue')
       },
       {
+        path: 'shops/:id',
+        name: 'shop-home',
+        component: () => import('@/views/buyer/ShopHomeView.vue')
+      },
+      {
         path: 'spu/:id',
         name: 'product-detail',
         component: () => import('@/views/buyer/ProductDetailView.vue')

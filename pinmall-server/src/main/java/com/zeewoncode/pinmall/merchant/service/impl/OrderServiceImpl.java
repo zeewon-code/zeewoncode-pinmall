@@ -14,6 +14,12 @@ import com.zeewoncode.pinmall.merchant.service.support.LogisticsCompanyCatalog;
 import com.zeewoncode.pinmall.mapper.MerchantMapper;
 import com.zeewoncode.pinmall.mapper.OrderMapper;
 import com.zeewoncode.pinmall.mapper.ShipmentMapper;
+import com.zeewoncode.pinmall.mapper.RefundMapper;
+import com.zeewoncode.pinmall.mapper.CouponMapper;
+import com.zeewoncode.pinmall.mapper.PaymentMapper;
+import com.zeewoncode.pinmall.mapper.SkuMapper;
+import com.zeewoncode.pinmall.support.BalanceService;
+import com.zeewoncode.pinmall.support.SeckillOrderHook;
 import com.zeewoncode.pinmall.support.ShipmentAssembler;
 import com.zeewoncode.pinmall.task.PushNotificationService;
 import com.zeewoncode.pinmall.result.PageResult;
@@ -25,6 +31,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -53,6 +60,18 @@ public class OrderServiceImpl implements OrderService {
     private LogisticsCompanyCatalog catalog;
     @Autowired
     private ShipmentAssembler shipmentAssembler;
+    @Autowired
+    private RefundMapper refundMapper;
+    @Autowired
+    private CouponMapper couponMapper;
+    @Autowired
+    private PaymentMapper paymentMapper;
+    @Autowired
+    private SkuMapper skuMapper;
+    @Autowired
+    private BalanceService balanceService;
+    @Autowired
+    private SeckillOrderHook seckillOrderHook;
 
     /**
      * 获取本店订单列表
@@ -167,6 +186,77 @@ public class OrderServiceImpl implements OrderService {
                 .successCount(shippedIds.size())
                 .orderIds(shippedIds)
                 .build();
+    }
+
+    /**
+     * 商家取消待发货订单：全额退款到买家余额，恢复库存并回退优惠券
+     */
+    @Override
+    @Transactional
+    public void cancelOrder(Long orderId, Long userId) {
+        Merchant merchant = merchantMapper.selectMerchantByUserId(userId);
+        if (merchant == null) {
+            throw new BaseException(ErrorCode.MERCHANT_NOT_EXIST);
+        }
+        Order order = orderMapper.selectOrderByIdForUpdate(orderId);
+        if (order == null || !merchant.getId().equals(order.getMerchantId())) {
+            throw new BaseException(ErrorCode.ORDER_NOT_EXIST, "订单不存在或无权操作");
+        }
+        if (!Integer.valueOf(1).equals(order.getStatus())) {
+            throw new BaseException(ErrorCode.ORDER_STATUS_NOT_ALLOW_OPERATE, "仅待发货订单可以取消");
+        }
+        // 买家已发起退款时交给售后流程处理，避免重复退款
+        if (refundMapper.selectRefundIngByOrderId(orderId) != null) {
+            throw new BaseException(ErrorCode.REFUND_ALREADY_EXIST, "该订单有处理中的退款申请");
+        }
+        if (orderMapper.markMerchantCanceled(orderId, merchant.getId()) != 1) {
+            throw new BaseException(ErrorCode.ORDER_STATUS_NOT_ALLOW_OPERATE, "当前订单状态不允许取消");
+        }
+        // 1.全额退款原路返回买家账户余额
+        balanceService.add(order.getUserId(), order.getPayableAmount(),
+                BalanceService.TYPE_REFUND, BalanceService.BIZ_ORDER,
+                orderId, "商家取消订单退款");
+        // 2.恢复商品库存
+        List<OrderItem> orderItems = orderMapper.selectItemsByOrderId(orderId);
+        for (OrderItem orderItem : orderItems) {
+            if (skuMapper.restoreStock(orderItem.getSkuId(), orderItem.getQuantity()) != 1) {
+                throw new BaseException(ErrorCode.SKU_STOCK_RESTORE_FAILED);
+            }
+        }
+        // 3.支付单标记为已退款
+        if (paymentMapper.updateAlreadyRefundStatusByOrderId(orderId, 3) != 1) {
+            throw new BaseException(ErrorCode.PAYMENT_STATUS_UPDATE_FAILED);
+        }
+        // 4.秒杀订单回补秒杀库存并释放购买资格
+        seckillOrderHook.restoreIfSeckill(orderId);
+        // 5.回退优惠券（按订单查券，避免把拼团/秒杀差价误判为优惠券）
+        UserCoupon usedCoupon = couponMapper.selectUserCouponByUserIdAndOrderId(
+                order.getUserId(), orderId);
+        if (usedCoupon != null) {
+            UserCoupon userCoupon = UserCoupon.builder()
+                    .userId(order.getUserId())
+                    .orderId(orderId)
+                    .status(0)
+                    .usedAt(null)
+                    .build();
+            if (couponMapper.updateUserCouponStatusAndUsedAt(userCoupon) != 1) {
+                throw new BaseException(ErrorCode.COUPON_RETURN_FAILED);
+            }
+        }
+        // 6.通知买家
+        try {
+            pushNotificationService.send(
+                    order.getUserId(),
+                    NotificationType.ORDER.getType(),
+                    "订单已取消",
+                    "商家已取消订单「" + order.getOrderNo() + "」，退款 ¥"
+                            + order.getPayableAmount().setScale(2, RoundingMode.HALF_UP)
+                            + " 已原路返回账户余额",
+                    NotificationType.ORDER.getBizType(),
+                    orderId);
+        } catch (Exception e) {
+            log.warn("发送商家取消订单消息失败: orderId={}", orderId, e);
+        }
     }
 
     /**

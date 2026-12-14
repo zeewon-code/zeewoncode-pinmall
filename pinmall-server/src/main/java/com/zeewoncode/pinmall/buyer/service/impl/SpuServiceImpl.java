@@ -163,6 +163,7 @@ public class SpuServiceImpl implements SpuService {
                 && Integer.valueOf(HOME_PAGE_SIZE).equals(req.getPageSize())
                 && "sales".equals(req.getSort())
                 && req.getCategoryId() == null
+                && req.getMerchantId() == null
                 && (req.getKeyword() == null || req.getKeyword().isBlank())
                 && req.getMinPrice() == null
                 && req.getMaxPrice() == null

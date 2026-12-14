@@ -1,11 +1,12 @@
 <script setup>
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   getMerchantOrders,
   getMerchantOrderDetail,
   shipOrder,
+  cancelMerchantOrder,
   getLogisticsCompanies,
   batchShipOrders,
   getMerchantShipment
@@ -237,6 +238,26 @@ function openShip(order) {
   shipFormRef.value?.clearValidate()
 }
 
+async function cancelOrder(order) {
+  try {
+    await ElMessageBox.confirm(
+      `确定取消订单「${order.orderNo}」吗？取消后实付金额 ¥${order.payableAmount} 将原路退回买家余额。`,
+      '取消订单',
+      { type: 'warning', confirmButtonText: '确定取消', cancelButtonText: '再想想' }
+    )
+  } catch (e) {
+    return
+  }
+  try {
+    await cancelMerchantOrder(order.id)
+    ElMessage.success('订单已取消，款项已退回买家')
+    clearSelection()
+    await fetchOrders()
+  } catch (e) {
+    // 错误提示由拦截器统一处理
+  }
+}
+
 async function submitShip() {
   const valid = await shipFormRef.value.validate().catch(() => false)
   if (!valid) return
@@ -341,6 +362,14 @@ async function submitShip() {
           <div class="foot-actions">
             <button type="button" class="btn btn-ghost" @click="openDetail(order)">
               查看详情
+            </button>
+            <button
+              v-if="order.status === 1"
+              type="button"
+              class="btn btn-ghost btn-danger"
+              @click="cancelOrder(order)"
+            >
+              取消订单
             </button>
             <button
               v-if="order.status === 1"
@@ -799,6 +828,15 @@ async function submitShip() {
 
 .btn-ghost:hover {
   border-color: var(--color-brand-tint);
+  color: var(--color-brand);
+}
+
+.btn-danger {
+  color: var(--color-brand);
+}
+
+.btn-danger:hover {
+  border-color: var(--color-brand);
   color: var(--color-brand);
 }
 

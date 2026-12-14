@@ -16,6 +16,15 @@ export function createSeckillActivity(data) {
 }
 
 /**
+ * 编辑已发布且尚未开始的秒杀活动
+ * @param {number|string} id 活动 id
+ * @param {{ title: string, startTime: string, endTime: string, items: Array<{ skuId: number, seckillPrice: number, stock: number, perUserLimit?: number }> }} data
+ */
+export function updateSeckillActivity(id, data) {
+  return request.put(`/b/seckill/activities/${id}`, data)
+}
+
+/**
  * 启用 / 停用秒杀活动
  * @param {number|string} id 活动 id
  * @param {number} status 0 停用 1 启用

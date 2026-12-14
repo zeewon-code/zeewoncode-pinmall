@@ -48,6 +48,16 @@ public class MerchantSeckillController {
                 seckillMerchantService.createActivity(dto, loginUser.getUserId()));
     }
 
+    @PutMapping("/activities/{id}")
+    public Result<Void> updateActivity(
+            @PathVariable Long id,
+            @RequestBody @Valid SeckillActivityCreateDTO dto,
+            @AuthenticationPrincipal LoginUser loginUser) {
+        log.info("商家编辑秒杀活动: userId={}, activityId={}", loginUser.getUserId(), id);
+        seckillMerchantService.updateActivity(id, dto, loginUser.getUserId());
+        return Result.success();
+    }
+
     @PutMapping("/activities/{id}/status")
     public Result<Void> updateStatus(
             @PathVariable Long id,

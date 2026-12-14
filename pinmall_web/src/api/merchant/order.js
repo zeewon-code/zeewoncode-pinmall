@@ -26,6 +26,14 @@ export function shipOrder(id, data) {
 }
 
 /**
+ * 商家取消待发货订单，款项退回买家余额
+ * @param {number|string} id 订单 id
+ */
+export function cancelMerchantOrder(id) {
+  return request.post(`/b/orders/${id}/cancel`)
+}
+
+/**
  * 快递公司字典
  */
 export function getLogisticsCompanies() {

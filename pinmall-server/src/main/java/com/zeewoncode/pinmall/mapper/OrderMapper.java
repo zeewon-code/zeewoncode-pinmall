@@ -57,6 +57,14 @@ public interface OrderMapper {
                     @Param("merchantId") Long merchantId);
 
     /**
+     * 商家取消待发货订单：仅允许本店待发货订单，条件更新防止并发
+     */
+    @Update("UPDATE orders SET status = 4, cancel_type = 4 " +
+            "WHERE id = #{orderId} AND merchant_id = #{merchantId} AND status = 1")
+    int markMerchantCanceled(@Param("orderId") Long orderId,
+                             @Param("merchantId") Long merchantId);
+
+    /**
      * 确认收货：仅允许待收货订单，条件更新保证幂等
      */
     @Update("UPDATE orders SET status = 3, completed_at = #{completedAt} " +

@@ -38,6 +38,13 @@ public interface OrderService {
     ShipVO ship(Long orderId, ShipDTO dto, Long userId);
 
     /**
+     * 商家取消待发货订单，钱款全额退回买家余额
+     * @param orderId 订单id
+     * @param userId 当前商家用户id
+     */
+    void cancelOrder(Long orderId, Long userId);
+
+    /**
      * 批量发货
      * @param dto 批量发货明细
      * @param userId 当前商家用户id

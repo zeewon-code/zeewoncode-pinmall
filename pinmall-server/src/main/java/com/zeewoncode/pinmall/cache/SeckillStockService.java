@@ -63,6 +63,19 @@ public class SeckillStockService {
     }
 
     /**
+     * 清理秒杀库存与购买资格缓存（编辑活动重建秒杀商品时使用）
+     */
+    public void evict(Long seckillSkuId) {
+        try {
+            redisTemplate.delete(List.of(
+                    SeckillKeys.stock(seckillSkuId),
+                    SeckillKeys.users(seckillSkuId)));
+        } catch (Exception e) {
+            log.warn("清理秒杀库存缓存失败, seckillSkuId={}", seckillSkuId, e);
+        }
+    }
+
+    /**
      * 读取剩余库存，Redis 未命中时回源数据库并预热
      */
     public int getStock(Long seckillSkuId) {

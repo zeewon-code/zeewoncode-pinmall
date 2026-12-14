@@ -19,6 +19,9 @@
             <if test="categoryId != null">
                 AND s.category_id = #{categoryId}
             </if>
+            <if test="merchantId != null">
+                AND s.merchant_id = #{merchantId}
+            </if>
             <if test="keyword != null and keyword != ''">
                 AND s.title LIKE CONCAT('%', #{keyword}, '%')
             </if>
