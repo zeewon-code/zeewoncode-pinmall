@@ -44,4 +44,5 @@ uploads/
 !.env.example
 scripts/load-test-report/
 scripts/load-test-result.jtl
+scripts/load-test-debug.xml
 jmeter.log
