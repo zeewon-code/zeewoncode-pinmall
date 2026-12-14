@@ -98,6 +98,7 @@
 ### 平台能力
 
 - Redis 缓存：分类树、首页商品列表、商品详情，支持互斥重建与防穿透 / 雪崩
+- 鉴权缓存：用户状态与角色缓存到 Redis（TTL 5 分钟），冻结 / 解冻、开店升级时主动失效，兼顾鉴权性能与冻结即时生效
 - 秒杀链路：Redis Lua 原子预扣、MySQL 条件扣减、RabbitMQ 异步下单、失败补偿、超时 / 取消 / 退款库存回补、库存对账
 - 拼团链路：支付成功后才占用名额，满员成团；未成团、超时或取消自动退款
 - 退款物流：买家寄回后生成退货物流轨迹，买家和商家均可查看
@@ -142,7 +143,7 @@ pinmall
 │       └── utils         # 请求封装与工具
 ├── deploy                # 部署资源（MySQL 初始化脚本、Prometheus / Grafana 配置）
 ├── docs                  # 接口文档与技术专题文档
-├── scripts               # 接口测试脚本
+├── scripts               # 接口冒烟、回归、并发与压测脚本
 ├── docker-compose.yml    # 一键启动 MySQL / Redis / RabbitMQ / 后端 / 前端
 ├── .env.example          # 环境变量模板
 └── data/uploads          # 本地上传文件目录（运行时生成，不纳入版本控制）
@@ -328,7 +329,7 @@ powershell -ExecutionPolicy Bypass -File scripts/smoke.ps1 -Base http://localhos
 
 ### 压测脚本
 
-`scripts/load-test.jmx` 与 `scripts/load-test.ps1` 覆盖登录、分类树、商品列表、商品详情这条买家高频读链路，只读不写数据。需要 JMeter 5.5+ 并已加入 PATH。
+`scripts/load-test.jmx` 与 `scripts/load-test.ps1` 覆盖登录、分类树、商品列表、商品详情这条买家高频读链路，只读不写数据。脚本会从商品列表中随机选择商品 ID，避免所有详情请求命中同一个缓存 key。需要 JMeter 5.5+ 并已加入 PATH。
 
 本地后端：
 
@@ -344,9 +345,27 @@ powershell -ExecutionPolicy Bypass -File scripts/load-test.ps1 `
   -TargetHost 1.12.228.198 -Port 80 -Users 20 -Duration 60
 ```
 
-报告生成在 `scripts/load-test-report/index.html`，原始结果在 `scripts/load-test-result.jtl`。可通过 `-Ramp`、`-ThinkTime`、`-Phone`、`-Password` 调整爬坡时间、思考时间和测试账号。
+报告生成在 `scripts/load-test-report/index.html`，原始结果在 `scripts/load-test-result.jtl`。可通过 `-Ramp`、`-ThinkTime`、`-Phone`、`-Password` 调整爬坡时间、思考时间和测试账号；排查 401 时可加 `-DebugRaw`，生成包含请求头和响应体的 `scripts/load-test-debug.xml`。
 
 > 公网压测的响应时间包含网络往返，适合观察趋势，不适合当作纯后端性能数据；建议只用测试账号，不要使用真实用户密码。
+
+### 性能验证
+
+在 4 核 4G、3Mbps 公网带宽的单机环境上，对买家读链路分别做 20 / 50 / 100 并发、持续 60 秒的阶梯压测：
+
+| 并发 | 请求数 | QPS | 平均 | P95 | P99 | 错误率 | 下行带宽 |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 20 | 5210 | 87.3 | 17.9ms | 30ms | 75ms | 0% | 110 KB/s |
+| 50 | 13106 | 219.7 | 18.8ms | 41ms | 118ms | 0% | 276 KB/s |
+| 100 | 14582 | 219.3 | 191.5ms | 748ms | 2009ms | 0.07% | 276 KB/s |
+
+结论：
+
+- 20 → 50 并发近似线性扩展，P95 保持在 50ms 以内；
+- 50 → 100 并发 QPS 稳定在约 220，P95 升至约 750ms，少量请求出现读超时；
+- 50 和 100 并发的下行带宽都约为 276 KB/s（约 2.2Mbps），判断 3Mbps 公网带宽是当前主要瓶颈；
+- 优化前后 100 并发对比：优化前 233.9 QPS / P95 762ms / 15 次超时，优化后 219.3 QPS / P95 748ms / 10 次超时；
+- 已通过用户鉴权 Redis 缓存和 Druid 连接池（20 → 50）降低数据库压力，但优化前后 QPS 基本持平，进一步说明瓶颈在公网带宽而非数据库。
 
 ## 可观测性
 
@@ -370,6 +389,8 @@ docker compose --profile monitoring up -d
 
 - 项目采用前后端分离，前端三端共用一套工程，通过路由与角色区分入口。
 - Redis 缓存 key 统一使用 `pinmall:cache:` 前缀，秒杀库存与结果使用 `pinmall:seckill:` 前缀。
+- 用户鉴权信息缓存 key 为 `pinmall:cache:user:auth:{userId}`，TTL 5 分钟；管理端冻结 / 解冻、买家开店升级时会主动失效，Redis 不可用时降级查库，不影响冻结生效。
+- Druid 连接池 `max-active` 调整为 50，用于支撑中等并发读流量；公网 3Mbps 带宽仍是当前部署的主要瓶颈。
 - 秒杀默认支持同步 / 异步两种模式：本地默认同步，Docker Compose 默认异步（RabbitMQ）。
 - 拼团订单支付成功后先进入“待成团”状态，满员后自动转为“待发货”；未成团会取消订单并退款。
 - 商品按 SPU 设置包邮或固定运费，运费计入订单实付金额；秒杀、拼团订单同样适用。
