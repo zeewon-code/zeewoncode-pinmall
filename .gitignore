@@ -42,3 +42,6 @@ uploads/
 .env
 .env.*
 !.env.example
+scripts/load-test-report/
+scripts/load-test-result.jtl
+jmeter.log

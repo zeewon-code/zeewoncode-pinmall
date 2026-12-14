@@ -326,6 +326,28 @@ powershell -ExecutionPolicy Bypass -File scripts/smoke.ps1 -Base http://localhos
 
 > 以上为种子数据的初始账号，仅用于本地或首次初始化。部署到公网后请立即修改默认密码，实际密码不要写入仓库文档。
 
+### 压测脚本
+
+`scripts/load-test.jmx` 与 `scripts/load-test.ps1` 覆盖登录、分类树、商品列表、商品详情这条买家高频读链路，只读不写数据。需要 JMeter 5.5+ 并已加入 PATH。
+
+本地后端：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/load-test.ps1 `
+  -TargetHost 127.0.0.1 -Port 8080 -Users 20 -Duration 60
+```
+
+Docker Compose 部署：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/load-test.ps1 `
+  -TargetHost 1.12.228.198 -Port 80 -Users 20 -Duration 60
+```
+
+报告生成在 `scripts/load-test-report/index.html`，原始结果在 `scripts/load-test-result.jtl`。可通过 `-Ramp`、`-ThinkTime`、`-Phone`、`-Password` 调整爬坡时间、思考时间和测试账号。
+
+> 公网压测的响应时间包含网络往返，适合观察趋势，不适合当作纯后端性能数据；建议只用测试账号，不要使用真实用户密码。
+
 ## 可观测性
 
 - 健康检查：`GET /actuator/health`
