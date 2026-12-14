@@ -19,8 +19,11 @@ import com.zeewoncode.pinmall.dto.OrderCreateDTO;
 import com.zeewoncode.pinmall.dto.OrderItemDTO;
 import com.zeewoncode.pinmall.dto.OrderPreviewDTO;
 import com.zeewoncode.pinmall.support.BalanceService;
+import com.zeewoncode.pinmall.support.CouponDiscountCalculator;
 import com.zeewoncode.pinmall.support.MerchantGuard;
+import com.zeewoncode.pinmall.support.RefundAmountCalculator;
 import com.zeewoncode.pinmall.support.ShipmentAssembler;
+import com.zeewoncode.pinmall.support.ShippingFeeCalculator;
 import com.zeewoncode.pinmall.task.PushNotificationService;
 import com.zeewoncode.pinmall.result.PageResult;
 import com.zeewoncode.pinmall.support.SeckillOrderHook;
@@ -34,7 +37,6 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -202,23 +204,12 @@ public class OrderServiceImpl implements OrderService {
         if (userCouponId != null) {
             UserCoupon userCoupon = couponMapper.selectUserCouponById(userCouponId);
             Coupon coupon = couponMapper.selectById(userCoupon.getCouponId(), LocalDateTime.now());
-            if (coupon.getType() == 1) {
-                // 满减券
-                if (totalAmount.compareTo(coupon.getConditionAmount()) >= 0) {
-                    order.setDiscountAmount(coupon.getDiscountAmount().setScale(2, RoundingMode.HALF_UP));
-                } else {
-                    throw new BaseException(ErrorCode.COUPON_CONDITION_NOT_MEET);
-                }
-            } else {
-                // 折扣券：同样需要满足使用门槛
-                if (coupon.getConditionAmount() != null
-                        && totalAmount.compareTo(coupon.getConditionAmount()) < 0) {
-                    throw new BaseException(ErrorCode.COUPON_CONDITION_NOT_MEET);
-                }
-                BigDecimal discountAmount = BigDecimal.ONE.subtract(coupon.getDiscountRate())
-                        .multiply(totalAmount).setScale(2, RoundingMode.HALF_UP);
-                order.setDiscountAmount(discountAmount);
+            CouponDiscountCalculator.Result result =
+                    CouponDiscountCalculator.calculate(coupon, totalAmount);
+            if (!result.conditionMet()) {
+                throw new BaseException(ErrorCode.COUPON_CONDITION_NOT_MEET);
             }
+            order.setDiscountAmount(result.discountAmount());
         } else {
             order.setDiscountAmount(BigDecimal.ZERO);
         }
@@ -231,7 +222,7 @@ public class OrderServiceImpl implements OrderService {
                 orderSpus.add(spu);
             }
         }
-        BigDecimal shippingFee = calcShippingFee(orderSpus);
+        BigDecimal shippingFee = ShippingFeeCalculator.calculate(orderSpus);
         order.setShippingFee(shippingFee);
         order.setPayableAmount(order.getTotalAmount().subtract(order.getDiscountAmount())
                 .add(shippingFee).setScale(2, RoundingMode.HALF_UP));
@@ -325,30 +316,20 @@ public class OrderServiceImpl implements OrderService {
                 throw new BaseException(ErrorCode.COUPON_EXPIRED);
             }
             Coupon coupon = couponMapper.selectById(userCoupon.getCouponId(), LocalDateTime.now());
-            if (coupon.getType() == 1) {
-                // 优惠券类型为满减券
-                BigDecimal conditionAmount = coupon.getConditionAmount().setScale(2, RoundingMode.HALF_UP);
-                BigDecimal discountAmount = coupon.getDiscountAmount().setScale(2, RoundingMode.HALF_UP);
-                if (totalAmount.compareTo(conditionAmount) >= 0) {
-                    payableAmount = payableAmount.subtract(discountAmount).setScale(2, RoundingMode.HALF_UP);
-                    // 填充discountAmount字段
-                    orderPreviewVO.setDiscountAmount(discountAmount);
-                }
-            } else {
-                // 优惠券为折扣券
-                BigDecimal discountRate = coupon.getDiscountRate();
-                BigDecimal discountAmount = (BigDecimal.ONE.subtract(discountRate)).multiply(totalAmount)
-                        .setScale(2, RoundingMode.HALF_UP);
-                payableAmount = totalAmount.subtract(discountAmount)
+            CouponDiscountCalculator.Result result =
+                    CouponDiscountCalculator.calculate(coupon, totalAmount);
+            if (result.conditionMet()
+                    && result.discountAmount().compareTo(BigDecimal.ZERO) > 0) {
+                payableAmount = totalAmount.subtract(result.discountAmount())
                         .setScale(2, RoundingMode.HALF_UP);
                 // 填充discountAmount字段
-                orderPreviewVO.setDiscountAmount(discountAmount);
+                orderPreviewVO.setDiscountAmount(result.discountAmount());
             }
         }
         // 3. 计算运费（按店铺分别计算后汇总）
         BigDecimal shippingFee = BigDecimal.ZERO;
         for (List<Spu> merchantSpus : spusByMerchant.values()) {
-            shippingFee = shippingFee.add(calcShippingFee(merchantSpus));
+            shippingFee = shippingFee.add(ShippingFeeCalculator.calculate(merchantSpus));
         }
         shippingFee = shippingFee.setScale(2, RoundingMode.HALF_UP);
         orderPreviewVO.setShippingFee(shippingFee);
@@ -356,25 +337,6 @@ public class OrderServiceImpl implements OrderService {
         orderPreviewVO.setPayableAmount(payableAmount.add(shippingFee)
                 .setScale(2, RoundingMode.HALF_UP));
         return orderPreviewVO;
-    }
-
-    /**
-     * 计算同一店铺商品的运费：
-     * 全部包邮则为 0；存在不包邮商品时，取其中最高的固定运费（运费不叠加）
-     */
-    private BigDecimal calcShippingFee(Collection<Spu> spus) {
-        BigDecimal fee = BigDecimal.ZERO;
-        for (Spu spu : spus) {
-            if (spu == null || Integer.valueOf(1).equals(spu.getFreeShipping())) {
-                continue;
-            }
-            BigDecimal value = spu.getShippingFee() == null
-                    ? BigDecimal.ZERO : spu.getShippingFee();
-            if (value.compareTo(fee) > 0) {
-                fee = value;
-            }
-        }
-        return fee.setScale(2, RoundingMode.HALF_UP);
     }
 
     /**
@@ -769,10 +731,7 @@ public class OrderServiceImpl implements OrderService {
 
             BigDecimal totalAmount = order.getTotalAmount();
             BigDecimal payableAmount = order.getPayableAmount();
-            BigDecimal ratio = totalAmount != null && totalAmount.compareTo(BigDecimal.ZERO) > 0
-                    && payableAmount != null
-                    ? payableAmount.divide(totalAmount, 6, RoundingMode.HALF_UP)
-                    : BigDecimal.ONE;
+            BigDecimal ratio = RefundAmountCalculator.payableRatio(totalAmount, payableAmount);
 
             BigDecimal itemRefundSum = BigDecimal.ZERO;
             int selectedQty = 0;
@@ -790,10 +749,8 @@ public class OrderServiceImpl implements OrderService {
                     throw new BaseException(ErrorCode.PARAM_ERROR,
                             "商品「" + orderItem.getTitle() + "」可退数量不足");
                 }
-                BigDecimal lineAmount = orderItem.getPrice()
-                        .multiply(BigDecimal.valueOf(dtoItem.getQuantity()))
-                        .multiply(ratio)
-                        .setScale(2, RoundingMode.HALF_UP);
+                BigDecimal lineAmount = RefundAmountCalculator.lineRefund(
+                        orderItem.getPrice(), dtoItem.getQuantity(), ratio);
                 itemRefundSum = itemRefundSum.add(lineAmount);
                 selectedQty += dtoItem.getQuantity();
                 refundItems.add(RefundItem.builder()
@@ -818,7 +775,8 @@ public class OrderServiceImpl implements OrderService {
                 throw new BaseException(ErrorCode.REFUND_AMOUNT_ERROR);
             }
             // 选择完所有可退数量时，直接退剩余金额，避免优惠分摊四舍五入产生分差
-            amount = selectedQty == availableQty ? remaining : itemRefundSum.min(remaining);
+            amount = RefundAmountCalculator.resolve(itemRefundSum, remaining,
+                    selectedQty == availableQty);
             if (amount.compareTo(BigDecimal.ZERO) <= 0) {
                 throw new BaseException(ErrorCode.REFUND_AMOUNT_ERROR);
             }

@@ -21,6 +21,7 @@ import com.zeewoncode.pinmall.support.SeckillOrderService;
 import com.zeewoncode.pinmall.vo.SeckillActivityVO;
 import com.zeewoncode.pinmall.vo.SeckillResultVO;
 import com.zeewoncode.pinmall.vo.SeckillSkuVO;
+import io.micrometer.core.instrument.MeterRegistry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RRateLimiter;
@@ -48,6 +49,11 @@ public class SeckillServiceImpl implements SeckillService {
     private final SeckillProperties properties;
     private final ObjectProvider<SeckillOrderProducer> producerProvider;
     private final RedissonClient redissonClient;
+    private final MeterRegistry meterRegistry;
+
+    private void countSeckill(String result) {
+        meterRegistry.counter("pinmall.seckill.requests", "result", result).increment();
+    }
 
     @Override
     public List<SeckillActivityVO> listActivities() {
@@ -71,6 +77,7 @@ public class SeckillServiceImpl implements SeckillService {
     public SeckillResultVO seckill(SeckillRequestDTO dto, Long userId) {
         SeckillSku sku = seckillSkuMapper.selectById(dto.getSeckillSkuId());
         if (sku == null) {
+            countSeckill("invalid");
             throw new BaseException(ErrorCode.SECKILL_SKU_NOT_EXIST);
         }
         SeckillActivity activity = activityMapper.selectById(sku.getActivityId());
@@ -80,15 +87,18 @@ public class SeckillServiceImpl implements SeckillService {
         limiter.trySetRate(RateType.OVERALL, 1,
                 Math.max(1, properties.getRateLimitSeconds()), RateIntervalUnit.SECONDS);
         if (!limiter.tryAcquire()) {
+            countSeckill("rate_limited");
             throw new BaseException(ErrorCode.OPERATION_TOO_FREQUENT);
         }
 
         stockService.warmUp(sku.getId());
         long code = stockService.tryAcquire(sku.getId(), userId);
         if (code == -2) {
+            countSeckill("already_claimed");
             throw new BaseException(ErrorCode.SECKILL_ALREADY_CLAIMED);
         }
         if (code == -1) {
+            countSeckill("sold_out");
             throw new BaseException(ErrorCode.SECKILL_SOLD_OUT);
         }
 
@@ -108,17 +118,21 @@ public class SeckillServiceImpl implements SeckillService {
                 orderService.handle(message);
             }
         } catch (SeckillSoldOutException e) {
+            countSeckill("sold_out");
             stockService.rollback(sku.getId(), userId);
             throw new BaseException(ErrorCode.SECKILL_SOLD_OUT);
         } catch (BaseException e) {
+            countSeckill("business_error");
             stockService.rollback(sku.getId(), userId);
             throw e;
         } catch (Exception e) {
+            countSeckill("system_error");
             log.error("秒杀下单失败, requestId={}", dto.getRequestId(), e);
             stockService.rollback(sku.getId(), userId);
             throw new BaseException(ErrorCode.SECKILL_SYSTEM_ERROR);
         }
 
+        countSeckill("accepted");
         return SeckillResultVO.queued(dto.getRequestId());
     }
 

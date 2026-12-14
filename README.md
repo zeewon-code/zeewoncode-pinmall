@@ -52,6 +52,7 @@
 - MyBatis + PageHelper
 - MySQL 8 + Redis 7 + RabbitMQ 3.13
 - Redisson（分布式锁、限流）
+- Actuator + Micrometer + Prometheus（可选 Grafana 看板）
 - Maven 多模块
 
 **前端**
@@ -106,6 +107,7 @@
 - 本地文件上传与静态资源访问
 - 统一响应结构、全局异常处理、参数校验
 - 余额账户与流水（支付、退款、充值）
+- 可观测性：请求 traceId、健康检查、Prometheus 指标（HTTP QPS / P95 / 5xx、缓存命中率、秒杀结果、JVM）
 
 ## 项目结构
 
@@ -138,7 +140,7 @@ pinmall
 │       ├── router        # 路由
 │       ├── stores        # Pinia 状态
 │       └── utils         # 请求封装与工具
-├── deploy                # 部署资源（MySQL 初始化脚本）
+├── deploy                # 部署资源（MySQL 初始化脚本、Prometheus / Grafana 配置）
 ├── docs                  # 接口文档与技术专题文档
 ├── scripts               # 接口测试脚本
 ├── docker-compose.yml    # 一键启动 MySQL / Redis / RabbitMQ / 后端 / 前端
@@ -281,7 +283,18 @@ npm run build
 Authorization: Bearer <token>
 ```
 
-## 测试脚本
+## 测试
+
+### 后端自动化测试
+
+```powershell
+mvn -pl pinmall-server -am test
+```
+
+- 单元测试覆盖运费规则、优惠券抵扣、退款金额分摊、JWT 解析与 traceId 过滤。
+- `CacheClientIntegrationTest` 使用 Testcontainers 启动 Redis，验证缓存读写、空值防穿透与互斥重建；本机未启动 Docker 时自动跳过。
+
+### 回归脚本
 
 `scripts/` 下提供本地回归脚本：
 
@@ -312,6 +325,24 @@ powershell -ExecutionPolicy Bypass -File scripts/smoke.ps1 -Base http://localhos
 | 管理员 | 13900000009 | 123456 |
 
 > 以上为种子数据的初始账号，仅用于本地或首次初始化。部署到公网后请立即修改默认密码，实际密码不要写入仓库文档。
+
+## 可观测性
+
+- 健康检查：`GET /actuator/health`
+- Prometheus 指标：`GET /actuator/prometheus`
+- 请求链路：每个请求自动生成 `X-Request-Id`，日志格式中输出 `traceId`；秒杀 MQ 消费日志使用 `mq-<requestId>` 延续链路。
+- 业务指标：
+  - `pinmall_cache_operations_total`：缓存 get / set / delete 结果，可按 `op`、`result` 聚合命中率。
+  - `pinmall_seckill_requests_total`：秒杀请求结果（accepted、rate_limited、sold_out 等）。
+  - `http_server_requests_*`：HTTP QPS、P95、5xx 比例。
+- 监控栈为可选 profile，Prometheus 与 Grafana 仅绑定 `127.0.0.1`：
+
+```powershell
+docker compose --profile monitoring up -d
+```
+
+- Prometheus：`http://127.0.0.1:9090`
+- Grafana：`http://127.0.0.1:3000`，默认看板「PinMall 业务与性能概览」，账号密码见 `.env` 中的 `GRAFANA_ADMIN_USER` / `GRAFANA_ADMIN_PASSWORD`
 
 ## 说明
 

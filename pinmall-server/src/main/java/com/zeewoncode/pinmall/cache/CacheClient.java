@@ -2,6 +2,7 @@ package com.zeewoncode.pinmall.cache;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.micrometer.core.instrument.MeterRegistry;
 import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
@@ -32,17 +33,25 @@ public class CacheClient {
     private final ObjectMapper objectMapper;
     private final boolean enabled;
     private final RedissonClient redissonClient;
+    private final MeterRegistry meterRegistry;
 
 
     public CacheClient(StringRedisTemplate redisTemplate,
                        ObjectMapper objectMapper,
                        RedissonClient redissonClient,
-                       @Value("${app.cache.enabled:true}") boolean enabled) {
+                       @Value("${app.cache.enabled:true}") boolean enabled,
+                       MeterRegistry meterRegistry) {
         this.redisTemplate = redisTemplate;
         this.objectMapper = objectMapper;
         this.enabled = enabled;
         this.redissonClient = redissonClient;
+        this.meterRegistry = meterRegistry;
 
+    }
+
+    private void count(String operation, String result) {
+        meterRegistry.counter("pinmall.cache.operations",
+                "op", operation, "result", result).increment();
     }
 
     private static final String NULL_VALUE = "__NULL__";
@@ -57,10 +66,14 @@ public class CacheClient {
         try {
             String json = redisTemplate.opsForValue().get(key);
             if (json == null || NULL_VALUE.equals(json)) {
+                count("get", "miss");
                 return null;
             }
-            return objectMapper.readValue(json, type);
+            T value = objectMapper.readValue(json, type);
+            count("get", "hit");
+            return value;
         } catch (Exception e) {
+            count("get", "error");
             log.warn("读取缓存失败，降级查库，key={}", key, e);
             return null;
         }
@@ -76,7 +89,9 @@ public class CacheClient {
         try {
             String json = objectMapper.writeValueAsString(value);
             redisTemplate.opsForValue().set(key, json, ttl);
+            count("set", "success");
         } catch (Exception e) {
+            count("set", "error");
             log.warn("写入缓存失败，key={}", key, e);
         }
     }
@@ -91,9 +106,11 @@ public class CacheClient {
         for (int attempt = 1; attempt <= 3; attempt++) {
             try {
                 redisTemplate.delete(List.of(keys));
+                count("delete", "success");
                 return;
             } catch (Exception e) {
                 if (attempt == 3) {
+                    count("delete", "error");
                     log.error("删除缓存失败，已重试 {} 次，等待 TTL 过期兜底, keys={}",
                             attempt, String.join(",", keys), e);
                 } else {
@@ -158,7 +175,9 @@ public class CacheClient {
         if (!enabled) return;
         try {
             redisTemplate.opsForValue().set(key, NULL_VALUE, ttl);
+            count("setNull", "success");
         } catch (Exception e) {
+            count("setNull", "error");
             log.warn("写入空值缓存失败，key={}", key, e);
         }
     }

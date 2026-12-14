@@ -50,6 +50,9 @@ public class SecurityConfig {
                         // 2. 错误页、接口文档：放行，避免异常被 401 掩盖
                         .requestMatchers("/error", "/doc.html", "/webjars/**",
                                 "/v3/api-docs/**", "/swagger-resources/**", "/favicon.ico").permitAll()
+                        // 2.1 监控端点：健康检查与 Prometheus 抓取
+                        .requestMatchers("/actuator/health", "/actuator/info",
+                                "/actuator/prometheus").permitAll()
                         // 2. 上传文件：需要登录
                         .requestMatchers("/api/upload/**").authenticated()
                         // 3. A 端：管理员
