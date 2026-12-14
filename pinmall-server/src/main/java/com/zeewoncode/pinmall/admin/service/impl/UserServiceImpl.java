@@ -9,6 +9,7 @@ import com.zeewoncode.pinmall.entity.Merchant;
 import com.zeewoncode.pinmall.entity.User;
 import com.zeewoncode.pinmall.admin.service.UserService;
 import com.zeewoncode.pinmall.cache.MerchantCacheEvictor;
+import com.zeewoncode.pinmall.cache.UserAuthCacheService;
 import com.zeewoncode.pinmall.mapper.MerchantMapper;
 import com.zeewoncode.pinmall.mapper.UserMapper;
 import com.zeewoncode.pinmall.result.PageResult;
@@ -30,6 +31,8 @@ public class UserServiceImpl implements UserService {
     private MerchantMapper merchantMapper;
     @Autowired
     private MerchantCacheEvictor merchantCacheEvictor;
+    @Autowired
+    private UserAuthCacheService userAuthCacheService;
 
     /**
      * 获取用户列表
@@ -91,6 +94,8 @@ public class UserServiceImpl implements UserService {
         if (userMapper.updateById(user) <= 0) {
             throw new BaseException(ErrorCode.USER_UPDATE_FAILED);
         }
+        // 冻结 / 解冻后清理鉴权缓存，保证下一次请求立即读取最新状态
+        userAuthCacheService.evict(userId);
     }
 
 }

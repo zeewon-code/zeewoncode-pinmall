@@ -170,8 +170,8 @@
             <hashTree/>
             <JSONPostProcessor guiclass="JSONPostProcessorGui" testclass="JSONPostProcessor" testname="提取商品ID" enabled="true">
               <stringProp name="JSONPostProcessor.referenceNames">spuId</stringProp>
-              <stringProp name="JSONPostProcessor.jsonPathExprs">$.data.records[0].id</stringProp>
-              <stringProp name="JSONPostProcessor.match_numbers">1</stringProp>
+              <stringProp name="JSONPostProcessor.jsonPathExprs">$.data.records[*].id</stringProp>
+              <stringProp name="JSONPostProcessor.match_numbers">-1</stringProp>
               <stringProp name="JSONPostProcessor.defaultValues">1</stringProp>
             </JSONPostProcessor>
             <hashTree/>
@@ -281,7 +281,7 @@
             <stringProp name="HTTPSampler.port">${__P(port,8080)}</stringProp>
             <stringProp name="HTTPSampler.protocol">${__P(protocol,http)}</stringProp>
             <stringProp name="HTTPSampler.contentEncoding">UTF-8</stringProp>
-            <stringProp name="HTTPSampler.path">/api/spu/${spuId}</stringProp>
+            <stringProp name="HTTPSampler.path">/api/spu/${__V(spuId_${__Random(1,${spuId_matchNr})})}</stringProp>
             <stringProp name="HTTPSampler.method">GET</stringProp>
             <boolProp name="HTTPSampler.follow_redirects">true</boolProp>
             <boolProp name="HTTPSampler.auto_redirects">false</boolProp>

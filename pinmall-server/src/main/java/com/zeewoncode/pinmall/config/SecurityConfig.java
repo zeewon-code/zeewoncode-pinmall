@@ -1,7 +1,7 @@
 package com.zeewoncode.pinmall.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.zeewoncode.pinmall.mapper.UserMapper;
+import com.zeewoncode.pinmall.cache.UserAuthCacheService;
 import com.zeewoncode.pinmall.security.JsonAccessDeniedHandler;
 import com.zeewoncode.pinmall.security.JsonAuthenticationEntryPoint;
 import com.zeewoncode.pinmall.security.JwtAuthenticationFilter;
@@ -23,7 +23,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 public class SecurityConfig {
 
     private final JwtUtil jwtUtil;
-    private final UserMapper userMapper;
+    private final UserAuthCacheService userAuthCacheService;
     private final ObjectMapper objectMapper;
     private final JsonAuthenticationEntryPoint authenticationEntryPoint;
     private final JsonAccessDeniedHandler accessDeniedHandler;
@@ -76,7 +76,7 @@ public class SecurityConfig {
                         .accessDeniedHandler(accessDeniedHandler)           // 403
                 )
                 // JWT 过滤器放在用户名密码过滤器之前
-                .addFilterBefore(new JwtAuthenticationFilter(jwtUtil, userMapper, objectMapper),
+                .addFilterBefore(new JwtAuthenticationFilter(jwtUtil, userAuthCacheService, objectMapper),
                         UsernamePasswordAuthenticationFilter.class);
 
         return http.build();

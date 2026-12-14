@@ -17,6 +17,11 @@ public final class CacheKeys {
     /** 商品详情前缀 */
     public static final String SPU_DETAIL_PREFIX = CACHE_PREFIX + "spu:detail:";
 
+    /** 用户鉴权信息 */
+    public static String userAuth(Long userId) {
+        return CACHE_PREFIX + "user:auth:" + userId;
+    }
+
     public static String spuDetail(Long spuId) {
         return SPU_DETAIL_PREFIX + spuId;
     }

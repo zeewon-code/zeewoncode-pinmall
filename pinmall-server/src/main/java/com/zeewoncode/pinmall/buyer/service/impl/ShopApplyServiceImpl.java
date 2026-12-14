@@ -1,6 +1,7 @@
 package com.zeewoncode.pinmall.buyer.service.impl;
 
 import com.zeewoncode.pinmall.buyer.service.ShopApplyService;
+import com.zeewoncode.pinmall.cache.UserAuthCacheService;
 import com.zeewoncode.pinmall.constant.ErrorCode;
 import com.zeewoncode.pinmall.dto.ShopApplyDTO;
 import com.zeewoncode.pinmall.entity.Merchant;
@@ -35,6 +36,8 @@ public class ShopApplyServiceImpl implements ShopApplyService {
     private OrderMapper orderMapper;
     @Autowired
     private RefundMapper refundMapper;
+    @Autowired
+    private UserAuthCacheService userAuthCacheService;
 
     @Override
     @Transactional
@@ -115,6 +118,8 @@ public class ShopApplyServiceImpl implements ShopApplyService {
         if (userMapper.updateById(user) != 1) {
             throw new BaseException(ErrorCode.USER_UPDATE_FAILED);
         }
+        // 买家升级为商家后清理鉴权缓存，避免旧身份继续生效
+        userAuthCacheService.evict(userId);
         merchant.setStatus(1);
         return buildApplyVO(merchant);
     }

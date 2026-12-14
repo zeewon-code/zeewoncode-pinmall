@@ -1,10 +1,11 @@
 package com.zeewoncode.pinmall.security;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.zeewoncode.pinmall.cache.UserAuthCacheService;
+import com.zeewoncode.pinmall.constant.DeleteFlagConstant;
 import com.zeewoncode.pinmall.constant.ErrorCode;
 import com.zeewoncode.pinmall.constant.StatusConstant;
-import com.zeewoncode.pinmall.entity.User;
-import com.zeewoncode.pinmall.mapper.UserMapper;
+import com.zeewoncode.pinmall.dto.UserAuthInfo;
 import com.zeewoncode.pinmall.result.Result;
 import com.zeewoncode.pinmall.utils.JwtUtil;
 import io.jsonwebtoken.Claims;
@@ -28,13 +29,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private static final String PREFIX = "Bearer ";
 
     private final JwtUtil jwtUtil;
-    private final UserMapper userMapper;
+    private final UserAuthCacheService userAuthCacheService;
     private final ObjectMapper objectMapper;
 
-    public JwtAuthenticationFilter(JwtUtil jwtUtil, UserMapper userMapper, ObjectMapper objectMapper
-    ) {
+    public JwtAuthenticationFilter(JwtUtil jwtUtil,
+                                   UserAuthCacheService userAuthCacheService,
+                                   ObjectMapper objectMapper) {
         this.jwtUtil = jwtUtil;
-        this.userMapper = userMapper;
+        this.userAuthCacheService = userAuthCacheService;
         this.objectMapper = objectMapper;
     }
 
@@ -56,13 +58,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 if (claims != null) {
                     Long userId = JwtUtil.getUserId(claims);
                     if (userId != null) {
-//                        // 从jwt令牌中拿到用户类型
-//                        Integer userType = JwtUtil.getUserType(claims);
-                        // 从数据库中获取用户类型
-                        User user = userMapper.selectById(userId);
+                        // 用户鉴权信息优先读缓存，未命中再查库
+                        UserAuthInfo user = userAuthCacheService.get(userId);
 
                         // 用户被删除或已冻结
-                        if (user == null || Integer.valueOf(StatusConstant.DISABLE).equals(user.getStatus())) {
+                        if (user == null
+                                || StatusConstant.DISABLE.equals(user.getStatus())
+                                || Integer.valueOf(DeleteFlagConstant.DELETED).equals(user.getDeletedFlag())) {
                             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                             response.setContentType("application/json;charset=UTF-8");
                             response.getWriter().write(objectMapper.writeValueAsString(
