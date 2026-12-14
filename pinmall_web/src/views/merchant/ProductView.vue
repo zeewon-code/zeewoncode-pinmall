@@ -773,7 +773,7 @@ onMounted(fetchList)
           type="info"
           :closable="false"
           show-icon
-          title="编辑商品信息需重新选择一次分类；规格请在商品详情的规格列表中维护"
+          title="编辑商品时可修改分类与基础信息；商品规格请在「详情」的规格列表中维护"
         />
       </el-form>
       <template #footer>

@@ -282,8 +282,8 @@ loadCategories()
       <input
         v-model="keywordInput"
         type="search"
-        placeholder="搜索你想买的商品"
-        aria-label="搜索商品"
+        placeholder="搜索商品或店铺"
+        aria-label="搜索商品或店铺"
         @keyup.enter="handleSearch"
       />
       <button v-if="keywordInput" type="button" class="search-action" @click="handleSearch">
