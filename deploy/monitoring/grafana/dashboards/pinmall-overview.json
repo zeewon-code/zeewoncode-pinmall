@@ -185,6 +185,8 @@
               "mode": "off"
             }
           },
+          "min": 0,
+          "max": 1,
           "unit": "percentunit"
         },
         "overrides": []
@@ -215,7 +217,7 @@
             "uid": "pinmall-prometheus"
           },
           "editorMode": "code",
-          "expr": "sum(rate(http_server_requests_seconds_count{application=\"pinmall\",status=~\"5..\"}[5m])) / clamp_min(sum(rate(http_server_requests_seconds_count{application=\"pinmall\"}[5m])), 0.001)",
+          "expr": "(sum(rate(http_server_requests_seconds_count{application=\"pinmall\",status=~\"5..\"}[5m])) or vector(0)) / clamp_min(sum(rate(http_server_requests_seconds_count{application=\"pinmall\"}[5m])), 0.001)",
           "legendFormat": "5xx 比例",
           "range": true,
           "refId": "A"
@@ -264,6 +266,8 @@
               "mode": "off"
             }
           },
+          "min": 0,
+          "max": 1,
           "unit": "percentunit"
         },
         "overrides": []

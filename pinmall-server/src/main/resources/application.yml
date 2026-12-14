@@ -76,6 +76,10 @@ management:
   metrics:
     tags:
       application: ${spring.application.name}
+    distribution:
+      # 发布 HTTP 直方图分桶，Prometheus 才能计算 P95 / P99
+      percentiles-histogram:
+        http.server.requests: true
 
 # application.yml
 pagehelper:
