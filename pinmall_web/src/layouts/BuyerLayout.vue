@@ -16,6 +16,7 @@ const navItems = [
   { to: '/', label: '首页' },
   { to: '/seckill', label: '限时秒杀' },
   { to: '/products', label: '全部商品' },
+  { to: '/shops', label: '店铺搜索' },
   { to: '/coupons', label: '领券中心' },
   { to: '/cart', label: '购物车' },
   { to: '/orders', label: '我的订单' },

@@ -4,7 +4,6 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { getCategories, getSpuList } from '@/api/spu'
-import { searchShops } from '@/api/shop'
 import {
   getSearchHistory,
   addSearchHistory,
@@ -19,8 +18,6 @@ const treeRef = ref(null)
 const loading = ref(false)
 const list = ref([])
 const total = ref(0)
-const relatedShops = ref([])
-const brokenShopLogos = ref(new Set())
 const keywordInput = ref('')
 const sort = ref('sales')
 const brokenImages = ref(new Set())
@@ -105,23 +102,6 @@ async function fetchList() {
   } finally {
     loading.value = false
   }
-}
-
-async function fetchRelatedShops(keyword) {
-  if (!keyword) {
-    relatedShops.value = []
-    return
-  }
-  try {
-    const data = await searchShops({ keyword, page: 1, size: 4 })
-    relatedShops.value = data?.records || []
-  } catch (e) {
-    relatedShops.value = []
-  }
-}
-
-function markShopLogoBroken(id) {
-  brokenShopLogos.value.add(id)
 }
 
 function updateQuery(patch) {
@@ -256,7 +236,6 @@ watch(
     salesMaxInput.value = query.maxSales ?? ''
     treeRef.value?.setCurrentKey(query.categoryId ? Number(query.categoryId) : null)
     fetchList()
-    fetchRelatedShops(query.keyword)
   },
   { immediate: true }
 )
@@ -282,8 +261,8 @@ loadCategories()
       <input
         v-model="keywordInput"
         type="search"
-        placeholder="搜索商品或店铺"
-        aria-label="搜索商品或店铺"
+        placeholder="搜索你想买的商品"
+        aria-label="搜索商品"
         @keyup.enter="handleSearch"
       />
       <button v-if="keywordInput" type="button" class="search-action" @click="handleSearch">
@@ -304,36 +283,6 @@ loadCategories()
       </button>
       <button type="button" class="history-clear" @click="handleClearHistory">清空</button>
     </div>
-
-    <section v-if="route.query.keyword && relatedShops.length" class="shop-result">
-      <div class="shop-result-head">
-        <h2>相关店铺</h2>
-        <span>找到 {{ relatedShops.length }} 家店铺</span>
-      </div>
-      <div class="shop-grid">
-        <router-link
-          v-for="shop in relatedShops"
-          :key="shop.id"
-          :to="`/shops/${shop.id}`"
-          class="shop-card"
-        >
-          <span class="shop-logo">
-            <img
-              v-if="shop.logo && !brokenShopLogos.has(shop.id)"
-              :src="shop.logo"
-              :alt="shop.shopName"
-              @error="markShopLogoBroken(shop.id)"
-            />
-            <span v-else>{{ (shop.shopName || '店').slice(0, 1) }}</span>
-          </span>
-          <span class="shop-info">
-            <span class="shop-name">{{ shop.shopName }}</span>
-            <span class="shop-count">在售商品 {{ shop.productCount ?? 0 }} 件</span>
-          </span>
-          <span class="shop-enter">进店逛逛 ›</span>
-        </router-link>
-      </div>
-    </section>
 
     <div class="layout">
       <aside class="sidebar">
@@ -603,102 +552,6 @@ loadCategories()
   font-family: inherit;
   font-size: 13px;
   cursor: pointer;
-}
-
-.shop-result {
-  margin-top: var(--space-4);
-  padding: var(--space-4);
-  border-radius: var(--radius-card);
-  background: var(--color-surface);
-}
-
-.shop-result-head {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-3);
-  margin-bottom: var(--space-3);
-}
-
-.shop-result-head h2 {
-  margin: 0;
-  font-size: 17px;
-  color: var(--color-label);
-}
-
-.shop-result-head span {
-  font-size: 12px;
-  color: var(--color-label-secondary);
-}
-
-.shop-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-3);
-}
-
-.shop-card {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3);
-  border-radius: 12px;
-  background: var(--color-bg);
-  text-decoration: none;
-  transition: background-color var(--motion-fast) var(--ease-out);
-}
-
-.shop-card:hover {
-  background: #ececf1;
-}
-
-.shop-logo {
-  width: 44px;
-  height: 44px;
-  flex-shrink: 0;
-  border-radius: 12px;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--color-brand-tint);
-  color: var(--color-brand);
-  font-size: 18px;
-  font-weight: 700;
-}
-
-.shop-logo img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.shop-info {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.shop-name {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--color-label);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.shop-count {
-  font-size: 12px;
-  color: var(--color-label-secondary);
-}
-
-.shop-enter {
-  flex-shrink: 0;
-  font-size: 12px;
-  color: var(--color-brand);
 }
 
 .layout {
@@ -1085,10 +938,6 @@ loadCategories()
 
   .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .shop-grid {
-    grid-template-columns: 1fr;
   }
 
   .filter-actions {
