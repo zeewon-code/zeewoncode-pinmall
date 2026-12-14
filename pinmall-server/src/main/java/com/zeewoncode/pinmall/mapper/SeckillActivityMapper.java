@@ -23,12 +23,27 @@ public interface SeckillActivityMapper {
     List<SeckillActivity> selectByMerchantId(Long merchantId);
 
     /**
-     * 买家可见：启用且未结束太久的活动
+     * 买家可见：启用且未结束太久的活动，且所属商家未被冻结/关闭
      */
-    @Select("SELECT * FROM seckill_activity " +
-            "WHERE status = 1 AND end_time >= NOW() - INTERVAL 1 DAY " +
-            "ORDER BY start_time ASC")
+    @Select("SELECT sa.* FROM seckill_activity sa " +
+            "JOIN merchant m ON m.id = sa.merchant_id " +
+            "JOIN user u ON u.id = m.user_id " +
+            "WHERE sa.status = 1 AND sa.end_time >= NOW() - INTERVAL 1 DAY " +
+            "  AND m.deleted_flag = 0 AND m.audit_status = 1 " +
+            "  AND u.deleted_flag = 0 AND u.status = 1 AND u.user_type = 2 " +
+            "ORDER BY sa.start_time ASC")
     List<SeckillActivity> selectVisible();
+
+    /**
+     * 买家可见的单场活动：所属商家被冻结或关闭时返回 null
+     */
+    @Select("SELECT sa.* FROM seckill_activity sa " +
+            "JOIN merchant m ON m.id = sa.merchant_id " +
+            "JOIN user u ON u.id = m.user_id " +
+            "WHERE sa.id = #{id} " +
+            "  AND m.deleted_flag = 0 AND m.audit_status = 1 " +
+            "  AND u.deleted_flag = 0 AND u.status = 1 AND u.user_type = 2")
+    SeckillActivity selectVisibleById(Long id);
 
     @Select("SELECT * FROM seckill_activity " +
             "WHERE status = 1 AND start_time <= NOW() AND end_time >= NOW() " +

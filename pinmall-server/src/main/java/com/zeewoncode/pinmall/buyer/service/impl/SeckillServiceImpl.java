@@ -66,9 +66,9 @@ public class SeckillServiceImpl implements SeckillService {
 
     @Override
     public SeckillActivityVO getActivity(Long activityId) {
-        SeckillActivity activity = activityMapper.selectById(activityId);
+        SeckillActivity activity = activityMapper.selectVisibleById(activityId);
         if (activity == null) {
-            throw new BaseException(ErrorCode.SECKILL_NOT_EXIST);
+            throw new BaseException(ErrorCode.SECKILL_NOT_EXIST, "秒杀活动不存在或店铺已关闭");
         }
         return buildActivity(activity, true);
     }
@@ -80,7 +80,11 @@ public class SeckillServiceImpl implements SeckillService {
             countSeckill("invalid");
             throw new BaseException(ErrorCode.SECKILL_SKU_NOT_EXIST);
         }
-        SeckillActivity activity = activityMapper.selectById(sku.getActivityId());
+        SeckillActivity activity = activityMapper.selectVisibleById(sku.getActivityId());
+        if (activity == null) {
+            countSeckill("invalid");
+            throw new BaseException(ErrorCode.SECKILL_NOT_EXIST, "秒杀活动不存在或店铺已关闭");
+        }
         validateActivity(activity);
 
         RRateLimiter limiter = redissonClient.getRateLimiter(SeckillKeys.rate(userId));

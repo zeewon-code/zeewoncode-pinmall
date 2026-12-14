@@ -8980,7 +8980,7 @@
       "get": {
         "summary": "秒杀活动列表（含实时库存）",
         "deprecated": false,
-        "description": "返回进行中与即将开始的秒杀活动，库存优先读取 Redis",
+        "description": "返回进行中与即将开始的秒杀活动，库存优先读取 Redis；所属商家被冻结或店铺关闭时，其活动不会出现在列表、详情与下单入口。",
         "operationId": "listSeckillActivities",
         "tags": [
           "C端-限时秒杀"
