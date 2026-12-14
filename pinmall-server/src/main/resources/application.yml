@@ -11,7 +11,7 @@ spring:
     druid:
       initial-size: 5
       min-idle: 5
-      max-active: 20
+      max-active: 50
       max-wait: 3000
       validation-query: SELECT 1
       test-while-idle: true
