@@ -21,13 +21,6 @@ public interface MerchantService {
     void updateShop(ShopUpdateDTO shopUpdateDTO, Long userId);
 
     /**
-     * 修改店铺状态
-     * @param status
-     * @param userId
-     */
-    void updateShopStatus(Integer status, Long userId);
-
-    /**
      * 商家经营看板
      * @param userId
      * @return

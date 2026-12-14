@@ -11,6 +11,7 @@ import com.zeewoncode.pinmall.mapper.GrouponMapper;
 import com.zeewoncode.pinmall.mapper.MerchantMapper;
 import com.zeewoncode.pinmall.mapper.SkuMapper;
 import com.zeewoncode.pinmall.mapper.SpuMapper;
+import com.zeewoncode.pinmall.mapper.UserMapper;
 import com.zeewoncode.pinmall.dto.SpuListQueryDTO;
 import com.zeewoncode.pinmall.result.PageResult;
 import com.zeewoncode.pinmall.vo.CategoryNodeVO;
@@ -38,6 +39,8 @@ public class SpuServiceImpl implements SpuService {
     private SkuMapper skuMapper;
     @Autowired
     private MerchantMapper merchantMapper;
+    @Autowired
+    private UserMapper userMapper;
     @Autowired
     private CacheClient cacheClient;
 
@@ -255,9 +258,11 @@ public class SpuServiceImpl implements SpuService {
         }
 
         Merchant merchant = merchantMapper.selectMerchantById(spuDetail.getMerchantId());
+        User merchantUser = merchant == null ? null : userMapper.selectById(merchant.getUserId());
         if (merchant == null
-                || !Integer.valueOf(1).equals(merchant.getStatus())
-                || !Integer.valueOf(0).equals(merchant.getDeletedFlag())) {
+                || !Integer.valueOf(0).equals(merchant.getDeletedFlag())
+                || merchantUser == null
+                || !Integer.valueOf(1).equals(merchantUser.getStatus())) {
             throw new BaseException(ErrorCode.SPU_NOT_SALE);
         }
 

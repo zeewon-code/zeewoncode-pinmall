@@ -12,9 +12,6 @@
             <if test="logo != null">
                 logo = #{logo},
             </if>
-            <if test="status != null">
-                status = #{status},
-            </if>
         </set>
         WHERE user_id = #{userId}
         <if test="id != null">
@@ -25,9 +22,6 @@
         SELECT * FROM merchant
         <where>
             deleted_flag = 0
-            <if test="status != null">
-                AND status = #{status}
-            </if>
             <if test="auditStatus != null">
                 AND audit_status = #{auditStatus}
             </if>

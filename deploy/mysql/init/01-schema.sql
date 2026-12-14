@@ -120,7 +120,6 @@ CREATE TABLE `merchant` (
   `user_id` bigint unsigned NOT NULL COMMENT '商家账号(关联user.id)',
   `shop_name` varchar(128) NOT NULL COMMENT '店铺名称',
   `logo` varchar(255) DEFAULT NULL,
-  `status` tinyint NOT NULL DEFAULT '1' COMMENT '1营业 0停业',
   `audit_status` tinyint NOT NULL DEFAULT '1' COMMENT '0待审核 1已通过 2已拒绝',
   `audit_remark` varchar(255) DEFAULT NULL COMMENT '审核备注/拒绝原因',
   `audited_at` datetime DEFAULT NULL COMMENT '审核时间',

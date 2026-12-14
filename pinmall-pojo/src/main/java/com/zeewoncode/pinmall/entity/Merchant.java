@@ -19,7 +19,6 @@ public class Merchant implements Serializable {
     private Long userId;
     private String shopName;
     private String logo;
-    private Integer status;
     private Integer auditStatus;
     private String auditRemark;
     private LocalDateTime auditedAt;

@@ -2,7 +2,7 @@ import request from '@/utils/request'
 
 /**
  * 平台店铺列表
- * @param {{ status?: number, auditStatus?: number, keyword?: string, page?: number, size?: number }} params
+ * @param {{ auditStatus?: number, keyword?: string, page?: number, size?: number }} params
  */
 export function getMerchants(params) {
   return request.get('/a/merchant', { params })
@@ -31,13 +31,4 @@ export function rejectMerchant(id, data) {
  */
 export function getMerchantDetail(id) {
   return request.get(`/a/merchant/${id}`)
-}
-
-/**
- * 关店 / 恢复营业
- * @param {number|string} id 店铺 id
- * @param {number} status 1营业 0停业
- */
-export function updateMerchantStatus(id, status) {
-  return request.put(`/a/merchant/${id}`, { status })
 }

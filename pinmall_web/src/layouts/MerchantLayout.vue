@@ -13,7 +13,6 @@ const notificationStore = useNotificationStore()
 const shop = ref(null)
 
 const shopName = computed(() => shop.value?.shopName || '商家中心')
-const shopStatus = computed(() => shop.value?.status ?? null)
 const avatarText = computed(() => (userStore.nickname || '商').slice(0, 1))
 
 async function loadShop() {
@@ -50,13 +49,6 @@ onMounted(() => {
 
       <div class="shop-card">
         <span class="shop-name">{{ shopName }}</span>
-        <span
-          v-if="shopStatus !== null"
-          class="shop-status"
-          :class="{ on: shopStatus === 1 }"
-        >
-          {{ shopStatus === 1 ? '营业中' : '已打烊' }}
-        </span>
       </div>
 
       <nav class="menu">
@@ -170,20 +162,6 @@ onMounted(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.shop-status {
-  flex-shrink: 0;
-  padding: 2px 8px;
-  border-radius: var(--radius-pill);
-  background: var(--color-surface);
-  color: var(--color-label-secondary);
-  font-size: 11px;
-}
-
-.shop-status.on {
-  background: var(--color-success-tint);
-  color: var(--color-success);
 }
 
 .menu {

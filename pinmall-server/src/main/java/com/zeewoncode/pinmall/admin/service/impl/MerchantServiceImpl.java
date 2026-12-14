@@ -8,7 +8,6 @@ import com.zeewoncode.pinmall.constant.NotificationType;
 import com.zeewoncode.pinmall.exception.BaseException;
 import com.zeewoncode.pinmall.entity.Merchant;
 import com.zeewoncode.pinmall.admin.service.MerchantService;
-import com.zeewoncode.pinmall.cache.MerchantCacheEvictor;
 import com.zeewoncode.pinmall.mapper.MerchantMapper;
 import com.zeewoncode.pinmall.result.PageResult;
 import com.zeewoncode.pinmall.task.PushNotificationService;
@@ -27,24 +26,22 @@ public class MerchantServiceImpl implements MerchantService {
     @Autowired
     private MerchantMapper merchantMapper;
     @Autowired
-    private MerchantCacheEvictor merchantCacheEvictor;
-    @Autowired
     private PushNotificationService pushNotificationService;
 
 
     /**
      * 获取店铺列表
-     * @param status
+     * @param auditStatus
      * @param keyword
      * @param page
      * @param size
      * @return
      */
     @Override
-    public PageResult<MerchantVO> getMerchantsList(Integer status, Integer auditStatus,
+    public PageResult<MerchantVO> getMerchantsList(Integer auditStatus,
                                                    String keyword, Integer page, Integer size) {
         PageHelper.startPage(page, size);
-        List<MerchantVO> merchantVOList = merchantMapper.selectList(status, auditStatus, keyword);
+        List<MerchantVO> merchantVOList = merchantMapper.selectList(auditStatus, keyword);
         PageInfo<MerchantVO> pageInfo = new PageInfo<>(merchantVOList);
         if (merchantVOList == null || merchantVOList.size() == 0) {
             return PageResult.empty(pageInfo);
@@ -65,26 +62,6 @@ public class MerchantServiceImpl implements MerchantService {
         }
         MerchantVO merchantVO = BeanUtil.copyProperties(merchant, MerchantVO.class);
         return merchantVO;
-    }
-
-    /**
-     * 关店 / 恢复营业
-     * @param merchantId
-     * @param status
-     */
-    @Override
-    public void updateMerchantStatus(Long merchantId, Integer status) {
-        Merchant merchant = merchantMapper.selectMerchantById(merchantId);
-        if (merchant == null || merchant.getDeletedFlag() != 0) {
-            throw new BaseException(ErrorCode.MERCHANT_NOT_EXIST);
-        }
-        if (!Integer.valueOf(1).equals(merchant.getAuditStatus())) {
-            throw new BaseException(ErrorCode.MERCHANT_APPLY_NOT_APPROVED);
-        }
-        if (merchantMapper.updateMerchantStatus(merchantId, status) == 0) {
-            throw new BaseException(ErrorCode.MERCHANT_UPDATE_FAILED);
-        }
-        merchantCacheEvictor.evictStatusChange(merchantId);
     }
 
     @Override

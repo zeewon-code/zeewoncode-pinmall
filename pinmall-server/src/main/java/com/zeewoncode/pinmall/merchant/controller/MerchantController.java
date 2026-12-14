@@ -47,19 +47,6 @@ public class MerchantController {
     }
 
     /**
-     * 修改店铺状态
-     * @param status
-     * @return
-     */
-    @PutMapping("/mine/status")
-    public Result<Void> updateShopStatus(@RequestParam Integer status,
-                                   @AuthenticationPrincipal LoginUser loginUser) {
-        log.info("修改店铺状态:{}", status);
-        merchantService.updateShopStatus(status, loginUser.getUserId());
-        return Result.success();
-    }
-
-    /**
      * 商家经营看板
      * @return
      */

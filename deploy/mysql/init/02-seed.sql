@@ -18,7 +18,7 @@ UNLOCK TABLES;
 
 LOCK TABLES `merchant` WRITE;
 /*!40000 ALTER TABLE `merchant` DISABLE KEYS */;
-INSERT INTO `merchant` (`id`, `user_id`, `shop_name`, `logo`, `status`, `created_at`, `deleted_flag`) VALUES (1,3,'测试数码旗舰店','https://img.alicdn.com/bao/uploaded/i4/1/O1CN01.jpg',1,'2026-10-01 11:37:35',0),(4,1,'耐克旗舰店','https://img.shetu66.com/2023/06/28/1687934804170757.jpg',1,'2026-10-23 17:41:38',0),(8,4,'测试旗舰店','https://img95.699pic.com/photo/50059/8720.jpg_wh860.jpg',0,'2026-11-10 16:05:14',0);
+INSERT INTO `merchant` (`id`, `user_id`, `shop_name`, `logo`, `created_at`, `deleted_flag`) VALUES (1,3,'测试数码旗舰店','https://img.alicdn.com/bao/uploaded/i4/1/O1CN01.jpg','2026-10-01 11:37:35',0),(4,1,'耐克旗舰店','https://img.shetu66.com/2023/06/28/1687934804170757.jpg','2026-10-23 17:41:38',0),(8,4,'测试旗舰店','https://img95.699pic.com/photo/50059/8720.jpg_wh860.jpg','2026-11-10 16:05:14',0);
 /*!40000 ALTER TABLE `merchant` ENABLE KEYS */;
 UNLOCK TABLES;
 

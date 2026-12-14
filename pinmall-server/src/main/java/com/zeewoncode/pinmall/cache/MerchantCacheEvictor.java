@@ -24,7 +24,7 @@ public class MerchantCacheEvictor {
     }
 
     /**
-     * 关店 / 恢复营业 / 冻结商家：
+     * 冻结 / 解冻商家：
      * 影响首页列表是否展示，也影响详情是否可达
      */
     public void evictStatusChange(Long merchantId) {

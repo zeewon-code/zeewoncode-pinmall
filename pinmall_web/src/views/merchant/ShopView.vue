@@ -1,14 +1,12 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
-import { getMyShop, updateMyShop, updateShopStatus } from '@/api/merchant/merchant'
+import { getMyShop, updateMyShop } from '@/api/merchant/merchant'
 import ImageUploader from '@/components/ImageUploader.vue'
 
 const loading = ref(false)
 const saving = ref(false)
-const updatingStatus = ref(false)
 const shop = ref(null)
-const businessOpen = ref(false)
 const logoBroken = ref(false)
 const formRef = ref()
 
@@ -33,13 +31,6 @@ const rules = {
   ]
 }
 
-const statusText = computed(() => {
-  if (!shop.value) return '-'
-  if (shop.value.status === 1) return '营业中'
-  if (shop.value.status === 0) return '已打烊'
-  return '审核中'
-})
-
 const logoText = computed(() => (shop.value?.shopName || '店').slice(0, 1))
 
 async function loadShop() {
@@ -48,7 +39,6 @@ async function loadShop() {
     shop.value = await getMyShop()
     form.shopName = shop.value?.shopName || ''
     form.logo = shop.value?.logo || ''
-    businessOpen.value = shop.value?.status === 1
     logoBroken.value = false
   } catch (e) {
     shop.value = null
@@ -73,21 +63,6 @@ async function handleSave() {
   }
 }
 
-async function handleStatusChange(value) {
-  updatingStatus.value = true
-  try {
-    await updateShopStatus(value ? 1 : 0)
-    if (shop.value) {
-      shop.value.status = value ? 1 : 0
-    }
-    ElMessage.success(value ? '店铺已开始营业' : '店铺已打烊')
-  } catch (e) {
-    businessOpen.value = !value
-  } finally {
-    updatingStatus.value = false
-  }
-}
-
 onMounted(loadShop)
 </script>
 
@@ -95,7 +70,7 @@ onMounted(loadShop)
   <div class="merchant-shop">
     <div class="page-head">
       <h1>店铺信息</h1>
-      <span class="head-sub">维护店铺名称与 Logo，控制营业状态</span>
+      <span class="head-sub">维护店铺名称与 Logo</span>
     </div>
 
     <div v-if="loading" class="panel loading-panel">
@@ -119,22 +94,8 @@ onMounted(loadShop)
         <div class="shop-info">
           <div class="shop-title-row">
             <h2>{{ shop.shopName }}</h2>
-            <span class="status-badge" :class="{ on: shop.status === 1 }">
-              {{ statusText }}
-            </span>
           </div>
           <p class="shop-meta">店铺编号：{{ shop.id }}</p>
-        </div>
-
-        <div class="status-switch">
-          <span class="switch-label">营业状态</span>
-          <el-switch
-            v-model="businessOpen"
-            :loading="updatingStatus"
-            active-text="营业中"
-            inactive-text="打烊"
-            @change="handleStatusChange"
-          />
         </div>
       </div>
 
@@ -251,33 +212,8 @@ onMounted(loadShop)
   color: #222;
 }
 
-.status-badge {
-  padding: 2px 10px;
-  border-radius: 999px;
-  background: var(--color-bg);
-  color: var(--color-label-secondary);
-  font-size: 12px;
-}
-
-.status-badge.on {
-  background: var(--color-success-tint);
-  color: var(--color-success);
-}
-
 .shop-meta {
   margin: 8px 0 0;
-  font-size: 12px;
-  color: var(--color-label-secondary);
-}
-
-.status-switch {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 8px;
-}
-
-.switch-label {
   font-size: 12px;
   color: var(--color-label-secondary);
 }
@@ -373,13 +309,6 @@ onMounted(loadShop)
 @media (max-width: 700px) {
   .overview-panel {
     flex-wrap: wrap;
-  }
-
-  .status-switch {
-    width: 100%;
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
   }
 }
 </style>

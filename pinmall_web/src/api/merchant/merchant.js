@@ -16,14 +16,6 @@ export function updateMyShop(data) {
 }
 
 /**
- * 修改店铺营业状态
- * @param {number} status 1营业 0打烊
- */
-export function updateShopStatus(status) {
-  return request.put('/b/merchant/mine/status', null, { params: { status } })
-}
-
-/**
  * 商家经营看板
  */
 export function getMerchantDashboard() {

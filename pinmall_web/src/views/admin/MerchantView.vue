@@ -3,7 +3,6 @@ import { onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   getMerchants,
-  updateMerchantStatus,
   approveMerchant,
   rejectMerchant
 } from '@/api/admin/merchant'
@@ -109,25 +108,6 @@ async function submitReject() {
   }
 }
 
-async function toggleStatus(row) {
-  const target = row.status === 1 ? 0 : 1
-  const action = target === 1 ? '恢复营业' : '强制关店'
-  try {
-    await ElMessageBox.confirm(`确定对店铺「${row.shopName}」执行${action}吗？`, '提示', {
-      type: 'warning'
-    })
-  } catch (e) {
-    return
-  }
-  try {
-    await updateMerchantStatus(row.id, target)
-    ElMessage.success(`${action}成功`)
-    await fetchList()
-  } catch (e) {
-    // 错误提示由拦截器统一处理
-  }
-}
-
 onMounted(fetchList)
 </script>
 
@@ -204,30 +184,11 @@ onMounted(fetchList)
           </template>
         </el-table-column>
 
-        <el-table-column label="营业状态" width="110">
-          <template #default="{ row }">
-            <span class="tag" :class="row.status === 1 ? 'on' : 'off'">
-              {{ row.status === 1 ? '营业中' : '未营业' }}
-            </span>
-          </template>
-        </el-table-column>
-
         <el-table-column label="操作" width="170" align="right">
           <template #default="{ row }">
             <template v-if="row.auditStatus === 0">
               <el-button link type="success" @click="handleApprove(row)">通过</el-button>
               <el-button link type="danger" @click="openReject(row)">拒绝</el-button>
-            </template>
-            <template v-else-if="row.auditStatus === 1">
-              <el-button
-                v-if="row.status === 1"
-                link
-                type="danger"
-                @click="toggleStatus(row)"
-              >
-                强制关店
-              </el-button>
-              <span v-else class="wait-tip">待买家开店</span>
             </template>
             <span v-else class="wait-tip">—</span>
           </template>

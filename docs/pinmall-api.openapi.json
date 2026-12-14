@@ -5034,7 +5034,7 @@
       "post": {
         "summary": "确认开店",
         "deprecated": false,
-        "description": "管理员审核通过后，买家确认开店：店铺状态改为营业，账号升级为商家。",
+        "description": "管理员审核通过后，买家确认开店：账号升级为商家。",
         "operationId": "activateShop",
         "tags": [
           "C端-开店申请"
@@ -5162,59 +5162,6 @@
         "responses": {
           "200": {
             "description": "修改成功",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Result"
-                }
-              }
-            },
-            "headers": {}
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized",
-            "description": "未登录 / token 失效"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden",
-            "description": "无权限（角色不匹配，如买家访问商家接口）"
-          },
-          "500": {
-            "$ref": "#/components/responses/ServerError",
-            "description": "服务端异常"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth1": []
-          }
-        ]
-      }
-    },
-    "/api/b/merchant/mine/status": {
-      "put": {
-        "summary": "营业 / 停业切换",
-        "deprecated": false,
-        "description": "",
-        "operationId": "updateShopStatus",
-        "tags": [
-          "B端-开店与店铺"
-        ],
-        "parameters": [
-          {
-            "name": "status",
-            "in": "query",
-            "description": "",
-            "required": true,
-            "example": 1,
-            "schema": {
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "切换成功",
             "content": {
               "application/json": {
                 "schema": {
@@ -7143,16 +7090,6 @@
         ],
         "parameters": [
           {
-            "name": "status",
-            "in": "query",
-            "description": "1营业 0停业",
-            "required": false,
-            "example": 1,
-            "schema": {
-              "type": "integer"
-            }
-          },
-          {
             "name": "keyword",
             "in": "query",
             "description": "店铺名搜索",
@@ -7305,71 +7242,6 @@
           "404": {
             "$ref": "#/components/responses/NotFound",
             "description": "资源不存在"
-          },
-          "500": {
-            "$ref": "#/components/responses/ServerError",
-            "description": "服务端异常"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth1": []
-          }
-        ]
-      },
-      "put": {
-        "summary": "关店 / 恢复营业",
-        "deprecated": false,
-        "description": "",
-        "operationId": "updateShopStatusAdmin",
-        "tags": [
-          "A端-店铺管理"
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "description": "店铺ID",
-            "required": true,
-            "example": 4,
-            "schema": {
-              "type": "integer",
-              "format": "long"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StatusDTO"
-              },
-              "example": {
-                "status": 1
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "操作成功",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Result"
-                }
-              }
-            },
-            "headers": {}
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized",
-            "description": "未登录 / token 失效"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden",
-            "description": "无权限（角色不匹配，如买家访问商家接口）"
           },
           "500": {
             "$ref": "#/components/responses/ServerError",
@@ -9493,7 +9365,7 @@
           },
           "merchantCount": {
             "type": "integer",
-            "description": "店铺总数（含停业，不含软删）",
+            "description": "店铺总数（不含软删）",
             "format": "long",
             "example": 36
           },
@@ -9822,11 +9694,6 @@
           "logo": {
             "type": "string",
             "nullable": true
-          },
-          "status": {
-            "type": "integer",
-            "description": "1营业 0停业",
-            "example": 1
           }
         }
       },
@@ -9840,9 +9707,9 @@
           "shopName": {
             "type": "string"
           },
-          "status": {
-            "type": "integer",
-            "example": 0
+          "activated": {
+            "type": "boolean",
+            "description": "是否已完成开店激活"
           },
           "auditStatus": {
             "type": "integer",

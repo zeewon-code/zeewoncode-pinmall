@@ -20,14 +20,14 @@ const form = reactive({
 })
 
 const auditStatus = computed(() => applyStatus.value?.auditStatus ?? null)
-const shopStatus = computed(() => applyStatus.value?.status ?? null)
+const activated = computed(() => applyStatus.value?.activated === true)
 const isPending = computed(() => auditStatus.value === 0)
 const isRejected = computed(() => auditStatus.value === 2)
 const isApproved = computed(
-  () => auditStatus.value === 1 && shopStatus.value === 0
+  () => auditStatus.value === 1 && !activated.value
 )
 const isActivated = computed(
-  () => auditStatus.value === 1 && shopStatus.value === 1
+  () => auditStatus.value === 1 && activated.value
 )
 
 const rules = {
@@ -151,7 +151,7 @@ function handleCancel() {
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 13 4 4L19 7" /></svg>
           </span>
           <h2>店铺已开通</h2>
-          <p>店铺「{{ applyStatus.shopName }}」正在营业中。</p>
+          <p>店铺「{{ applyStatus.shopName }}」已开通，可以进入商家中心了。</p>
           <button type="button" class="primary-btn" @click="router.replace('/merchant')">
             进入商家中心
           </button>

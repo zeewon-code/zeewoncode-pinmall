@@ -11,7 +11,7 @@ import java.util.List;
 public class AdminDashboardVO implements Serializable {
 
     private Long userCount; // user_type=1
-    private Long merchantCount; // 含停业，不含软删
+    private Long merchantCount; // 不含软删
     private Long spuCount; // 含下架，不含软删
     private Long totalOrderCount; // 全部状态
     private Long todayOrderCount; // 按created_at,全部状态

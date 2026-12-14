@@ -84,12 +84,12 @@ public class UserServiceImpl implements UserService {
             throw new BaseException(ErrorCode.USER_NOT_EXIST);
         }
         user.setStatus(status);
-        // 如果用户类型为商户，则更新店铺营业状态
+        // 冻结 / 解冻商户时刷新商品缓存，让买家端列表与详情实时反映账号状态
         if (user.getUserType() == 2) {
-            Merchant merchant = Merchant.builder().userId(userId).status(0).build();
-            merchantMapper.update(merchant);
             Merchant merchantDb = merchantMapper.selectMerchantByUserId(userId);
-            merchantCacheEvictor.evictStatusChange(merchantDb.getId());
+            if (merchantDb != null) {
+                merchantCacheEvictor.evictStatusChange(merchantDb.getId());
+            }
         }
         if (userMapper.updateById(user) <= 0) {
             throw new BaseException(ErrorCode.USER_UPDATE_FAILED);

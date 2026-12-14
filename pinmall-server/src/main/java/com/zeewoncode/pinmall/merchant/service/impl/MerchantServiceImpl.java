@@ -52,7 +52,6 @@ public class MerchantServiceImpl implements MerchantService {
                 .id(merchant.getId())
                 .shopName(merchant.getShopName())
                 .logo(merchant.getLogo())
-                .status(merchant.getStatus())
                 .userId(merchant.getUserId())
                 .build();
     }
@@ -75,19 +74,6 @@ public class MerchantServiceImpl implements MerchantService {
             throw new BaseException(ErrorCode.MERCHANT_UPDATE_FAILED);
         merchantCacheEvictor.evictShopInfo(
                 merchantMapper.selectMerchantByUserId(userId).getId());
-    }
-
-    /**
-     * 修改店铺状态
-     * @param status
-     */
-    @Override
-    public void updateShopStatus(Integer status, Long userId) {
-        Merchant merchant = Merchant.builder().userId(userId).status(status).build();
-        if (merchantMapper.update(merchant) != 1)
-            throw new BaseException(ErrorCode.MERCHANT_UPDATE_FAILED);
-        Merchant merchantDb = merchantMapper.selectMerchantByUserId(userId);
-        merchantCacheEvictor.evictStatusChange(merchantDb.getId());
     }
 
     /**

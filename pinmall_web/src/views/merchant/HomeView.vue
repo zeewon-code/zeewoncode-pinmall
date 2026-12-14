@@ -78,13 +78,6 @@ onMounted(loadData)
       <div class="head-left">
         <h1>工作台</h1>
         <span v-if="shop?.shopName" class="shop-name">{{ shop.shopName }}</span>
-        <span
-          v-if="shop"
-          class="shop-status"
-          :class="{ on: shop.status === 1 }"
-        >
-          {{ shop.status === 1 ? '营业中' : '已打烊' }}
-        </span>
       </div>
       <button type="button" class="primary-link" @click="goPendingOrders">
         处理待发货订单 →
@@ -198,19 +191,6 @@ onMounted(loadData)
 .shop-name {
   font-size: 13px;
   color: #777;
-}
-
-.shop-status {
-  padding: 2px 9px;
-  border-radius: 999px;
-  background: var(--color-bg);
-  color: var(--color-label-secondary);
-  font-size: 11px;
-}
-
-.shop-status.on {
-  background: var(--color-success-tint);
-  color: var(--color-success);
 }
 
 .primary-link {

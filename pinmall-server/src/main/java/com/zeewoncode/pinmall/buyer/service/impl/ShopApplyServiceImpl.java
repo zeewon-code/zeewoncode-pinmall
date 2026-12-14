@@ -76,12 +76,11 @@ public class ShopApplyServiceImpl implements ShopApplyService {
             if (merchantMapper.reapply(reapply) != 1) {
                 throw new BaseException(ErrorCode.MERCHANT_CREATE_FAILED);
             }
-            return buildApplyVO(merchantMapper.selectMerchantById(existing.getId()));
+            return buildApplyVO(merchantMapper.selectMerchantById(existing.getId()), false);
         }
 
         Merchant merchant = new Merchant();
         BeanUtils.copyProperties(shopApplyDTO, merchant);
-        merchant.setStatus(0);
         merchant.setAuditStatus(0);
         merchant.setUserId(userId);
         merchant.setCreatedAt(LocalDateTime.now());
@@ -89,13 +88,17 @@ public class ShopApplyServiceImpl implements ShopApplyService {
         if (merchantMapper.insert(merchant) != 1) {
             throw new BaseException(ErrorCode.MERCHANT_CREATE_FAILED);
         }
-        return buildApplyVO(merchant);
+        return buildApplyVO(merchant, false);
     }
 
     @Override
     public ShopApplyVO getApplyStatus(Long userId) {
         Merchant merchant = merchantMapper.selectMerchantByUserId(userId);
-        return merchant == null ? null : buildApplyVO(merchant);
+        if (merchant == null) {
+            return null;
+        }
+        User userDb = userMapper.selectById(userId);
+        return buildApplyVO(merchant, isActivated(userDb));
     }
 
     @Override
@@ -105,23 +108,30 @@ public class ShopApplyServiceImpl implements ShopApplyService {
         if (merchant == null) {
             throw new BaseException(ErrorCode.MERCHANT_NOT_EXIST);
         }
-        if (!Integer.valueOf(1).equals(merchant.getAuditStatus())
-                || !Integer.valueOf(0).equals(merchant.getStatus())) {
+        if (!Integer.valueOf(1).equals(merchant.getAuditStatus())) {
             throw new BaseException(ErrorCode.MERCHANT_APPLY_NOT_APPROVED);
+        }
+        User userDb = userMapper.selectById(userId);
+        if (userDb == null) {
+            throw new BaseException(ErrorCode.USER_NOT_EXIST);
+        }
+        // 已升级为商家时直接返回，保证重复点击开店幂等
+        if (isActivated(userDb)) {
+            return buildApplyVO(merchant, true);
         }
         // 等待审核期间可能又产生了新订单或退款，开店前再校验一次
         ensureBuyerCanUpgrade(userId);
-        if (merchantMapper.activateShop(merchant.getId(), userId) != 1) {
-            throw new BaseException(ErrorCode.MERCHANT_UPDATE_FAILED);
-        }
         User user = User.builder().id(userId).userType(2).build();
         if (userMapper.updateById(user) != 1) {
             throw new BaseException(ErrorCode.USER_UPDATE_FAILED);
         }
         // 买家升级为商家后清理鉴权缓存，避免旧身份继续生效
         userAuthCacheService.evict(userId);
-        merchant.setStatus(1);
-        return buildApplyVO(merchant);
+        return buildApplyVO(merchant, true);
+    }
+
+    private boolean isActivated(User user) {
+        return user != null && Integer.valueOf(2).equals(user.getUserType());
     }
 
     /**
@@ -138,11 +148,11 @@ public class ShopApplyServiceImpl implements ShopApplyService {
         }
     }
 
-    private ShopApplyVO buildApplyVO(Merchant merchant) {
+    private ShopApplyVO buildApplyVO(Merchant merchant, boolean activated) {
         return ShopApplyVO.builder()
                 .merchantId(merchant.getId())
                 .shopName(merchant.getShopName())
-                .status(merchant.getStatus())
+                .activated(activated)
                 .auditStatus(merchant.getAuditStatus())
                 .auditRemark(merchant.getAuditRemark())
                 .auditedAt(merchant.getAuditedAt())
