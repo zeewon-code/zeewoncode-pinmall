@@ -24,7 +24,7 @@ async function handleLogout() {
   <div class="admin-layout">
     <aside class="sidebar">
       <div class="brand">
-        <span class="brand-mark">管</span>
+        <img class="brand-mark" src="/brand/logo-mark.png" alt="" />
         <span class="brand-name">平台管理</span>
       </div>
 
@@ -109,16 +109,11 @@ async function handleLogout() {
 }
 
 .brand-mark {
-  width: 34px;
+  width: auto;
   height: 34px;
+  flex-shrink: 0;
   border-radius: 10px;
-  background: var(--color-brand);
-  color: #fff;
-  font-size: 16px;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: block;
 }
 
 .brand-name {

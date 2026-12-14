@@ -44,7 +44,7 @@ onMounted(() => {
   <div class="merchant-layout">
     <aside class="sidebar">
       <div class="brand">
-        <span class="brand-mark">拼</span>
+        <img class="brand-mark" src="/brand/logo-mark.png" alt="" />
         <span class="brand-name">商家中心</span>
       </div>
 
@@ -140,16 +140,11 @@ onMounted(() => {
 }
 
 .brand-mark {
-  width: 34px;
+  width: auto;
   height: 34px;
+  flex-shrink: 0;
   border-radius: 10px;
-  background: var(--color-brand);
-  color: #fff;
-  font-size: 17px;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: block;
 }
 
 .brand-name {

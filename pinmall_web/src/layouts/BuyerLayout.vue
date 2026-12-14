@@ -48,8 +48,7 @@ async function handleLogout() {
     <header class="navbar">
       <div class="navbar-inner">
         <router-link to="/" class="brand" aria-label="拼汇商城首页">
-          <span class="brand-mark" aria-hidden="true">拼</span>
-          <span class="brand-name">拼汇商城</span>
+          <img class="brand-logo" src="/brand/logo-horizontal.png" alt="拼汇商城" />
         </router-link>
 
         <nav class="nav" aria-label="主导航">
@@ -126,24 +125,10 @@ async function handleLogout() {
   min-height: var(--touch-target);
 }
 
-.brand-mark {
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-control);
-  background: var(--color-brand);
-  color: #fff;
-  font-size: 16px;
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.brand-name {
-  font-size: 17px;
-  font-weight: 600;
-  letter-spacing: 0.2px;
-  color: var(--color-label);
+.brand-logo {
+  display: block;
+  height: 30px;
+  width: auto;
 }
 
 .nav {
@@ -292,7 +277,10 @@ async function handleLogout() {
     margin-left: auto;
   }
 
-  .brand-name,
+  .brand-logo {
+    height: 26px;
+  }
+
   .nickname {
     display: none;
   }

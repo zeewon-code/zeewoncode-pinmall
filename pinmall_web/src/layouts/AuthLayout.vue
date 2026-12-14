@@ -10,8 +10,7 @@ defineProps({
     <div class="auth-shell">
       <aside class="brand-panel">
         <router-link to="/login" class="brand">
-          <span class="brand-mark">拼</span>
-          <span class="brand-name">拼汇商城</span>
+          <img class="brand-logo" src="/brand/logo-horizontal.png" alt="拼汇商城" />
         </router-link>
 
         <div class="brand-copy">
@@ -38,8 +37,7 @@ defineProps({
 
       <section class="form-panel">
         <div class="mobile-brand">
-          <span class="brand-mark">拼</span>
-          <span class="brand-name">拼汇商城</span>
+          <img class="brand-logo" src="/brand/logo-horizontal.png" alt="拼汇商城" />
         </div>
 
         <div class="form-head">
@@ -93,25 +91,12 @@ defineProps({
   gap: 10px;
 }
 
-.brand-mark {
-  width: 36px;
-  height: 36px;
-  flex-shrink: 0;
-  border-radius: 11px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 18px;
-  font-weight: 700;
-  color: #fff;
-  background: var(--color-brand);
-}
-
-.brand-name {
-  font-size: 17px;
-  font-weight: 600;
-  letter-spacing: 0.3px;
-  color: var(--color-label);
+.brand-logo {
+  display: block;
+  height: 34px;
+  width: auto;
+  /* 品牌区为浅色渐变背景，正片叠底去掉 logo 白底 */
+  mix-blend-mode: multiply;
 }
 
 .eyebrow {
@@ -182,15 +167,9 @@ defineProps({
   margin-bottom: 24px;
 }
 
-.mobile-brand .brand-mark {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  font-size: 17px;
-}
-
-.mobile-brand .brand-name {
-  font-weight: 700;
+.mobile-brand .brand-logo {
+  height: 30px;
+  mix-blend-mode: normal;
 }
 
 .form-head {
