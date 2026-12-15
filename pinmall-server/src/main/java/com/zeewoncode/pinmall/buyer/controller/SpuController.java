@@ -48,7 +48,7 @@ public class SpuController {
      * 获取商品详情
      * @return
      */
-    @GetMapping("/spu/{id}")
+    @GetMapping("/spu/{id:\\d+}")
     public Result<SpuDetail> getSpuDetail(@PathVariable Long id) {
         log.info("获取商品详情");
         return Result.success(spuService.getSpuDetail(id));

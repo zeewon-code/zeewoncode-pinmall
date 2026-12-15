@@ -15,6 +15,8 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -131,6 +133,22 @@ public class GlobalExceptionHandler {
         log.warn("不支持的请求方法: {}", e.getMethod());
         return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED)
                 .body(Result.error(ErrorCode.PARAM_ERROR, "请求方式不支持，请检查接口调用方式"));
+    }
+
+    /** 路径变量或查询参数类型不匹配（例如 id 位置传了非数字） */
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<Result<Void>> handleTypeMismatch(MethodArgumentTypeMismatchException e) {
+        log.warn("请求参数类型不匹配: name={}, value={}", e.getName(), e.getValue());
+        return ResponseEntity.badRequest()
+                .body(Result.error(ErrorCode.PARAM_ERROR, "请求参数格式有误：" + e.getName()));
+    }
+
+    /** 请求路径不存在（Spring 6.1 对未匹配的路径抛 NoResourceFoundException） */
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<Result<Void>> handleNoResource(NoResourceFoundException e) {
+        log.warn("请求路径不存在: {}", e.getResourcePath());
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(Result.error(404, "请求的接口不存在"));
     }
 
     /** 兜底：系统异常 */
