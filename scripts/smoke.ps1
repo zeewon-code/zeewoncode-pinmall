@@ -1,4 +1,4 @@
-# 三端接口冒烟测试（只读，不修改数据）
+﻿# 三端接口冒烟测试（只读，不修改数据）
 # 用法：powershell -ExecutionPolicy Bypass -File scripts/smoke.ps1
 param(
     [string]$Base = 'http://localhost:8080/api',

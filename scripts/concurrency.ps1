@@ -1,4 +1,4 @@
-# 并发 / 幂等验证（会创建测试订单、退款单并领取一张券）
+﻿# 并发 / 幂等验证（会创建测试订单、退款单并领取一张券）
 # 用法：powershell -ExecutionPolicy Bypass -File scripts/concurrency.ps1 -CouponId 14
 param(
     [string]$Base = 'http://localhost:8080/api',
@@ -8,6 +8,8 @@ param(
     [long]$AddressId = 8,
     [long]$CouponId = 14,
     [string]$MysqlExe = 'mysql',
+    [string]$DbHost = '127.0.0.1',
+    [int]$DbPort = 3306,
     [string]$DbUser = 'root',
     [string]$DbPass = '123456',
     [string]$DbName = 'pinmall'
@@ -66,7 +68,7 @@ function Step($name, $ok, $detail) {
 
 function SqlOne($sql) {
     $env:MYSQL_PWD = $DbPass
-    $out = & $MysqlExe "-u$DbUser" "-D" $DbName -N -B -e $sql 2>$null
+    $out = & $MysqlExe "-h$DbHost" "-P$DbPort" "-u$DbUser" "-D" $DbName -N -B -e $sql 2>$null
     return ($out | Out-String).Trim()
 }
 
@@ -83,10 +85,10 @@ if (-not (Get-Command $MysqlExe -ErrorAction SilentlyContinue)) {
     $jobs = @()
     for ($i = 0; $i -lt 10; $i++) {
         $jobs += Start-Job -ScriptBlock {
-            param($exe, $u, $p, $db, $q)
+            param($exe, $h, $port, $u, $p, $db, $q)
             $env:MYSQL_PWD = $p
-            & $exe "-u$u" "-D" $db -e $q 2>$null | Out-Null
-        } -ArgumentList $MysqlExe, $DbUser, $DbPass, $DbName, $sql
+            & $exe "-h$h" "-P$port" "-u$u" "-D" $db -e $q 2>$null | Out-Null
+        } -ArgumentList $MysqlExe, $DbHost, $DbPort, $DbUser, $DbPass, $DbName, $sql
     }
     $jobs | Wait-Job | Out-Null
     $jobs | Remove-Job

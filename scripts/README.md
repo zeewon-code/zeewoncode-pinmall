@@ -13,7 +13,8 @@
 - 后端已启动（8080），前端非必需
 - 已存在测试数据：买家 `13900000001/123456`、商家 `13900000003/123456`、管理员 `13900000009/123456`（如账号不同用参数覆盖）
 - `regression.ps1` / `concurrency.ps1` 需要默认收货地址（默认 `AddressId=8`）与指定 SKU（默认 `SkuId=117`，测试智能电视绿色规格）
-- `concurrency.ps1` 的库存用例需要本机 `mysql` 命令行；其余用例只用 HTTP
+- `concurrency.ps1` 的库存用例需要本机 `mysql` 命令行，目标库通过 `-DbHost` / `-DbPort` / `-DbUser` / `-DbPass` 指定；Docker 环境为 `-DbPort 3307`
+- `regression.ps1` 会在余额低于 20000 时自动充值，不需要手工准备余额
 
 ## 示例
 
@@ -38,3 +39,4 @@ powershell -ExecutionPolicy Bypass -File scripts/concurrency.ps1 -CouponId 14
 
 - `concurrency.ps1` 的 T1 直接对 `sku` 表发起 10 个并发的条件更新（与 `lockStock` 同一条 SQL 语义），验证 `locked_stock` 不会超过 `stock`；执行前后会恢复原库存值。
 - T2 需要一张当前用户**未领取过**的优惠券（默认 coupon id 14），若已被领取会返回 0 次成功，请换一张或清理 `user_coupon` 记录。
+- 脚本必须保存为 **UTF-8 with BOM**：PowerShell 5.1 读取无 BOM 的 UTF-8 文件时按 GBK 解析，中文注释会吞掉换行，导致注释后的第一行代码失效且不报错。

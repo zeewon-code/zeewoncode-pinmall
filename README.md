@@ -316,7 +316,11 @@ Docker Compose 部署（Nginx 80）：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/smoke.ps1 -Base http://localhost/api
+powershell -ExecutionPolicy Bypass -File scripts/regression.ps1 -Base http://localhost/api
 ```
+
+> `regression.ps1` 会在余额低于 20000 时自动充值后再下单，全新初始化的数据库可直接运行。
+> `concurrency.ps1` 的库存用例直连数据库，Docker 环境需传 `-DbPort 3307 -DbPass <数据库密码>`。
 
 默认测试账号：
 

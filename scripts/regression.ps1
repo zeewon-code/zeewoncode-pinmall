@@ -1,4 +1,4 @@
-# 主链路回归（会创建测试订单/退款单，请使用测试账号）
+﻿# 主链路回归（会创建测试订单/退款单，并在余额不足时自动充值，请使用测试账号）
 # 用法：powershell -ExecutionPolicy Bypass -File scripts/regression.ps1 -SkuId 117 -AddressId 8
 param(
     [string]$Base = 'http://localhost:8080/api',
@@ -21,11 +21,13 @@ function Login($phone, $pwd) {
 
 function Call($method, $path, $token, $body) {
     $headers = @{ Authorization = "Bearer $token" }
-    if ($null -ne $body) {
-        $json = $body | ConvertTo-Json -Depth 8
-        return Invoke-RestMethod -Uri "$Base$path" -Method $method -Headers $headers -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($json))
+    if ($method -eq 'Get') {
+        return Invoke-RestMethod -Uri "$Base$path" -Method $method -Headers $headers
     }
-    return Invoke-RestMethod -Uri "$Base$path" -Method $method -Headers $headers
+    # 无请求体的 POST 也要显式声明 JSON，否则 PowerShell 会默认表单类型，被服务端以 415 拒绝
+    if ($null -eq $body) { $body = @{} }
+    $json = $body | ConvertTo-Json -Depth 8
+    return Invoke-RestMethod -Uri "$Base$path" -Method $method -Headers $headers -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($json))
 }
 
 function Step($name, $ok, $detail) {
@@ -36,6 +38,17 @@ function Step($name, $ok, $detail) {
 $buyer = Login $BuyerPhone $BuyerPwd
 $seller = Login $SellerPhone $SellerPwd
 $failed = 0
+
+# 种子账号初始余额为 0，而本脚本会连续支付多笔订单，余额不足会导致支付环节失败
+$requiredBalance = [decimal]20000
+$balanceResp = Call 'Get' '/users/me/balance' $buyer $null
+$balance = if ($null -eq $balanceResp.data) { [decimal]0 } else { [decimal]$balanceResp.data }
+if ($balance -lt $requiredBalance) {
+    $topUp = [math]::Round($requiredBalance - $balance, 2)
+    $recharge = Call 'Post' '/users/me/balance/recharge' $buyer @{ amount = $topUp }
+    if ($recharge.code -ne 200) { throw "recharge failed: $($recharge.msg)" }
+    Write-Host "[INFO] balance $balance -> $($recharge.data) (recharged $topUp)"
+}
 
 Write-Host "== A. order -> pay -> ship -> receive -> review =="
 $addCart = Call 'Post' '/cart/add' $buyer @{ skuId = $SkuId; quantity = 2 }
