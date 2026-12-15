@@ -199,6 +199,26 @@ docker compose down -v    # 停止并删除 MySQL、Redis、RabbitMQ 与上传�
 
 > 修改初始化 SQL 后需要 `docker compose down -v` 再启动，初始化脚本只在数据卷为空时执行。
 
+### 升级已有部署
+
+MySQL 初始化脚本只在数据卷为空时执行，因此已有部署升级时需要手动应用 DDL。例如秒杀库存解耦新增了 `seckill_sku.reserved_flag` 字段：
+
+```bash
+docker exec -i pinmall-mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" pinmall' <<'SQL'
+ALTER TABLE seckill_sku
+  ADD COLUMN reserved_flag tinyint NOT NULL DEFAULT '1'
+  COMMENT '是否已从普通SKU库存划走 1是 0否' AFTER per_user_limit;
+-- 历史活动创建时未从普通库存划走，统一标记为未预留，避免到期任务虚增库存
+UPDATE seckill_sku SET reserved_flag = 0;
+SQL
+```
+
+若字段已存在会报 `Duplicate column name`，此时跳过 `ALTER` 直接执行 `UPDATE`。执行完再重建镜像生效：
+
+```powershell
+docker compose up -d --build server web
+```
+
 ### 方式二：本地开发
 
 #### 1. 初始化数据库
