@@ -2,12 +2,18 @@ package com.zeewoncode.pinmall.support;
 
 import com.zeewoncode.pinmall.cache.SeckillResultCache;
 import com.zeewoncode.pinmall.cache.SeckillStockService;
+import com.zeewoncode.pinmall.entity.SeckillActivity;
 import com.zeewoncode.pinmall.entity.SeckillOrder;
+import com.zeewoncode.pinmall.entity.SeckillSku;
+import com.zeewoncode.pinmall.mapper.SeckillActivityMapper;
 import com.zeewoncode.pinmall.mapper.SeckillOrderMapper;
 import com.zeewoncode.pinmall.mapper.SeckillSkuMapper;
+import com.zeewoncode.pinmall.mapper.SkuMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+
+import java.time.LocalDateTime;
 
 /**
  * 秒杀订单取消/退款后的库存回补钩子
@@ -19,6 +25,8 @@ public class SeckillOrderHook {
 
     private final SeckillOrderMapper seckillOrderMapper;
     private final SeckillSkuMapper seckillSkuMapper;
+    private final SeckillActivityMapper activityMapper;
+    private final SkuMapper skuMapper;
     private final SeckillStockService stockService;
     private final SeckillResultCache resultCache;
 
@@ -43,6 +51,28 @@ public class SeckillOrderHook {
         if (seckillOrderMapper.markClosedByOrderId(orderId, "订单取消或退款") != 1) {
             return;
         }
+
+        SeckillSku seckillSku = seckillSkuMapper.selectById(record.getSeckillSkuId());
+        SeckillActivity activity = seckillSku == null
+                ? null : activityMapper.selectById(seckillSku.getActivityId());
+        boolean released = seckillSku == null
+                || !Integer.valueOf(1).equals(seckillSku.getReservedFlag());
+        boolean ended = activity != null && activity.getEndTime() != null
+                && activity.getEndTime().isBefore(LocalDateTime.now());
+
+        // 活动已结束或预留库存已归还时，秒杀池不再属于商品库存，回补应直接还给普通 SKU
+        if (released || ended) {
+            if (seckillSku != null) {
+                skuMapper.restoreStock(seckillSku.getSkuId(), 1);
+            }
+            // 活动已结束，清掉秒杀缓存以免重新预热出无效库存
+            stockService.evict(record.getSeckillSkuId());
+            resultCache.delete(record.getRequestId());
+            log.info("秒杀库存已归还普通SKU, orderId={}, skuId={}",
+                    orderId, seckillSku == null ? null : seckillSku.getSkuId());
+            return;
+        }
+
         if (seckillSkuMapper.restoreStock(record.getSeckillSkuId()) != 1) {
             log.warn("秒杀库存回补失败, orderId={}, seckillSkuId={}",
                     orderId, record.getSeckillSkuId());
