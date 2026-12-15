@@ -118,12 +118,13 @@ ON DUPLICATE KEY UPDATE
   `end_time` = VALUES(`end_time`),
   `status` = VALUES(`status`);
 
-INSERT INTO `seckill_sku` (`id`,`activity_id`,`sku_id`,`seckill_price`,`total_stock`,`available_stock`,`per_user_limit`)
+INSERT INTO `seckill_sku` (`id`,`activity_id`,`sku_id`,`seckill_price`,`total_stock`,`available_stock`,`per_user_limit`,`reserved_flag`)
 VALUES
-  (1, 1, 117, 2599.00, 50, 50, 1),
-  (2, 2, 120, 1599.00, 30, 30, 1)
+  (1, 1, 117, 2599.00, 50, 50, 1, 0),
+  (2, 2, 120, 1599.00, 30, 30, 1, 0)
 ON DUPLICATE KEY UPDATE
   `seckill_price` = VALUES(`seckill_price`),
   `total_stock` = VALUES(`total_stock`),
   `available_stock` = VALUES(`available_stock`),
-  `per_user_limit` = VALUES(`per_user_limit`);
+  `per_user_limit` = VALUES(`per_user_limit`),
+  `reserved_flag` = VALUES(`reserved_flag`);
