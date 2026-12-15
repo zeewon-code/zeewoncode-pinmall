@@ -10,6 +10,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -64,6 +65,15 @@ public class MerchantSeckillController {
             @RequestBody @Valid SeckillStatusDTO dto,
             @AuthenticationPrincipal LoginUser loginUser) {
         seckillMerchantService.updateStatus(id, dto.getStatus(), loginUser.getUserId());
+        return Result.success();
+    }
+
+    @DeleteMapping("/activities/{id}")
+    public Result<Void> deleteActivity(
+            @PathVariable Long id,
+            @AuthenticationPrincipal LoginUser loginUser) {
+        log.info("商家删除秒杀活动: userId={}, activityId={}", loginUser.getUserId(), id);
+        seckillMerchantService.deleteActivity(id, loginUser.getUserId());
         return Result.success();
     }
 }

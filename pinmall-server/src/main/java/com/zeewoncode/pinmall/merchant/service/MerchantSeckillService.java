@@ -23,4 +23,9 @@ public interface MerchantSeckillService {
     void updateActivity(Long activityId, SeckillActivityCreateDTO dto, Long userId);
 
     void updateStatus(Long activityId, Integer status, Long userId);
+
+    /**
+     * 删除已停用且无成交订单的秒杀活动
+     */
+    void deleteActivity(Long activityId, Long userId);
 }

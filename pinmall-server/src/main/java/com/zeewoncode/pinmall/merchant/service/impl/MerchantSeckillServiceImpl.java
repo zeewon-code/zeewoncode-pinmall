@@ -222,6 +222,31 @@ public class MerchantSeckillServiceImpl implements MerchantSeckillService {
         }
     }
 
+    @Transactional(rollbackFor = Exception.class)
+    public void deleteActivity(Long activityId, Long userId) {
+        Merchant merchant = currentMerchant(userId);
+        SeckillActivity activity = activityMapper.selectById(activityId);
+        if (activity == null) {
+            throw new BaseException(ErrorCode.SECKILL_NOT_EXIST);
+        }
+        if (!merchant.getId().equals(activity.getMerchantId())) {
+            throw new BaseException(ErrorCode.FORBIDDEN, "无权操作其他店铺的秒杀活动");
+        }
+        if (!Integer.valueOf(0).equals(activity.getStatus())) {
+            throw new BaseException(ErrorCode.SECKILL_ACTIVITY_STATUS_ERROR, "仅已停用的活动可以删除");
+        }
+
+        List<SeckillSku> seckillSkus = seckillSkuMapper.selectByActivityId(activityId);
+        // 停用时已归还库存，这里兜底处理仍有预留的情况
+        releaseReservedStock(activityId);
+        // 逻辑删除：秒杀商品保留，历史订单退款时仍需回补对应普通 SKU 库存
+        if (activityMapper.markDeleted(activityId) != 1) {
+            throw new BaseException(ErrorCode.SECKILL_ACTIVITY_CREATE_FAILED);
+        }
+        runAfterCommit(() -> seckillSkus.forEach(s -> stockService.evict(s.getId())));
+        log.info("商家删除秒杀活动: merchantId={}, activityId={}", merchant.getId(), activityId);
+    }
+
     /**
      * 归还活动占用的普通 SKU 库存（只归还尚未售出的部分）
      */

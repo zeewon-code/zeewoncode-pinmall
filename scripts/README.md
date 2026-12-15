@@ -11,7 +11,7 @@
 
 ## 使用前提
 
-- 后端已启动（8080），前端非必需
+- 后端已启动（8080），前端非必需；Docker Compose 部署时后端未映射到宿主机，请加 `-Base http://localhost/api`（由 web 容器的 Nginx 转发）
 - 已存在测试数据：买家 `13900000001/123456`、商家 `13900000003/123456`、管理员 `13900000009/123456`（如账号不同用参数覆盖）
 - `regression.ps1` / `concurrency.ps1` 需要默认收货地址（默认 `AddressId=8`）与指定 SKU（默认 `SkuId=117`，测试智能电视绿色规格）
 - `concurrency.ps1` 的库存用例需要本机 `mysql` 命令行，目标库通过 `-DbHost` / `-DbPort` / `-DbUser` / `-DbPass` 指定；Docker 环境为 `-DbPort 3307`

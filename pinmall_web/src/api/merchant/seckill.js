@@ -32,3 +32,11 @@ export function updateSeckillActivity(id, data) {
 export function updateSeckillStatus(id, status) {
   return request.put(`/b/seckill/activities/${id}/status`, { status })
 }
+
+/**
+ * 删除秒杀活动（仅限已停用且无成交订单）
+ * @param {number|string} id 活动 id
+ */
+export function deleteSeckillActivity(id) {
+  return request.delete(`/b/seckill/activities/${id}`)
+}

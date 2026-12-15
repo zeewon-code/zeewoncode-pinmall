@@ -23,5 +23,9 @@ public class SeckillActivity implements Serializable {
     private LocalDateTime startTime;
     private LocalDateTime endTime;
     private Integer status;
+    /**
+     * 0 正常，1 商家已删除（逻辑删除，历史订单退款仍需要回查活动与秒杀商品）
+     */
+    private Integer deletedFlag;
     private LocalDateTime createdAt;
 }

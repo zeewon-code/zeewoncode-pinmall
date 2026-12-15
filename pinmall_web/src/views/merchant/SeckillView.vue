@@ -5,7 +5,8 @@ import {
   getSeckillActivities,
   createSeckillActivity,
   updateSeckillActivity,
-  updateSeckillStatus
+  updateSeckillStatus,
+  deleteSeckillActivity
 } from '@/api/merchant/seckill'
 import { getMerchantSpus, getMerchantSpuDetail } from '@/api/merchant/spu'
 
@@ -113,8 +114,32 @@ function toRangeValue(value) {
   return String(value).slice(0, 19)
 }
 
+async function removeActivity(row) {
+  try {
+    await ElMessageBox.confirm(
+      `确定删除活动「${row.title}」吗？删除后商家端与买家端都不再展示，历史订单仍可正常退款。`,
+      '删除秒杀活动',
+      { type: 'warning', confirmButtonText: '删除', cancelButtonText: '取消' }
+    )
+  } catch {
+    return
+  }
+  try {
+    await deleteSeckillActivity(row.id)
+    ElMessage.success('已删除')
+    await fetchList()
+  } catch (e) {
+    ElMessage.error(e?.message || '删除失败')
+  }
+}
+
 function canEdit(row) {
   return row.startTime ? new Date(row.startTime).getTime() > Date.now() : false
+}
+
+/** 活动结束后归还未售出的商品数量 */
+function unsoldStock(row) {
+  return (row.skus || []).reduce((sum, sku) => sum + Number(sku.stock || 0), 0)
 }
 
 async function loadSpuOptions() {
@@ -303,6 +328,23 @@ onMounted(fetchList)
               <el-table :data="row.skus || []" size="small" class="sku-table">
                 <el-table-column prop="seckillSkuId" label="秒杀商品编号" width="110" />
                 <el-table-column prop="skuId" label="规格编号" width="90" />
+                <el-table-column label="图片" width="80">
+                  <template #default="{ row: sku }">
+                    <el-image
+                      v-if="sku.image"
+                      :src="sku.image"
+                      :preview-src-list="[sku.image]"
+                      preview-teleported
+                      fit="cover"
+                      class="sku-image"
+                    >
+                      <template #error>
+                        <span class="sku-image-empty">无图</span>
+                      </template>
+                    </el-image>
+                    <span v-else class="sku-image-empty">无图</span>
+                  </template>
+                </el-table-column>
                 <el-table-column prop="title" label="商品" min-width="180" />
                 <el-table-column prop="specs" label="规格" min-width="120" />
                 <el-table-column label="原价" width="100">
@@ -342,6 +384,9 @@ onMounted(fetchList)
                 {{ phaseText[row.phase] || '未知' }}
               </span>
             </div>
+            <div v-if="row.phase === 'ENDED' && unsoldStock(row) > 0" class="ended-tip">
+              未售出 {{ unsoldStock(row) }} 件已归还商品库存
+            </div>
           </template>
         </el-table-column>
 
@@ -376,11 +421,20 @@ onMounted(fetchList)
               编辑
             </el-button>
             <el-button
+              v-if="row.phase !== 'ENDED'"
               link
               :type="row.status === 1 ? 'danger' : 'primary'"
               @click="toggleStatus(row)"
             >
               {{ row.status === 1 ? '停用' : '启用' }}
+            </el-button>
+            <el-button
+              v-if="row.status === 0"
+              link
+              type="danger"
+              @click="removeActivity(row)"
+            >
+              删除
             </el-button>
           </template>
         </el-table-column>
@@ -554,6 +608,23 @@ onMounted(fetchList)
   font-size: 14px;
   font-weight: 500;
   color: #333;
+}
+
+.ended-tip {
+  margin-top: 4px;
+  font-size: 12px;
+  color: #909399;
+}
+
+.sku-image {
+  width: 48px;
+  height: 48px;
+  border-radius: 6px;
+}
+
+.sku-image-empty {
+  font-size: 12px;
+  color: #c0c4cc;
 }
 
 .phase-tag {

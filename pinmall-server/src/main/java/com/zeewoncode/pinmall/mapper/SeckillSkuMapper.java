@@ -22,7 +22,8 @@ public interface SeckillSkuMapper {
 
     @Select("SELECT ss.* FROM seckill_sku ss " +
             "JOIN seckill_activity sa ON sa.id = ss.activity_id " +
-            "WHERE sa.status = 1 AND sa.start_time <= NOW() AND sa.end_time >= NOW() " +
+            "WHERE sa.status = 1 AND sa.deleted_flag = 0 " +
+            "  AND sa.start_time <= NOW() AND sa.end_time >= NOW() " +
             "ORDER BY ss.id")
     List<SeckillSku> selectOngoing();
 

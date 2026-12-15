@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS `seckill_activity` (
   `start_time` datetime NOT NULL COMMENT '开始时间',
   `end_time` datetime NOT NULL COMMENT '结束时间',
   `status` tinyint NOT NULL DEFAULT '1' COMMENT '0停用 1启用',
+  `deleted_flag` tinyint NOT NULL DEFAULT '0' COMMENT '0正常 1商家已删除（逻辑删除）',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `idx_merchant` (`merchant_id`),
@@ -49,6 +50,22 @@ SET @merchant_idx_ddl = IF(
 PREPARE merchant_idx_stmt FROM @merchant_idx_ddl;
 EXECUTE merchant_idx_stmt;
 DEALLOCATE PREPARE merchant_idx_stmt;
+
+-- 已有数据库升级：老表补充 deleted_flag（商家删除活动改为逻辑删除，订单退款仍需回查活动与秒杀商品）
+SET @deleted_col_exists = (
+  SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE()
+    AND TABLE_NAME = 'seckill_activity'
+    AND COLUMN_NAME = 'deleted_flag'
+);
+SET @deleted_col_ddl = IF(
+  @deleted_col_exists = 0,
+  'ALTER TABLE `seckill_activity` ADD COLUMN `deleted_flag` tinyint NOT NULL DEFAULT ''0'' COMMENT ''0正常 1商家已删除（逻辑删除）'' AFTER `status`',
+  'SELECT 1'
+);
+PREPARE deleted_col_stmt FROM @deleted_col_ddl;
+EXECUTE deleted_col_stmt;
+DEALLOCATE PREPARE deleted_col_stmt;
 
 CREATE TABLE IF NOT EXISTS `seckill_sku` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,

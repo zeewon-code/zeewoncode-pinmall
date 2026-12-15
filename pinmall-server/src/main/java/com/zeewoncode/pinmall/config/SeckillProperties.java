@@ -21,4 +21,9 @@ public class SeckillProperties {
      * 同一用户抢购最小间隔（秒）
      */
     private long rateLimitSeconds = 5;
+
+    /**
+     * 商家已删除的活动，在订单全部结清后保留多少天再物理清理
+     */
+    private int purgeRetentionDays = 30;
 }
