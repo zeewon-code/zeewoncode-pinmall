@@ -277,6 +277,7 @@ npm run build
 ## 文档
 
 - 接口定义：`docs/pinmall-api.openapi.json`（OpenAPI 3.0.1），可导入 Apifox、Postman 或 Swagger UI 调试。
+- 压测基线：`docs/loadtest-baseline.md`，记录测试环境、数据规模、三组对比实验与结论。
 
 
 鉴权方式：登录后携带请求头
@@ -350,7 +351,7 @@ powershell -ExecutionPolicy Bypass -File scripts/load-test.ps1 `
   -TargetHost 1.12.228.198 -Port 80 -Users 20 -Duration 60
 ```
 
-报告生成在 `scripts/load-test-report/index.html`，原始结果在 `scripts/load-test-result.jtl`。可通过 `-Ramp`、`-ThinkTime`、`-Phone`、`-Password` 调整爬坡时间、思考时间和测试账号；排查 401 时可加 `-DebugRaw`，生成包含请求头和响应体的 `scripts/load-test-debug.xml`。
+报告生成在 `scripts/load-test-report/index.html`，原始结果在 `scripts/load-test-result.jtl`。可通过 `-Ramp`、`-ThinkTime`、`-ThinkJitter`、`-Phone`、`-Password` 调整爬坡时间、思考时间与随机抖动范围、测试账号；把 `-ThinkTime 10 -ThinkJitter 0` 组合使用可做固定思考时间的极限吞吐测试。排查 401 时可加 `-DebugRaw`，生成包含请求头和响应体的 `scripts/load-test-debug.xml`。
 
 > 公网压测的响应时间包含网络往返，适合观察趋势，不适合当作纯后端性能数据；建议只用测试账号，不要使用真实用户密码。
 
@@ -370,7 +371,8 @@ powershell -ExecutionPolicy Bypass -File scripts/load-test.ps1 `
 - 50 → 100 并发 QPS 稳定在约 220，P95 升至约 750ms，少量请求出现读超时；
 - 50 和 100 并发的下行带宽都约为 276 KB/s（约 2.2Mbps），判断 3Mbps 公网带宽是当前主要瓶颈；
 - 优化前后 100 并发对比：优化前 233.9 QPS / P95 762ms / 15 次超时，优化后 219.3 QPS / P95 748ms / 10 次超时；
-- 已通过用户鉴权 Redis 缓存和 Druid 连接池（20 → 50）降低数据库压力，但优化前后 QPS 基本持平，进一步说明瓶颈在公网带宽而非数据库。
+- 用户鉴权 Redis 缓存已接入；公网环境下优化前后 QPS 基本持平，说明瓶颈在 3Mbps 带宽而非数据库；
+- 连接池在本地复测时发现 `spring.datasource.type` 未指定，实际回落到 HikariCP 默认 10 连接，`druid.max-active` 从未生效；显式指定 Druid 后本地 100 并发 P95 由 92ms 降至 51ms，详见 `docs/loadtest-baseline.md`。
 
 ## 可观测性
 
@@ -395,7 +397,7 @@ docker compose --profile monitoring up -d
 - 项目采用前后端分离，前端三端共用一套工程，通过路由与角色区分入口。
 - Redis 缓存 key 统一使用 `pinmall:cache:` 前缀，秒杀库存与结果使用 `pinmall:seckill:` 前缀。
 - 用户鉴权信息缓存 key 为 `pinmall:cache:user:auth:{userId}`，TTL 5 分钟；管理端冻结 / 解冻、买家开店升级时会主动失效，Redis 不可用时降级查库，不影响冻结生效。
-- Druid 连接池 `max-active` 调整为 50，用于支撑中等并发读流量；公网 3Mbps 带宽仍是当前部署的主要瓶颈。
+- Druid 连接池需显式配置 `spring.datasource.type` 才会生效，当前 `max-active` 为 50；Tomcat 已开启 MBean 注册，可在 Prometheus 中查看线程与连接指标；公网 3Mbps 带宽仍是部署环境的主要瓶颈。
 - 秒杀默认支持同步 / 异步两种模式：本地默认同步，Docker Compose 默认异步（RabbitMQ）。
 - 拼团订单支付成功后先进入“待成团”状态，满员后自动转为“待发货”；未成团会取消订单并退款。
 - 商品按 SPU 设置包邮或固定运费，运费计入订单实付金额；秒杀、拼团订单同样适用。
