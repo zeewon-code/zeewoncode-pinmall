@@ -36,6 +36,7 @@ build/
 node_modules/
 dist/
 data/uploads/
+data/loadtest/
 uploads/
 .screenshots/
 .trae/skills/
@@ -46,3 +47,5 @@ scripts/load-test-report/
 scripts/load-test-result.jtl
 scripts/load-test-debug.xml
 jmeter.log
+
+

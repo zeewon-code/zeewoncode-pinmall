@@ -39,7 +39,7 @@
       <hashTree>
         <UniformRandomTimer guiclass="UniformRandomTimerGui" testclass="UniformRandomTimer" testname="思考时间 100-300ms" enabled="true">
           <stringProp name="ConstantTimer.delay">${__P(thinkTime,100)}</stringProp>
-          <stringProp name="RandomTimer.range">200</stringProp>
+          <stringProp name="RandomTimer.range">${__P(thinkJitter,200)}</stringProp>
         </UniformRandomTimer>
         <hashTree/>
         <JSONPathAssertion guiclass="JSONPathAssertionGui" testclass="JSONPathAssertion" testname="业务码 200" enabled="true">

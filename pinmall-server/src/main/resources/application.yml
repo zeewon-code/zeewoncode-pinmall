@@ -23,6 +23,7 @@ spring:
       remove-abandoned: true
       remove-abandoned-timeout: 180
       log-abandoned: true
+    type: com.alibaba.druid.pool.DruidDataSource
   data:
     redis:
       host: ${REDIS_HOST:localhost}
@@ -46,6 +47,12 @@ spring:
       simple:
         acknowledge-mode: manual
         prefetch: 10
+
+server:
+  tomcat:
+    # 暴露 Tomcat 线程池 MBean，Micrometer 才能采集 threads / connections 指标
+    mbeanregistry:
+      enabled: true
 
 mybatis:
   mapper-locations: classpath:mapper/*.xml

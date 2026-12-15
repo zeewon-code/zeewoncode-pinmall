@@ -6,6 +6,7 @@
     [int]$Duration = 60,
     [int]$Ramp = 5,
     [int]$ThinkTime = 100,
+    [int]$ThinkJitter = 200,
     [string]$Phone = "13900000001",
     [string]$Password = "123456",
     [switch]$DebugRaw
@@ -26,7 +27,7 @@ if (-not (Get-Command jmeter -ErrorAction SilentlyContinue)) {
 $jmeterArgs = @(
     "-n", "-t", $jmx,
     "-Jhost=$TargetHost", "-Jport=$Port", "-Jprotocol=$Protocol",
-    "-Jusers=$Users", "-Jduration=$Duration", "-Jramp=$Ramp", "-JthinkTime=$ThinkTime",
+    "-Jusers=$Users", "-Jduration=$Duration", "-Jramp=$Ramp", "-JthinkTime=$ThinkTime", "-JthinkJitter=$ThinkJitter",
     "-Jphone=$Phone", "-Jpassword=$Password"
 )
 
