@@ -47,6 +47,7 @@ spring:
       simple:
         acknowledge-mode: manual
         prefetch: 10
+    connection-timeout: 2s
 
 server:
   tomcat:

@@ -157,8 +157,10 @@ public class RefundServiceImpl implements RefundService {
                 BalanceService.BIZ_REFUND, refundId, "退货退款");
 
         List<RefundItem> items = refundMapper.selectRefundItemsByRefundId(refundId);
+        boolean seckillRefund = seckillOrderHook.isSeckillOrder(refund.getOrderId());
         for (RefundItem item : items) {
-            if (skuMapper.restoreStock(item.getSkuId(), item.getQuantity()) != 1) {
+            // 秒杀库存在活动创建时已预留，不在此处回补普通 SKU 库存
+            if (!seckillRefund && skuMapper.restoreStock(item.getSkuId(), item.getQuantity()) != 1) {
                 throw new BaseException(ErrorCode.SKU_STOCK_RESTORE_FAILED);
             }
             // 已完成订单的销量在确认收货时已经加过，退货签收后扣回
@@ -222,9 +224,12 @@ public class RefundServiceImpl implements RefundService {
         if (orderItems.isEmpty()) {
             throw new BaseException(ErrorCode.ORDER_ITEM_NOT_EXIST);
         }
-        for (OrderItem orderItem : orderItems) {
-            if (skuMapper.restoreStock(orderItem.getSkuId(), orderItem.getQuantity()) != 1) {
-                throw new BaseException(ErrorCode.SKU_STOCK_RESTORE_FAILED);
+        // 秒杀库存在活动创建时已预留，不在此处回补普通 SKU 库存
+        if (!seckillOrderHook.isSeckillOrder(refund.getOrderId())) {
+            for (OrderItem orderItem : orderItems) {
+                if (skuMapper.restoreStock(orderItem.getSkuId(), orderItem.getQuantity()) != 1) {
+                    throw new BaseException(ErrorCode.SKU_STOCK_RESTORE_FAILED);
+                }
             }
         }
         if (paymentMapper.updateAlreadyRefundStatusByOrderId(refund.getOrderId(), 3) != 1) {

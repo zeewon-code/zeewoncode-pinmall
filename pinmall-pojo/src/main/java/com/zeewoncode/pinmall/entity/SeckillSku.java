@@ -25,5 +25,7 @@ public class SeckillSku implements Serializable {
     private Integer totalStock;
     private Integer availableStock;
     private Integer perUserLimit;
+    /** 是否已从普通 SKU 库存中划走，1 已预留 0 已归还 */
+    private Integer reservedFlag;
     private LocalDateTime createdAt;
 }

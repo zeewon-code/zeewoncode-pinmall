@@ -23,6 +23,14 @@ public class SeckillOrderHook {
     private final SeckillResultCache resultCache;
 
     /**
+     * 判断订单是否为秒杀订单。
+     * 秒杀库存在活动创建时已从普通 SKU 划走，取消/退款时不能再回补普通库存。
+     */
+    public boolean isSeckillOrder(Long orderId) {
+        return seckillOrderMapper.selectByOrderId(orderId) != null;
+    }
+
+    /**
      * 普通取消/超时关闭/退款后调用：
      * 如果是秒杀订单，回补 seckill_sku 库存、Redis 库存，并释放用户购买资格
      */

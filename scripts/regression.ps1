@@ -14,7 +14,7 @@ $ErrorActionPreference = 'Stop'
 
 function Login($phone, $pwd) {
     $body = @{ phone = $phone; password = $pwd } | ConvertTo-Json
-    $r = Invoke-RestMethod -Uri "$Base/auth/login" -Method Post -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body))
+    $r = Invoke-RestMethod -Uri "$Base/auth/login" -Method Post -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body)) -TimeoutSec 20
     if ($r.code -ne 200) { throw "login failed for $phone : $($r.msg)" }
     return $r.data.token
 }
@@ -22,12 +22,12 @@ function Login($phone, $pwd) {
 function Call($method, $path, $token, $body) {
     $headers = @{ Authorization = "Bearer $token" }
     if ($method -eq 'Get') {
-        return Invoke-RestMethod -Uri "$Base$path" -Method $method -Headers $headers
+        return Invoke-RestMethod -Uri "$Base$path" -Method $method -Headers $headers -TimeoutSec 20
     }
     # 无请求体的 POST 也要显式声明 JSON，否则 PowerShell 会默认表单类型，被服务端以 415 拒绝
     if ($null -eq $body) { $body = @{} }
     $json = $body | ConvertTo-Json -Depth 8
-    return Invoke-RestMethod -Uri "$Base$path" -Method $method -Headers $headers -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($json))
+    return Invoke-RestMethod -Uri "$Base$path" -Method $method -Headers $headers -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($json)) -TimeoutSec 20
 }
 
 function Step($name, $ok, $detail) {
@@ -90,8 +90,9 @@ Call 'Post' '/cart/add' $buyer @{ skuId = $SkuId; quantity = 1 } | Out-Null
 $created2 = Call 'Post' '/orders' $buyer @{ addressId = $AddressId; items = @(@{ skuId = $SkuId; quantity = 1 }); userCouponId = $null }
 if ($created2.code -ne 200) { Step 'B1 create order' $false "msg=$($created2.msg)"; exit 1 }
 $orderId2 = $created2.data.orders[0].orderId
-Call 'Post' '/orders/pay-batch' $buyer @{ orderIds = @($orderId2) } | Out-Null
-Step 'B1 create and pay' $true "orderId=$orderId2"
+$paid2 = Call 'Post' '/orders/pay-batch' $buyer @{ orderIds = @($orderId2) }
+$ok = $paid2.code -eq 200; if (-not $ok) { $failed++ }
+Step 'B1 create and pay' $ok "orderId=$orderId2 msg=$($paid2.msg)"
 
 $refund = Call 'Post' "/orders/$orderId2/refunds" $buyer @{ reasonType = 1; reasonDesc = 'regression-refund' }
 $ok = $refund.code -eq 200; if (-not $ok) { $failed++; Step 'B2 apply refund' $false "msg=$($refund.msg)"; exit 1 }

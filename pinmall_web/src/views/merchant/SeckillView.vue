@@ -481,6 +481,7 @@ onMounted(fetchList)
             <div class="item-tip">
               先选择商品，再选择商品规格，填写秒杀价、秒杀数量和每人限购；
               只能选择本店铺商品，且秒杀价需低于原价。
+              设置的秒杀数量会立即从商品库存中划走，活动结束或停用时自动归还。
             </div>
             <el-button plain class="add-item-btn" @click="addItem">+ 添加商品</el-button>
           </div>

@@ -118,4 +118,13 @@ public interface SkuMapper {
     // 已支付订单失败：库存已经扣减，需要加回来
     @Update("UPDATE sku SET stock = stock + #{quantity} WHERE id = #{skuId}")
     int restoreStock(@Param("skuId") Long skuId, @Param("quantity") Integer quantity);
+
+    /**
+     * 秒杀活动创建/启用时，从普通 SKU 库存中划走秒杀数量，保证两套库存相互独立
+     *
+     * @return 1 划走成功；0 可售库存不足
+     */
+    @Update("UPDATE sku SET stock = stock - #{quantity} " +
+            "WHERE id = #{skuId} AND stock - locked_stock >= #{quantity}")
+    int reserveStockForSeckill(@Param("skuId") Long skuId, @Param("quantity") Integer quantity);
 }

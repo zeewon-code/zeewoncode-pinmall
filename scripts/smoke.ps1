@@ -14,14 +14,14 @@ $ErrorActionPreference = 'Stop'
 
 function Login($phone, $pwd) {
     $body = @{ phone = $phone; password = $pwd } | ConvertTo-Json
-    $r = Invoke-RestMethod -Uri "$Base/auth/login" -Method Post -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body))
+    $r = Invoke-RestMethod -Uri "$Base/auth/login" -Method Post -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body)) -TimeoutSec 20
     if ($r.code -ne 200) { throw "login failed for $phone : $($r.msg)" }
     return $r.data.token
 }
 
 function GetOne($path, $token) {
     try {
-        $r = Invoke-RestMethod -Uri "$Base$path" -Method Get -Headers @{ Authorization = "Bearer $token" }
+        $r = Invoke-RestMethod -Uri "$Base$path" -Method Get -Headers @{ Authorization = "Bearer $token" } -TimeoutSec 20
         if ($r.code -ne 200) { return "BIZ_$($r.code): $($r.msg)" }
         return 'OK'
     } catch {

@@ -398,10 +398,11 @@ docker compose --profile monitoring up -d
 - Redis 缓存 key 统一使用 `pinmall:cache:` 前缀，秒杀库存与结果使用 `pinmall:seckill:` 前缀。
 - 用户鉴权信息缓存 key 为 `pinmall:cache:user:auth:{userId}`，TTL 5 分钟；管理端冻结 / 解冻、买家开店升级时会主动失效，Redis 不可用时降级查库，不影响冻结生效。
 - Druid 连接池需显式配置 `spring.datasource.type` 才会生效，当前 `max-active` 为 50；Tomcat 已开启 MBean 注册，可在 Prometheus 中查看线程与连接指标；公网 3Mbps 带宽仍是部署环境的主要瓶颈。
-- 秒杀默认支持同步 / 异步两种模式：本地默认同步，Docker Compose 默认异步（RabbitMQ）。
+- 秒杀默认支持同步 / 异步两种模式：本地默认同步，Docker Compose 默认异步（RabbitMQ）；RabbitMQ 连接超时设为 2 秒，避免消息中间件故障时请求长时间阻塞耗尽 Web 线程。
 - 拼团订单支付成功后先进入“待成团”状态，满员后自动转为“待发货”；未成团会取消订单并退款。
 - 商品按 SPU 设置包邮或固定运费，运费计入订单实付金额；秒杀、拼团订单同样适用。
 - 秒杀订单取消或退款后会回补秒杀库存并释放该用户的抢购资格。
+- 秒杀库存在活动创建 / 启用时从普通 SKU 库存中划走，两套库存相互独立，避免活动期间普通售卖抢占导致「抢到却下单失败」；停用、编辑或活动结束时会归还未售出的部分。
 - Docker Compose 中 MySQL、Redis、RabbitMQ 端口只绑定 `127.0.0.1`，仅宿主机可访问，不暴露到局域网或公网。
 - 金额字段统一使用 `BigDecimal`，下单、扣库存、拼团、退款等写操作均在事务内完成。
 - 生产部署由 Nginx 托管前端静态资源，并反向代理 `/api` 与 `/uploads` 到后端。

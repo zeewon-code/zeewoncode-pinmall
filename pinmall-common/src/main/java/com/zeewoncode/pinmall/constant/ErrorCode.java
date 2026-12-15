@@ -186,6 +186,7 @@ public enum ErrorCode {
     SECKILL_ACTIVITY_TIME_ERROR(4113, "秒杀活动时间错误"),
     SECKILL_ACTIVITY_PRICE_ERROR(4114, "秒杀价格必须低于原价"),
     SECKILL_ACTIVITY_STATUS_ERROR(4115, "秒杀活动状态错误"),
+    SECKILL_STOCK_EXCEED(4116, "秒杀库存不能超过商品可售库存"),
 
     // ==================== 拼团 50xx ====================
     GROUPON_INSTANCE_NOT_EXIST(5001, "拼团不存在"),

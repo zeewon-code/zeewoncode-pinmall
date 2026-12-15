@@ -216,11 +216,13 @@ public class OrderServiceImpl implements OrderService {
         balanceService.add(order.getUserId(), order.getPayableAmount(),
                 BalanceService.TYPE_REFUND, BalanceService.BIZ_ORDER,
                 orderId, "商家取消订单退款");
-        // 2.恢复商品库存
-        List<OrderItem> orderItems = orderMapper.selectItemsByOrderId(orderId);
-        for (OrderItem orderItem : orderItems) {
-            if (skuMapper.restoreStock(orderItem.getSkuId(), orderItem.getQuantity()) != 1) {
-                throw new BaseException(ErrorCode.SKU_STOCK_RESTORE_FAILED);
+        // 2.恢复商品库存（秒杀库存在活动创建时已预留，不在此处回补）
+        if (!seckillOrderHook.isSeckillOrder(orderId)) {
+            List<OrderItem> orderItems = orderMapper.selectItemsByOrderId(orderId);
+            for (OrderItem orderItem : orderItems) {
+                if (skuMapper.restoreStock(orderItem.getSkuId(), orderItem.getQuantity()) != 1) {
+                    throw new BaseException(ErrorCode.SKU_STOCK_RESTORE_FAILED);
+                }
             }
         }
         // 3.支付单标记为已退款

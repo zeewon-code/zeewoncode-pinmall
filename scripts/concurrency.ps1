@@ -74,6 +74,17 @@ function SqlOne($sql) {
 
 $buyer = Login $BuyerPhone $BuyerPwd
 
+# 确保余额充足：T3/T4 会真实支付，全新初始化的库余额为 0
+$requiredBalance = [decimal]20000
+$balanceResp = Call 'Get' '/users/me/balance' $buyer $null
+$balance = if ($null -eq $balanceResp.data) { [decimal]0 } else { [decimal]$balanceResp.data }
+if ($balance -lt $requiredBalance) {
+    $topUp = [math]::Round($requiredBalance - $balance, 2)
+    $recharge = Call 'Post' '/users/me/balance/recharge' $buyer @{ amount = $topUp }
+    if ($recharge.code -ne 200) { throw "recharge failed: $($recharge.msg)" }
+    Write-Host "[INFO] balance $balance -> $($recharge.data) (recharged $topUp)"
+}
+
 # ============ T1 库存超卖（直接验证 lockStock 的条件更新） ============
 Write-Host "== T1 stock guard under concurrency =="
 if (-not (Get-Command $MysqlExe -ErrorAction SilentlyContinue)) {
@@ -106,7 +117,11 @@ for ($i = 0; $i -lt 6; $i++) { $tasks += SendAsyncTask 'POST' "/coupons/$CouponI
 $res2 = AwaitResults $tasks
 $ok2 = @($res2 | Where-Object { $_.code -eq 200 }).Count
 $msg2 = ($res2 | Where-Object { $_.code -ne 200 } | ForEach-Object { $_.msg } | Sort-Object -Unique) -join ' | '
-Step 'T2 only one claim per user' ($ok2 -eq 1) "success=$ok2 expected=1 rejected='$msg2'"
+if ($ok2 -eq 0 -and $msg2 -match '已领取') {
+    Write-Host "[SKIP] T2 该用户已领取过券 $CouponId，请换一张券或清理 user_coupon 记录"
+} else {
+    Step 'T2 only one claim per user' ($ok2 -eq 1) "success=$ok2 expected=1 rejected='$msg2'"
+}
 
 # ============ T3 重复退款 ============
 Write-Host ""

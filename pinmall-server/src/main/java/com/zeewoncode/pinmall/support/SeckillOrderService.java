@@ -1,7 +1,6 @@
 package com.zeewoncode.pinmall.support;
 
 import com.zeewoncode.pinmall.constant.ErrorCode;
-import com.zeewoncode.pinmall.dto.OrderItemDTO;
 import com.zeewoncode.pinmall.dto.SeckillOrderMessage;
 import com.zeewoncode.pinmall.entity.Order;
 import com.zeewoncode.pinmall.entity.OrderItem;
@@ -83,15 +82,7 @@ public class SeckillOrderService {
             throw new SeckillSoldOutException(message.getRequestId());
         }
 
-        // 2. 预占原 SKU 库存，复用现有取消/超时释放逻辑
-        int locked = skuMapper.lockStock(List.of(
-                OrderItemDTO.builder()
-                        .skuId(sku.getId())
-                        .quantity(1)
-                        .build()));
-        if (locked < 1) {
-            throw new SeckillSoldOutException(message.getRequestId());
-        }
+        // 2. 秒杀库存在活动创建时已从普通 SKU 划走，这里不再预占原 SKU 库存
 
         // 3. 创建订单和明细
         Order order = buildOrder(message.getUserId(), spu, sku, seckillSku.getSeckillPrice());

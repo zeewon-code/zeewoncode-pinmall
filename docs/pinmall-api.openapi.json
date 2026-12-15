@@ -9287,7 +9287,7 @@
       "post": {
         "summary": "商家创建秒杀活动",
         "deprecated": false,
-        "description": "只能选择本店铺、状态为启售的 SKU，秒杀价必须低于原价",
+        "description": "只能选择本店铺、状态为启售的 SKU，秒杀价必须低于原价；秒杀库存不得超过该 SKU 可售库存（stock - locked_stock），设置后会立即从普通库存中划走",
         "operationId": "createMerchantSeckillActivity",
         "tags": [
           "B端-秒杀管理"
@@ -9370,7 +9370,7 @@
       "put": {
         "summary": "商家编辑秒杀活动",
         "deprecated": false,
-        "description": "仅允许编辑本店铺尚未开始的活动；开始后不可编辑。编辑会更新活动名称与时间，并重建活动下的秒杀商品（校验本店铺 SKU、秒杀价低于原价），同时清理旧库存缓存并预热新库存。",
+        "description": "仅允许编辑本店铺尚未开始的活动；开始后不可编辑。编辑会更新活动名称与时间，并重建活动下的秒杀商品（校验本店铺 SKU、秒杀价低于原价、秒杀库存不超过可售库存）。重建前先归还原活动占用的普通 SKU 库存，再按新设置重新划走，同时清理旧库存缓存并预热新库存。",
         "operationId": "updateMerchantSeckillActivity",
         "tags": [
           "B端-秒杀管理"
@@ -9451,7 +9451,7 @@
       "put": {
         "summary": "商家启用 / 停用秒杀活动",
         "deprecated": false,
-        "description": "0 停用，1 启用；只能操作本店铺活动",
+        "description": "0 停用，1 启用；只能操作本店铺活动。停用会把未售出的秒杀库存归还给普通 SKU，重新启用时再次划走；活动结束后由定时任务自动归还",
         "operationId": "updateMerchantSeckillStatus",
         "tags": [
           "B端-秒杀管理"
@@ -12089,7 +12089,7 @@
           "stock": {
             "type": "integer",
             "minimum": 1,
-            "description": "秒杀库存",
+            "description": "秒杀库存（设置后从普通 SKU 库存中划走，活动结束或停用时归还）",
             "example": 5
           },
           "perUserLimit": {

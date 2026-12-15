@@ -134,6 +134,8 @@ public class MerchantSeckillServiceImpl implements MerchantSeckillService {
         if (activityMapper.update(updated) != 1) {
             throw new BaseException(ErrorCode.SECKILL_ACTIVITY_CREATE_FAILED);
         }
+        // 编辑前先归还原活动占用的普通 SKU 库存，避免重复划扣
+        releaseReservedStock(activityId);
         seckillSkuMapper.deleteByActivityId(activityId);
         List<Long> newSeckillSkuIds = createItems(
                 activityId, dto.getItems(), merchant.getId());
@@ -158,10 +160,16 @@ public class MerchantSeckillServiceImpl implements MerchantSeckillService {
                 throw new BaseException(ErrorCode.PARAM_ERROR, "存在重复的秒杀商品");
             }
             Sku sku = skuMapper.selectById(item.getSkuId());
-            validateSku(sku, item.getSeckillPrice());
+            validateSku(sku, item.getSeckillPrice(), item.getStock());
             Spu spu = loadSpu(sku.getSpuId());
             if (!merchantId.equals(spu.getMerchantId())) {
                 throw new BaseException(ErrorCode.FORBIDDEN, "只能选择自己店铺的商品");
+            }
+
+            // 从普通 SKU 库存中划走秒杀数量，使两套库存相互独立；条件更新保证不会扣成负数
+            if (skuMapper.reserveStockForSeckill(sku.getId(), item.getStock()) != 1) {
+                throw new BaseException(ErrorCode.SECKILL_STOCK_EXCEED,
+                        "秒杀库存不能超过该商品可售库存");
             }
 
             SeckillSku seckillSku = SeckillSku.builder()
@@ -172,6 +180,7 @@ public class MerchantSeckillServiceImpl implements MerchantSeckillService {
                     .availableStock(item.getStock())
                     .perUserLimit(item.getPerUserLimit() == null
                             ? 1 : item.getPerUserLimit())
+                    .reservedFlag(1)
                     .build();
             if (seckillSkuMapper.insert(seckillSku) != 1) {
                 throw new BaseException(ErrorCode.SECKILL_ACTIVITY_CREATE_FAILED);
@@ -200,9 +209,50 @@ public class MerchantSeckillServiceImpl implements MerchantSeckillService {
             throw new BaseException(ErrorCode.SECKILL_ACTIVITY_CREATE_FAILED);
         }
         if (status == 1) {
+            // 重新启用时把剩余秒杀库存再次从普通 SKU 划走
+            if (activity.getEndTime().isAfter(LocalDateTime.now())) {
+                reserveForActivity(activityId);
+            }
             List<Long> ids = seckillSkuMapper.selectByActivityId(activityId)
                     .stream().map(SeckillSku::getId).toList();
             warmUpAfterCommit(ids);
+        } else {
+            // 停用时把未售出的秒杀库存归还给普通 SKU
+            releaseReservedStock(activityId);
+        }
+    }
+
+    /**
+     * 归还活动占用的普通 SKU 库存（只归还尚未售出的部分）
+     */
+    private void releaseReservedStock(Long activityId) {
+        for (SeckillSku seckillSku : seckillSkuMapper.selectReservedByActivityId(activityId)) {
+            Integer remaining = seckillSku.getAvailableStock();
+            if (remaining != null && remaining > 0) {
+                skuMapper.restoreStock(seckillSku.getSkuId(), remaining);
+            }
+            seckillSkuMapper.clearReserved(seckillSku.getId());
+            stockService.evict(seckillSku.getId());
+            log.info("归还秒杀预留库存: activityId={}, seckillSkuId={}, quantity={}",
+                    activityId, seckillSku.getId(), remaining);
+        }
+    }
+
+    /**
+     * 重新占用活动的剩余库存（停用后再次启用）
+     */
+    private void reserveForActivity(Long activityId) {
+        for (SeckillSku seckillSku : seckillSkuMapper.selectUnreservedByActivityId(activityId)) {
+            Integer remaining = seckillSku.getAvailableStock();
+            if (remaining == null || remaining <= 0) {
+                seckillSkuMapper.markReserved(seckillSku.getId());
+                continue;
+            }
+            if (skuMapper.reserveStockForSeckill(seckillSku.getSkuId(), remaining) != 1) {
+                throw new BaseException(ErrorCode.SECKILL_STOCK_EXCEED,
+                        "商品可售库存不足，无法重新启用该活动");
+            }
+            seckillSkuMapper.markReserved(seckillSku.getId());
         }
     }
 
@@ -214,7 +264,7 @@ public class MerchantSeckillServiceImpl implements MerchantSeckillService {
         return merchant;
     }
 
-    private void validateSku(Sku sku, BigDecimal seckillPrice) {
+    private void validateSku(Sku sku, BigDecimal seckillPrice, Integer seckillStock) {
         if (sku == null) {
             throw new BaseException(ErrorCode.SECKILL_SKU_NOT_EXIST);
         }
@@ -224,6 +274,13 @@ public class MerchantSeckillServiceImpl implements MerchantSeckillService {
         }
         if (seckillPrice.compareTo(sku.getPrice()) >= 0) {
             throw new BaseException(ErrorCode.SECKILL_ACTIVITY_PRICE_ERROR);
+        }
+        // 秒杀下单会同时扣减普通 SKU 库存，秒杀库存超过可售库存会导致抢到后下单失败
+        int locked = sku.getLockedStock() == null ? 0 : sku.getLockedStock();
+        int available = sku.getStock() - locked;
+        if (seckillStock > available) {
+            throw new BaseException(ErrorCode.SECKILL_STOCK_EXCEED,
+                    "秒杀库存不能超过该商品可售库存（当前可售 " + available + "）");
         }
     }
 

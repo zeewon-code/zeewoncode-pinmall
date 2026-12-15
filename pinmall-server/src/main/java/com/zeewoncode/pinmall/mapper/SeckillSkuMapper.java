@@ -41,11 +41,43 @@ public interface SeckillSkuMapper {
     List<SeckillSkuVO> selectDetailByActivityId(Long activityId);
 
     @Insert("INSERT INTO seckill_sku " +
-            "(activity_id, sku_id, seckill_price, total_stock, available_stock, per_user_limit) " +
+            "(activity_id, sku_id, seckill_price, total_stock, available_stock, per_user_limit, reserved_flag) " +
             "VALUES (#{activityId}, #{skuId}, #{seckillPrice}, #{totalStock}, " +
-            "#{availableStock}, #{perUserLimit})")
+            "#{availableStock}, #{perUserLimit}, #{reservedFlag})")
     @Options(useGeneratedKeys = true, keyProperty = "id", keyColumn = "id")
     int insert(SeckillSku seckillSku);
+
+    /**
+     * 查询活动下已从普通 SKU 划走库存的记录
+     */
+    @Select("SELECT * FROM seckill_sku WHERE activity_id = #{activityId} AND reserved_flag = 1 ORDER BY id")
+    List<SeckillSku> selectReservedByActivityId(Long activityId);
+
+    /**
+     * 查询活动下未预留库存的记录（停用后重新启用时需要重新划走）
+     */
+    @Select("SELECT * FROM seckill_sku WHERE activity_id = #{activityId} AND reserved_flag = 0 ORDER BY id")
+    List<SeckillSku> selectUnreservedByActivityId(Long activityId);
+
+    /**
+     * 查询已结束但仍占用普通 SKU 库存的秒杀商品，供定时任务归还
+     */
+    @Select("SELECT ss.* FROM seckill_sku ss " +
+            "JOIN seckill_activity sa ON sa.id = ss.activity_id " +
+            "WHERE sa.end_time < NOW() AND ss.reserved_flag = 1 ORDER BY ss.id")
+    List<SeckillSku> selectReservedExpired();
+
+    /**
+     * 标记为已预留普通 SKU 库存
+     */
+    @Update("UPDATE seckill_sku SET reserved_flag = 1 WHERE id = #{id}")
+    int markReserved(Long id);
+
+    /**
+     * 标记为已归还普通 SKU 库存
+     */
+    @Update("UPDATE seckill_sku SET reserved_flag = 0 WHERE id = #{id}")
+    int clearReserved(Long id);
 
     /**
      * 活动开始前编辑时重建秒杀商品

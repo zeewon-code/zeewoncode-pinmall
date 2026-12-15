@@ -58,11 +58,28 @@ CREATE TABLE IF NOT EXISTS `seckill_sku` (
   `total_stock` int NOT NULL COMMENT '秒杀总库存',
   `available_stock` int NOT NULL COMMENT '剩余库存，最终真相',
   `per_user_limit` int NOT NULL DEFAULT '1' COMMENT '每人限购',
+  `reserved_flag` tinyint NOT NULL DEFAULT '1' COMMENT '是否已从普通SKU库存划走 1是 0否',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_activity_sku` (`activity_id`,`sku_id`),
   KEY `idx_activity` (`activity_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='秒杀商品表';
+
+-- 已有数据库升级：老表补充 reserved_flag（秒杀库存是否已从普通 SKU 划走）
+SET @reserved_col_exists = (
+  SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE()
+    AND TABLE_NAME = 'seckill_sku'
+    AND COLUMN_NAME = 'reserved_flag'
+);
+SET @reserved_col_ddl = IF(
+  @reserved_col_exists = 0,
+  'ALTER TABLE `seckill_sku` ADD COLUMN `reserved_flag` tinyint NOT NULL DEFAULT ''1'' COMMENT ''是否已从普通SKU库存划走 1是 0否'' AFTER `per_user_limit`',
+  'SELECT 1'
+);
+PREPARE reserved_col_stmt FROM @reserved_col_ddl;
+EXECUTE reserved_col_stmt;
+DEALLOCATE PREPARE reserved_col_stmt;
 
 CREATE TABLE IF NOT EXISTS `seckill_order` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
