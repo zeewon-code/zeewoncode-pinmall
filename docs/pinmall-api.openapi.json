@@ -2,8 +2,8 @@
   "openapi": "3.0.1",
   "info": {
     "title": "拼汇商城（PinMall）三端接口库（A管理端 / B商家端 / C买家端）",
-    "description": "拼汇商城（PinMall）接口库（OpenAPI 3.0.1），覆盖 A 管理端 / B 商家端 / C 买家端全部接口，可直接导入 Apifox / Postman 调试。\n\n## 技术栈\n- 后端：Spring Boot 3.3.4 + Java 21 + MyBatis-Plus/MyBatis + MySQL + Redis，JWT 鉴权\n- 前端：Vue 3 + Vite + Element Plus + Pinia，目录 `pinmall_web`\n\n## 通用约定\n- 鉴权：登录后携带 `Authorization: Bearer <token>`；JWT 内含 userId 与 userType。\n- 路径前缀：C端 `/api/**`（userType=1）；B端 `/api/b/**`（userType=2）；A端 `/api/a/**`（userType=9）。\n- 统一响应：`{ code, msg, data }`，`code=200` 成功；分页出参 `{ records, total, page, size }`。\n- HTTP 状态与 body.code：未登录/冻结 401；角色不匹配 403；参数校验失败 400；服务端异常 500；业务失败为 HTTP 200 + 业务码。\n- 业务错误码分段：1xxx 用户/地址/身份，2xxx 商品/SKU/分类/店铺，3xxx 购物车/订单/物流/支付，34xx 售后退款，4xxx 优惠券，41xx 秒杀，5xxx 拼团，6xxx 评价，7xxx 消息通知。\n- 写操作（下单、扣库存、拼团、发货、领券、退款）均在事务内完成；软删表统一过滤 `deleted_flag=0`。\n- `/api/categories`（C端商品分类树）为登录即可访问，买家与商家共用；`/api/a/categories` 仅管理员。\n\n## 测试账号\n| 角色 | 手机号 | 密码 | 首页 |\n|---|---|---|---|\n| 买家 | 13900000001 | 123456 | `/` |\n| 商家 | 13900000003 | 123456 | `/merchant` |\n| 管理员 | 13900000009 | 123456 | `/admin` |\n\n## 前端页面清单\n- 买家端：首页、商品列表/详情、店铺搜索/店铺主页、限时秒杀、购物车、确认订单、订单列表/详情、物流轨迹、退款/售后、待评价、消息中心、收货地址、个人中心、领券中心、我的优惠券、我的拼团、我的收藏\n- 商家端：工作台、订单管理、商品管理（发布/编辑/上下架/SKU）、秒杀管理、退款管理、拼团管理、评价管理、店铺信息\n- 管理端：平台看板、用户管理、店铺管理、分类管理、商品监督、订单监管（订单/退款）、拼团监控、优惠券管理、评价监管、秒杀看板\n\n## 状态机\n- 订单 `status`：0待付款 1待发货 2待收货 3已完成 4已取消 5已关闭；`cancel_type`：1用户取消 2超时 3拼团失败 4退款/商家取消\n- 退款单 `status`：0待商家处理 1退款中 2退款成功 3商家拒绝 4用户撤销\n- 拼团实例 `status`：0拼团中 1拼团成功 2拼团失败 3已取消\n- 优惠券 `user_coupon.status`：0未使用 1已使用 2已过期；券类型 `type`：1满减 2折扣\n\n## 关键业务规则\n- 退款：仅订单 `status=1`（待发货）可申请，全额退款；同一订单同一时间只允许一条进行中退款单。\n- 商家取消：商家可取消本店 `status=1` 待发货订单，实付金额原路退回买家余额，并恢复库存、支付单置已退款、回退优惠券；存在进行中退款申请时不可取消。\n- 秒杀编辑：商家仅可编辑尚未开始的秒杀活动，编辑会重建活动下的秒杀商品并刷新库存缓存；活动开始后只能启停，不可编辑。\n- 秒杀删除：商家只能删除已停用的活动；删除为逻辑删除（`seckill_activity.deleted_flag=1`），商家端、买家端、管理端都不再展示，但活动与秒杀商品记录保留，保证历史订单取消 / 退款时仍能回补普通 SKU 库存；关联订单结清且超过 `app.seckill.purge-retention-days`（默认 30 天）后由定时任务物理清理。当前未设置售后期限，确认收货的订单仍视为进行中，因此卖过货的已删除活动会长期保留（不影响任何时间发起的退款）。\n- 退款成功副作用：订单置 5 + cancel_type=4、恢复库存、支付单置已退款、优惠券回退未使用、团长退款整团失败/团员退款人数-1、推送站内消息。\n- 优惠券：每人每券限领一张；**不支持跨店铺用券**（多店铺结算时后端拒绝）；折扣券同样校验使用门槛。\n- 评价：仅已完成订单可评价；评价内容不能包含空格或换行。\n- 拼团：开团/参团生成待付款订单，需到订单列表支付；人数达标自动成团并推送通知。\n- 消息通知：`GET /api/notifications` 支持 `isRead` 过滤；未读数接口用于前端角标。\n- C端体验：搜索历史存于前端 localStorage（最多 10 条，不落库）；「再次购买」按订单明细中的 `skuId` 逐项加购；商品收藏使用 `user_favorite` 表，唯一键 `(user_id, spu_id)` 保证重复收藏幂等。\n",
-    "version": "1.4.0"
+    "description": "拼汇商城（PinMall）接口库（OpenAPI 3.0.1），覆盖 A 管理端 / B 商家端 / C 买家端全部接口，可直接导入 Apifox / Postman 调试。\n\n## 技术栈\n- 后端：Spring Boot 3.3.4 + Java 21 + MyBatis + MySQL 8 + Redis 7 + RabbitMQ 3.13，JWT 鉴权\n- 前端：Vue 3 + Vite + Element Plus + Pinia，目录 `pinmall_web`\n\n## 通用约定\n- 鉴权：登录后携带 `Authorization: Bearer <token>`；JWT 内含 userId 与 userType。\n- 路径前缀：C端 `/api/**`（userType=1）；B端 `/api/b/**`（userType=2）；A端 `/api/a/**`（userType=9）。\n- 统一响应：`{ code, msg, data }`，`code=200` 成功；分页出参 `{ records, total, page, size }`。\n- 金额字段统一以两位小数的字符串输出（如 `\"99.00\"`），入参同时兼容数字与字符串。\n- HTTP 状态与 body.code：未登录/冻结 401；角色不匹配 403；参数校验失败 400；资源不存在 404；服务端异常 500；业务失败为 HTTP 200 + 业务码。\n- 业务错误码分段：1xxx 用户/地址/身份，2xxx 商品/SKU/分类/店铺，3xxx 购物车/订单/物流/支付，34xx 售后退款，4xxx 优惠券，41xx 秒杀，5xxx 拼团，6xxx 评价，7xxx 消息通知。\n- 写操作（下单、扣库存、拼团、发货、领券、退款）均在事务内完成；软删表统一过滤 `deleted_flag=0`。\n- `/api/categories`（C端商品分类树）为登录即可访问，买家与商家共用；`/api/a/categories` 仅管理员。\n- 文件上传：`POST /api/upload/image` 支持 jpg/jpeg/png/webp/gif，单文件最大 5MB，返回 `/uploads/...` 访问地址。\n\n## 测试账号\n| 角色 | 手机号 | 密码 | 首页 |\n|---|---|---|---|\n| 买家 | 13900000001 | 123456 | `/` |\n| 商家 | 13900000003 | 123456 | `/merchant` |\n| 管理员 | 13900000009 | 123456 | `/admin` |\n\n> 以上为种子数据初始账号，仅用于本地或首次初始化；公网 Demo 已修改默认密码，实际密码不写入仓库文档。\n\n## 前端页面清单\n- 买家端：登录/注册/忘记密码、首页、商品列表/详情、店铺搜索/店铺主页、限时秒杀、购物车、确认订单、订单列表/详情、物流轨迹、退款/售后、待评价、我的评价、消息中心、收货地址、个人中心、领券中心、我的优惠券、我的拼团、我的收藏、申请开店\n- 商家端：工作台、订单管理、商品管理（发布/编辑/上下架/SKU）、秒杀管理、退款管理、拼团管理、评价管理、消息通知、店铺信息\n- 管理端：平台看板（含退款运营看板）、用户管理、店铺管理、分类管理、商品监督、订单监管（订单/退款）、拼团监控、优惠券管理、评价监管、秒杀看板\n\n## 状态机\n- 订单 `status`：0待付款 1待发货 2待收货 3已完成 4已取消 5已关闭 6待成团；`cancel_type`：1用户取消 2超时 3拼团失败 4退款/商家取消\n- 退款单 `status`：0待商家处理 1退款中 2退款成功 3商家拒绝 4用户撤销；`refundType`：1仅退款 2退货退款；`returnStatus`：0无需退货 1待买家寄回 2买家已寄回 3商家已收货\n- 拼团实例 `status`：0拼团中 1拼团成功 2拼团失败 3已取消\n- 优惠券 `user_coupon.status`：0未使用 1已使用 2已过期；券类型 `type`：1满减 2折扣\n\n## 关键业务规则\n- 退款：待发货 `status=1` / 待成团 `status=6` 可申请仅退款（整单退回实付金额）；待收货 `status=2` / 已完成 `status=3` 可申请退货退款，需通过 `items` 指定退货商品与数量，退款金额按实付比例分摊。已完成订单需在确认收货后 7 天内申请（`app.order.after-sale-days`，默认 7 天；缺少确认收货时间时回退按下单时间起算），超过返回 3411。同一订单同一时间只允许一条进行中退款单。\n- 退货退款流程：商家同意时填写退货收货信息，退款单进入退款中（待买家寄回）；买家填写退货物流后生成退货轨迹；商家确认收货后完成退款并原路退回买家余额。\n- 商家取消：商家可取消本店 `status=1` 待发货订单，实付金额原路退回买家余额，并恢复库存、支付单置已退款、回退优惠券；存在进行中退款申请时不可取消。\n- 秒杀限购：每人限购固定 1 件，按「用户 + 秒杀 SKU」去重；订单取消或退款后释放该用户的购买资格，可再次抢购同一活动内的商品。\n- 秒杀库存：秒杀库存与普通 SKU 库存物理独立。创建 / 启用活动时从普通 SKU 划走预留，停用、编辑或活动结束归还尚未售出的预留库存；秒杀下单与支付不再扣减普通 SKU 库存；活动结束后发生的取消 / 退款将库存回补至普通 SKU。\n- 秒杀支付：待付款订单超过 15 分钟未支付时，支付接口先关闭订单并释放预占库存、回补秒杀库存与购买资格、退还优惠券，再返回支付超时错误。\n- 秒杀编辑：商家仅可编辑尚未开始的秒杀活动，编辑会重建活动下的秒杀商品并刷新库存缓存；活动开始后只能启停，不可编辑。\n- 秒杀删除：商家只能删除已停用的活动；删除为逻辑删除（`seckill_activity.deleted_flag=1`），商家端、买家端、管理端都不再展示，但活动与秒杀商品记录保留，保证历史订单取消 / 退款时仍能回补普通 SKU 库存；关联成功订单均已取消 / 关闭，或已完成且超过售后期限，且活动结束超过 `app.seckill.purge-retention-days`（默认 30 天）后由定时任务物理清理。\n- 退款成功副作用：订单置 5 + cancel_type=4、恢复库存（秒杀订单回补秒杀库存与购买资格）、支付单置已退款、优惠券回退未使用、推送站内消息；拼团进行中订单团长退款整团失败、团员退款人数减 1。退货退款在订单全部商品退完时才关闭订单并退券。\n- 包邮规则：商品按 SPU 设置包邮或固定运费；同店铺订单内全部包邮则运费为 0，存在不包邮商品时取最高固定运费，不叠加；普通下单、拼团、秒杀与结算预览统一按该规则计算运费。\n- 优惠券：每人每券限领一张；**不支持跨店铺用券**（多店铺结算时后端拒绝）；折扣券同样校验使用门槛。\n- 评价：仅已完成订单可评价；评价内容不能包含空格或换行。\n- 拼团：开团/参团生成待付款订单，需到订单列表支付；支付成功后进入 6 待成团，人数达标自动成团并转为待发货；待成团期间支持申请仅退款。\n- 消息通知：`GET /api/notifications` 支持 `isRead` 过滤；未读数接口用于前端角标。\n- C端体验：搜索历史存于前端 localStorage（最多 10 条，不落库）；「再次购买」按订单明细中的 `skuId` 逐项加购；商品收藏使用 `user_favorite` 表，唯一键 `(user_id, spu_id)` 保证重复收藏幂等。\n",
+    "version": "1.5.0"
   },
   "tags": [
     {
@@ -101,6 +101,9 @@
     },
     {
       "name": "A端-秒杀看板"
+    },
+    {
+      "name": "C端-文件上传"
     }
   ],
   "paths": {
@@ -843,7 +846,7 @@
       "post": {
         "summary": "商品列表 / 关键词搜索 / 分类浏览",
         "deprecated": false,
-        "description": "支持关键词搜索、分类筛选、排序和分页。\n排序白名单：sales_desc / price_asc / price_desc / newest，非法值回退 sales_desc。\n关键词最长 50 字，空串视为不传。",
+        "description": "支持关键词搜索、分类筛选、价格/销量区间、店铺筛选、排序和分页。\n排序白名单：sales（销量优先）/ newest（最新上架）/ priceAsc（价格升序）/ priceDesc（价格降序），默认 sales，非法值回退 sales。\n关键词最长 50 字，空串视为不传。",
         "operationId": "listSpu",
         "tags": [
           "C端-商品浏览"
@@ -859,7 +862,7 @@
               "example": {
                 "keyword": "耳机",
                 "categoryId": 1,
-                "sort": "sales_desc",
+                "sort": "sales",
                 "page": 1,
                 "pageSize": 10
               }
@@ -2158,7 +2161,7 @@
       "post": {
         "summary": "提交订单（按店铺拆单）",
         "deprecated": false,
-        "description": "校验商品并按 merchantId 分组 → 一次性预占全部库存 → 每个店铺生成一个子订单（orders + order_item，status=0待付款）→ 统一清理购物车。多店铺结算禁止使用优惠券。",
+        "description": "校验商品并按 merchantId 分组 → 一次性预占全部库存 → 每个店铺生成一个子订单（orders + order_item，status=0待付款）→ 统一清理购物车。多店铺结算禁止使用优惠券。\n运费按 SPU 包邮/固定运费规则计算：同店铺订单全部包邮免运费，否则取不包邮商品中的最高固定运费，不叠加。",
         "operationId": "createOrder",
         "tags": [
           "C端-订单交易"
@@ -2248,7 +2251,7 @@
           {
             "name": "status",
             "in": "query",
-            "description": "0待付款 1待发货 2待收货 3已完成 4已取消 5已关闭 6已退款 6已退款，缺省全部",
+            "description": "0待付款 1待发货 2待收货 3已完成 4已取消 5已关闭 6待成团，缺省全部",
             "required": false,
             "example": "",
             "schema": {
@@ -2343,7 +2346,7 @@
       "get": {
         "summary": "订单详情",
         "deprecated": false,
-        "description": "",
+        "description": "返回订单详情；已完成订单额外返回 completedAt、afterSaleDeadline、afterSaleExpired，用于判断是否可申请退货退款。",
         "operationId": "getOrderDetail",
         "tags": [
           "C端-订单交易"
@@ -2363,7 +2366,7 @@
         ],
         "responses": {
           "200": {
-            "description": "订单详情（含收货快照、明细、物流）",
+            "description": "订单详情（含收货快照、明细、物流与售后期信息）",
             "content": {
               "application/json": {
                 "schema": {
@@ -2379,56 +2382,7 @@
                       "example": "ok"
                     },
                     "data": {
-                      "type": "object",
-                      "properties": {
-                        "id": {
-                          "type": "integer",
-                          "format": "long"
-                        },
-                        "orderNo": {
-                          "type": "string"
-                        },
-                        "status": {
-                          "type": "integer"
-                        },
-                        "statusText": {
-                          "type": "string"
-                        },
-                        "totalAmount": {
-                          "type": "string"
-                        },
-                        "discountAmount": {
-                          "type": "string"
-                        },
-                        "payableAmount": {
-                          "type": "string"
-                        },
-                        "receiver": {
-                          "type": "object",
-                          "properties": {
-                            "name": {
-                              "type": "string"
-                            },
-                            "phone": {
-                              "type": "string"
-                            },
-                            "address": {
-                              "type": "string"
-                            }
-                          }
-                        },
-                        "items": {
-                          "type": "array",
-                          "items": {
-                            "$ref": "#/components/schemas/OrderItemVO"
-                          }
-                        },
-                        "shipment": {
-                          "$ref": "#/components/schemas/ShipVO",
-                          "description": "物流信息（Phase3）",
-                          "nullable": true
-                        }
-                      }
+                      "$ref": "#/components/schemas/OrderDetail"
                     }
                   }
                 }
@@ -2689,7 +2643,7 @@
         ],
         "responses": {
           "200": {
-            "description": "剩余支付秒数",
+            "description": "倒计时信息（status 非 0 时 payExpireTime 失效）",
             "content": {
               "application/json": {
                 "schema": {
@@ -2705,24 +2659,7 @@
                       "example": "ok"
                     },
                     "data": {
-                      "type": "object",
-                      "description": "业务数据，结构随接口不同而变",
-                      "properties": {
-                        "status": {
-                          "type": "integer",
-                          "description": "当前订单状态，非0时，expireAt失效"
-                        },
-                        "expireAt": {
-                          "type": "string",
-                          "format": "date-time",
-                          "description": "支付截止的时间"
-                        }
-                      },
-                      "required": [
-                        "status",
-                        "expireAt"
-                      ],
-                      "nullable": true
+                      "$ref": "#/components/schemas/CountdownVO"
                     }
                   }
                 }
@@ -3763,7 +3700,7 @@
       "post": {
         "summary": "确认收货",
         "deprecated": false,
-        "description": "事务内依次执行：\n1. 校验订单属于当前用户且 status=2待收货\n2. 条件更新物流单 status IN (1,2) -> 3已签收\n3. 条件更新订单 status=2 -> 3已完成\n4. 写入物流轨迹（已签收）\n5. 按 SPU 分组累加 order_item.quantity 到 spu.sales\n重复调用幂等：已签收时直接返回成功，不重复累加销量。\n业务错误码：3101 订单不存在；3201 物流单不存在；3111 订单状态错误；3204 物流状态不允许该操作。",
+        "description": "事务内依次执行：\n1. 校验订单属于当前用户且 status=2待收货\n2. 条件更新物流单 status IN (1,2) -> 3已签收\n3. 条件更新订单 status=2 -> 3已完成\n4. 写入物流轨迹（已签收）\n5. 按 SPU 分组累加 order_item.quantity 到 spu.sales\n重复调用幂等：已签收时直接返回成功，不重复累加销量。\n业务错误码：3101 订单不存在；3201 物流单不存在；3111 订单状态错误；3204 物流状态不允许该操作。\n确认收货时间写入 orders.completed_at（手动与自动确认收货均写入），作为售后期限起算依据。",
         "operationId": "receiveOrderShipment",
         "tags": [
           "C端-履约物流"
@@ -3889,7 +3826,7 @@
       "post": {
         "summary": "申请退款",
         "deprecated": false,
-        "description": "待发货 / 待成团可仅退款，待收货 / 已完成可退货退款；已完成订单需在确认收货后售后期限内申请（默认 7 天，app.order.after-sale-days）。同一订单同一时间只能有一条进行中的退款单。\n业务错误码：3101 订单不存在；3403 已有进行中的退款申请；3405 订单当前状态不支持退款；3411 已超过售后期限。",
+        "description": "待发货（status=1）/ 待成团（status=6）可申请仅退款（整单，退回实付金额）；待收货（status=2）/ 已完成（status=3）可申请退货退款，需通过 items 指定退货的订单明细与数量，退款金额按实付比例分摊；已完成订单需在确认收货后售后期限内申请（默认 7 天，app.order.after-sale-days），超过返回 3411。同一订单同一时间只能有一条进行中的退款单。\n业务错误码：3101 订单不存在；3403 已有进行中的退款申请；3405 订单当前状态不支持退款；3411 已超过售后期限。",
         "operationId": "applyRefund",
         "tags": [
           "C端-售后退款"
@@ -4081,7 +4018,7 @@
       "post": {
         "summary": "撤销退款申请",
         "deprecated": false,
-        "description": "仅 status=0 待商家处理 时可撤销。业务错误码：3401 退款单不存在；3402 退款单状态不允许该操作。",
+        "description": "待商家处理（status=0）时可撤销申请，退款单置 4 用户撤销；退货退款已同意（status=1、refundType=2）且退货状态为待买家寄回（returnStatus=1）时也可取消退货，退款单置 4 用户撤销。\n业务错误码：3401 退款单不存在；3402 退款单状态不允许该操作。",
         "operationId": "cancelRefund",
         "tags": [
           "C端-售后退款"
@@ -4241,7 +4178,7 @@
       "post": {
         "summary": "同意退款",
         "deprecated": false,
-        "description": "事务内完成：退款单 0→2、订单 1→6已退款、恢复库存、payment 置 3已退款、回退优惠券；拼团订单还需 current_count-1。重复调用幂等返回成功。\n业务错误码：3401 退款单不存在；3402 退款单状态不允许该操作；3109 订单状态更新失败。",
+        "description": "仅本店 status=0 待商家处理的售后单可审批。\n- 仅退款（refundType=1）：同意后直接完成退款，退款单 0→2，订单置 5 已关闭 + cancel_type=4，实付金额原路退回买家余额，恢复普通 SKU 库存（秒杀订单回补秒杀库存并释放购买资格），支付单置 3 已退款，回退未使用优惠券；拼团进行中订单团长退款整团失败、团员退款人数 -1。\n- 退货退款（refundType=2）：必须填写完整退货收货信息（returnReceiver / returnPhone / returnAddress），同意后退款单置 1 退款中、退货状态置 1 待买家寄回并通知买家；待买家填写退货物流、商家确认收货后完成退款。\n业务错误码：3401 退款单不存在；3402 退款单状态不允许该操作；3109 订单状态更新失败。",
         "operationId": "approveRefund",
         "tags": [
           "B端-退款管理"
@@ -4261,11 +4198,27 @@
         ],
         "responses": {
           "200": {
-            "description": "退款成功",
+            "description": "操作成功",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "200成功；400参数错误；401未登录/登录失效；403无权限；404资源不存在；500系统异常；1xxx~7xxx业务错误码",
+                      "example": 200
+                    },
+                    "msg": {
+                      "type": "string",
+                      "example": "ok"
+                    },
+                    "data": {
+                      "type": "string",
+                      "description": "同意结果文案",
+                      "example": "已同意退款"
+                    }
+                  }
                 }
               }
             },
@@ -4290,7 +4243,22 @@
           }
         ],
         "x-apifox-folder": "B端-退款管理",
-        "x-apifox-status": "designing"
+        "x-apifox-status": "designing",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefundApproveDTO"
+              },
+              "example": {
+                "returnReceiver": "张三",
+                "returnPhone": "13800138000",
+                "returnAddress": "浙江省杭州市萧山区测试路1号"
+              }
+            }
+          }
+        }
       }
     },
     "/api/b/refunds/{refundId}/reject": {
@@ -4787,128 +4755,6 @@
         ],
         "x-apifox-folder": "C端-消息通知",
         "x-apifox-status": "designing"
-      }
-    },
-    "/api/shipments/{id}": {
-      "get": {
-        "summary": "物流信息（已废弃，请改用 GET /api/orders/{orderId}/shipment）",
-        "deprecated": true,
-        "description": "【已废弃】兼容保留一个迭代。内部已改为按订单归属校验，订单不存在或不属于当前用户返回业务码 3101。请迁移到 GET /api/orders/{orderId}/shipment。",
-        "operationId": "getShipment",
-        "tags": [
-          "C端-履约物流"
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "description": "物流单ID",
-            "required": true,
-            "example": 1,
-            "schema": {
-              "type": "integer",
-              "format": "long"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "物流信息",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "code": {
-                      "type": "integer",
-                      "description": "200成功；400参数错误；401未登录/登录失效；403无权限；404资源不存在；500系统异常；1xxx~7xxx业务错误码",
-                      "example": 200
-                    },
-                    "msg": {
-                      "type": "string",
-                      "example": "ok"
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/ShipmentVO"
-                    }
-                  }
-                }
-              }
-            },
-            "headers": {}
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized",
-            "description": "未登录 / token 失效"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden",
-            "description": "无权限（角色不匹配，如买家访问商家接口）"
-          },
-          "500": {
-            "$ref": "#/components/responses/ServerError",
-            "description": "服务端异常"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth1": []
-          }
-        ]
-      }
-    },
-    "/api/shipments/{id}/receive": {
-      "post": {
-        "summary": "确认收货（已废弃，请改用 POST /api/orders/{orderId}/receive）",
-        "deprecated": true,
-        "description": "【已废弃】兼容保留一个迭代。内部已改为按订单归属校验，请尽快迁移到订单维度接口。",
-        "operationId": "receiveShipment",
-        "tags": [
-          "C端-履约物流"
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "description": "物流单ID",
-            "required": true,
-            "example": 1,
-            "schema": {
-              "type": "integer",
-              "format": "long"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "确认成功",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Result"
-                }
-              }
-            },
-            "headers": {}
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized",
-            "description": "未登录 / token 失效"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden",
-            "description": "无权限（角色不匹配，如买家访问商家接口）"
-          },
-          "500": {
-            "$ref": "#/components/responses/ServerError",
-            "description": "服务端异常"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth1": []
-          }
-        ]
       }
     },
     "/api/shops": {
@@ -6300,7 +6146,7 @@
           {
             "name": "status",
             "in": "query",
-            "description": "0待付款 1待发货 2待收货 3已完成 4已取消 5已关闭 6已退款",
+            "description": "0待付款 1待发货 2待收货 3已完成 4已取消 5已关闭 6待成团",
             "required": false,
             "example": "",
             "schema": {
@@ -8411,7 +8257,7 @@
           {
             "name": "status",
             "in": "query",
-            "description": "0待付款 1待发货 2待收货 3已完成 4已取消 5已关闭 6已退款",
+            "description": "0待付款 1待发货 2待收货 3已完成 4已取消 5已关闭 6待成团",
             "required": false,
             "example": "",
             "schema": {
@@ -8878,13 +8724,7 @@
                       "example": "ok"
                     },
                     "data": {
-                      "type": "object",
-                      "properties": {
-                        "resetToken": {
-                          "type": "string",
-                          "description": "重置密码令牌"
-                        }
-                      }
+                      "$ref": "#/components/schemas/ResetTokenVO"
                     }
                   }
                 }
@@ -8978,7 +8818,7 @@
       "get": {
         "summary": "秒杀活动列表（含实时库存）",
         "deprecated": false,
-        "description": "返回进行中与即将开始的秒杀活动，库存优先读取 Redis；所属商家被冻结或店铺关闭时，其活动不会出现在列表、详情与下单入口。",
+        "description": "返回进行中与即将开始的秒杀活动，库存优先读取 Redis；所属商家被冻结或店铺关闭时，其活动不会出现在列表、详情与下单入口。 商家已删除的活动不会返回。",
         "operationId": "listSeckillActivities",
         "tags": [
           "C端-限时秒杀"
@@ -9097,7 +8937,7 @@
       "post": {
         "summary": "提交秒杀请求",
         "deprecated": false,
-        "description": "Redis Lua 原子预扣库存后进入下单流程；异步模式返回 QUEUED，需轮询结果接口",
+        "description": "Redis Lua 原子预扣秒杀库存，并进行用户限流与「用户 + 秒杀 SKU」限购校验（每人限购 1 件）；同步模式直接下单并返回 SUCCESS / FAILED / SOLD_OUT，异步模式返回 QUEUED，需轮询结果接口。秒杀库存独立于普通 SKU 库存，支付时不再扣减普通 SKU 库存；取消 / 退款后释放购买资格并回补库存（活动结束后回补至普通 SKU）。",
         "operationId": "submitSeckillOrder",
         "tags": [
           "C端-限时秒杀"
@@ -9650,6 +9490,1035 @@
           }
         ]
       }
+    },
+    "/api/a/dashboard/refunds": {
+      "get": {
+        "summary": "退货退款运营看板",
+        "deprecated": false,
+        "description": "返回累计退款单数/金额、待处理退款、退货退款进行中与完成数量、退款趋势、退款状态分布与商家退款排行。",
+        "operationId": "getRefundDashboard",
+        "tags": [
+          "A端-退款监管"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "退货退款运营数据",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "200成功；400参数错误；401未登录/登录失效；403无权限；404资源不存在；500系统异常；1xxx~7xxx业务错误码",
+                      "example": 200
+                    },
+                    "msg": {
+                      "type": "string",
+                      "example": "ok"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RefundDashboardVO"
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {}
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized",
+            "description": "未登录 / token 失效"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden",
+            "description": "无权限（非管理员角色）"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError",
+            "description": "服务端异常"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth1": []
+          }
+        ]
+      }
+    },
+    "/api/a/merchant/{id}/approve": {
+      "post": {
+        "summary": "审核通过开店申请",
+        "deprecated": false,
+        "description": "将店铺审核状态置为已通过（audit_status=1）并通知申请人；申请人需再调用 POST /api/shop/activate 确认开店后才升级为商家账号。",
+        "operationId": "approveMerchant",
+        "tags": [
+          "A端-店铺管理"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "店铺ID",
+            "required": true,
+            "example": 1,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "审核通过",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "200成功；400参数错误；401未登录/登录失效；403无权限；404资源不存在；500系统异常；1xxx~7xxx业务错误码",
+                      "example": 200
+                    },
+                    "msg": {
+                      "type": "string",
+                      "example": "ok"
+                    },
+                    "data": {
+                      "type": "string",
+                      "example": "审核通过"
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {}
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized",
+            "description": "未登录 / token 失效"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden",
+            "description": "无权限（非管理员角色）"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError",
+            "description": "服务端异常"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth1": []
+          }
+        ]
+      }
+    },
+    "/api/a/merchant/{id}/reject": {
+      "post": {
+        "summary": "审核拒绝开店申请",
+        "deprecated": false,
+        "description": "将店铺审核状态置为已拒绝（audit_status=2），可携带拒绝备注并通知申请人。",
+        "operationId": "rejectMerchant",
+        "tags": [
+          "A端-店铺管理"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "店铺ID",
+            "required": true,
+            "example": 1,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MerchantAuditDTO"
+              },
+              "example": {
+                "remark": "资料不完整"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "已拒绝",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "200成功；400参数错误；401未登录/登录失效；403无权限；404资源不存在；500系统异常；1xxx~7xxx业务错误码",
+                      "example": 200
+                    },
+                    "msg": {
+                      "type": "string",
+                      "example": "ok"
+                    },
+                    "data": {
+                      "type": "string",
+                      "example": "已拒绝"
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {}
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized",
+            "description": "未登录 / token 失效"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden",
+            "description": "无权限（非管理员角色）"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError",
+            "description": "服务端异常"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth1": []
+          }
+        ]
+      }
+    },
+    "/api/b/logistics/companies": {
+      "get": {
+        "summary": "查询快递公司字典",
+        "deprecated": false,
+        "description": "返回支持发货的快递公司静态字典（编码 code + 名称 name），供商家发货时选择。",
+        "operationId": "listLogisticsCompanies",
+        "tags": [
+          "B端-订单管理"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "快递公司列表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "200成功；400参数错误；401未登录/登录失效；403无权限；404资源不存在；500系统异常；1xxx~7xxx业务错误码",
+                      "example": 200
+                    },
+                    "msg": {
+                      "type": "string",
+                      "example": "ok"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/LogisticsCompany"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {}
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized",
+            "description": "未登录 / token 失效"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden",
+            "description": "无权限（非商家角色）"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError",
+            "description": "服务端异常"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth1": []
+          }
+        ]
+      }
+    },
+    "/api/b/orders/{id}/shipment": {
+      "get": {
+        "summary": "查询本店订单物流与轨迹",
+        "deprecated": false,
+        "description": "只读接口，返回物流单与轨迹；仅允许查询本店订单，非本店订单返回业务码 3101。",
+        "operationId": "getMerchantOrderShipment",
+        "tags": [
+          "B端-订单管理"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "订单ID",
+            "required": true,
+            "example": 42,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "物流信息与轨迹",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "200成功；400参数错误；401未登录/登录失效；403无权限；404资源不存在；500系统异常；1xxx~7xxx业务错误码",
+                      "example": 200
+                    },
+                    "msg": {
+                      "type": "string",
+                      "example": "ok"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ShipmentVO"
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {}
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized",
+            "description": "未登录 / token 失效"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden",
+            "description": "无权限（非商家角色）"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError",
+            "description": "服务端异常"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth1": []
+          }
+        ]
+      }
+    },
+    "/api/b/orders/batch-ship": {
+      "post": {
+        "summary": "批量发货",
+        "deprecated": false,
+        "description": "一次最多 50 单；先对本批全部订单加行锁并完成归属、状态（仅 status=1 待发货）、快递公司与运单号校验，再统一写库，任一单异常回滚整批。",
+        "operationId": "batchShip",
+        "tags": [
+          "B端-订单管理"
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BatchShipDTO"
+              },
+              "example": {
+                "items": [
+                  {
+                    "orderId": 42,
+                    "carrier": "SF",
+                    "trackingNo": "SF1234567890"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "批量发货结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "200成功；400参数错误；401未登录/登录失效；403无权限；404资源不存在；500系统异常；1xxx~7xxx业务错误码",
+                      "example": 200
+                    },
+                    "msg": {
+                      "type": "string",
+                      "example": "ok"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/BatchShipVO"
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {}
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest",
+            "description": "参数校验失败或存在重复订单/订单状态不允许发货"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized",
+            "description": "未登录 / token 失效"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden",
+            "description": "无权限（非商家角色）"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError",
+            "description": "服务端异常"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth1": []
+          }
+        ]
+      }
+    },
+    "/api/b/refunds/{refundId}/confirm-receipt": {
+      "post": {
+        "summary": "商家确认收到退货",
+        "deprecated": false,
+        "description": "仅退货退款（refundType=2）、退款中（status=1）且买家已寄回（returnStatus=2）的售后单可确认。确认后写入签收轨迹、退款单置 2 退款成功、原路退回买家余额，按退货商品恢复库存并扣回销量；全部商品退完时关闭订单、支付单置已退款并回退优惠券，秒杀订单回补秒杀库存与购买资格。\n业务错误码：3401 退款单不存在；3402 退款单状态不允许该操作。",
+        "operationId": "confirmReturnReceipt",
+        "tags": [
+          "B端-退款管理"
+        ],
+        "parameters": [
+          {
+            "name": "refundId",
+            "in": "path",
+            "description": "退款单ID",
+            "required": true,
+            "example": 1,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "确认收货并退款成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "200成功；400参数错误；401未登录/登录失效；403无权限；404资源不存在；500系统异常；1xxx~7xxx业务错误码",
+                      "example": 200
+                    },
+                    "msg": {
+                      "type": "string",
+                      "example": "ok"
+                    },
+                    "data": {
+                      "type": "string",
+                      "example": "已确认收货并退款"
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {}
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized",
+            "description": "未登录 / token 失效"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden",
+            "description": "无权限（非商家角色）"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError",
+            "description": "服务端异常"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth1": []
+          }
+        ]
+      }
+    },
+    "/api/b/refunds/{refundId}/tracks": {
+      "get": {
+        "summary": "商家查看退货物流轨迹",
+        "deprecated": false,
+        "description": "返回本店售后单的退货物流轨迹列表；仅本店退款单可查。",
+        "operationId": "getMerchantRefundTracks",
+        "tags": [
+          "B端-退款管理"
+        ],
+        "parameters": [
+          {
+            "name": "refundId",
+            "in": "path",
+            "description": "退款单ID",
+            "required": true,
+            "example": 1,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "退货物流轨迹列表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "200成功；400参数错误；401未登录/登录失效；403无权限；404资源不存在；500系统异常；1xxx~7xxx业务错误码",
+                      "example": 200
+                    },
+                    "msg": {
+                      "type": "string",
+                      "example": "ok"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/RefundTrack"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {}
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized",
+            "description": "未登录 / token 失效"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden",
+            "description": "无权限（非商家角色）"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError",
+            "description": "服务端异常"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth1": []
+          }
+        ]
+      }
+    },
+    "/api/orders/refunds/{refundId}/tracks": {
+      "get": {
+        "summary": "买家查看退货物流轨迹",
+        "deprecated": false,
+        "description": "返回当前用户退款单的退货物流轨迹列表；退款单不存在或不属于当前用户返回业务码 3401。",
+        "operationId": "getRefundTracks",
+        "tags": [
+          "C端-售后退款"
+        ],
+        "parameters": [
+          {
+            "name": "refundId",
+            "in": "path",
+            "description": "退款单ID",
+            "required": true,
+            "example": 1,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "退货物流轨迹列表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "200成功；400参数错误；401未登录/登录失效；403无权限；404资源不存在；500系统异常；1xxx~7xxx业务错误码",
+                      "example": 200
+                    },
+                    "msg": {
+                      "type": "string",
+                      "example": "ok"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/RefundTrack"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {}
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized",
+            "description": "未登录 / token 失效"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden",
+            "description": "无权限（角色不匹配）"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError",
+            "description": "服务端异常"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth1": []
+          }
+        ]
+      }
+    },
+    "/api/orders/refunds/{refundId}/return-shipment": {
+      "post": {
+        "summary": "买家填写退货物流",
+        "deprecated": false,
+        "description": "仅退货退款（refundType=2）、退款中（status=1）且退货状态为待买家寄回（returnStatus=1）时可提交；提交后写入退货物流首节点并通知商家。\n业务错误码：3401 退款单不存在；3402 退款单状态不允许该操作。",
+        "operationId": "submitReturnShipment",
+        "tags": [
+          "C端-售后退款"
+        ],
+        "parameters": [
+          {
+            "name": "refundId",
+            "in": "path",
+            "description": "退款单ID",
+            "required": true,
+            "example": 1,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefundReturnShipDTO"
+              },
+              "example": {
+                "carrier": "顺丰速运",
+                "trackingNo": "SF1234567890"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "退货物流已提交",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "200成功；400参数错误；401未登录/登录失效；403无权限；404资源不存在；500系统异常；1xxx~7xxx业务错误码",
+                      "example": 200
+                    },
+                    "msg": {
+                      "type": "string",
+                      "example": "ok"
+                    },
+                    "data": {
+                      "type": "string",
+                      "example": "退货物流已提交"
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {}
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest",
+            "description": "参数校验失败"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized",
+            "description": "未登录 / token 失效"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden",
+            "description": "无权限（角色不匹配，如买家访问商家接口）"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError",
+            "description": "服务端异常"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth1": []
+          }
+        ]
+      }
+    },
+    "/api/upload/image": {
+      "post": {
+        "summary": "上传图片",
+        "deprecated": false,
+        "description": "支持 jpg/jpeg/png/webp/gif，单文件最大 5MB；scene 用于区分存储目录，默认 review。返回可访问的图片地址（/uploads/{scene}/...）。",
+        "operationId": "uploadImage",
+        "tags": [
+          "C端-文件上传"
+        ],
+        "parameters": [
+          {
+            "name": "scene",
+            "in": "query",
+            "description": "业务场景目录标识，默认 review",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "review"
+            },
+            "example": "review"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "图片文件（jpg/jpeg/png/webp/gif，最大 5MB）"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "上传成功，返回图片访问地址",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "200成功；400参数错误；401未登录/登录失效；403无权限；404资源不存在；500系统异常；1xxx~7xxx业务错误码",
+                      "example": 200
+                    },
+                    "msg": {
+                      "type": "string",
+                      "example": "ok"
+                    },
+                    "data": {
+                      "type": "string",
+                      "example": "/uploads/review/20261216/xxx.jpg"
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {}
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest",
+            "description": "参数校验失败或文件为空 / 格式不支持 / 超过大小"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized",
+            "description": "未登录 / token 失效"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden",
+            "description": "无权限（角色不匹配，如买家访问商家接口）"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError",
+            "description": "服务端异常"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth1": []
+          }
+        ]
+      }
+    },
+    "/api/users/me/balance": {
+      "get": {
+        "summary": "查询当前用户余额",
+        "deprecated": false,
+        "description": "返回当前登录用户的账户余额（元，两位小数字符串）。",
+        "operationId": "getBalance",
+        "tags": [
+          "C端-认证与用户"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "账户余额（元）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "200成功；400参数错误；401未登录/登录失效；403无权限；404资源不存在；500系统异常；1xxx~7xxx业务错误码",
+                      "example": 200
+                    },
+                    "msg": {
+                      "type": "string",
+                      "example": "ok"
+                    },
+                    "data": {
+                      "type": "string",
+                      "example": "1000.00"
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {}
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized",
+            "description": "未登录 / token 失效"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden",
+            "description": "无权限（角色不匹配，如买家访问商家接口）"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError",
+            "description": "服务端异常"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth1": []
+          }
+        ]
+      }
+    },
+    "/api/users/me/balance/recharge": {
+      "post": {
+        "summary": "充值当前用户余额",
+        "deprecated": false,
+        "description": "支持用户手动充值，单次金额 0.01~999999.99，最多两位小数；返回充值后的账户余额。",
+        "operationId": "rechargeBalance",
+        "tags": [
+          "C端-认证与用户"
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BalanceRechargeDTO"
+              },
+              "example": {
+                "amount": "100.00"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "充值后的账户余额（元）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "200成功；400参数错误；401未登录/登录失效；403无权限；404资源不存在；500系统异常；1xxx~7xxx业务错误码",
+                      "example": 200
+                    },
+                    "msg": {
+                      "type": "string",
+                      "example": "ok"
+                    },
+                    "data": {
+                      "type": "string",
+                      "example": "1100.00"
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {}
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest",
+            "description": "参数校验失败"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized",
+            "description": "未登录 / token 失效"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden",
+            "description": "无权限（角色不匹配，如买家访问商家接口）"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError",
+            "description": "服务端异常"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth1": []
+          }
+        ]
+      }
+    },
+    "/api/users/me/balance/logs": {
+      "get": {
+        "summary": "查询当前用户余额流水",
+        "deprecated": false,
+        "description": "分页返回当前用户的余额流水，按创建时间倒序。",
+        "operationId": "getBalanceLogs",
+        "tags": [
+          "C端-认证与用户"
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "页码，默认 1",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 1
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "每页数量，默认 10，最大 50",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 10,
+              "maximum": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "余额流水分页",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer",
+                      "description": "200成功；400参数错误；401未登录/登录失效；403无权限；404资源不存在；500系统异常；1xxx~7xxx业务错误码",
+                      "example": 200
+                    },
+                    "msg": {
+                      "type": "string",
+                      "example": "ok"
+                    },
+                    "data": {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/PageResult"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "records": {
+                              "type": "array",
+                              "description": "余额流水记录",
+                              "items": {
+                                "$ref": "#/components/schemas/BalanceLogVO"
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {}
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized",
+            "description": "未登录 / token 失效"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden",
+            "description": "无权限（角色不匹配，如买家访问商家接口）"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError",
+            "description": "服务端异常"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth1": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -9761,34 +10630,54 @@
       },
       "SpuEditDTO": {
         "type": "object",
+        "required": [
+          "title",
+          "categoryId"
+        ],
         "properties": {
           "categoryId": {
             "type": "integer",
-            "format": "long"
+            "format": "long",
+            "example": 1
           },
           "title": {
-            "type": "string"
+            "type": "string",
+            "description": "商品标题",
+            "example": "夏季纯棉T恤",
+            "maxLength": 10
           },
           "subtitle": {
-            "type": "string"
+            "type": "string",
+            "description": "副标题",
+            "maxLength": 10
           },
           "mainImage": {
-            "type": "string"
+            "type": "string",
+            "description": "商品主图地址"
           },
           "images": {
             "type": "array",
+            "description": "商品轮播图地址列表",
             "items": {
               "type": "string"
             }
           },
           "details": {
-            "type": "string"
+            "type": "string",
+            "description": "商品详情内容"
+          },
+          "freeShipping": {
+            "type": "integer",
+            "format": "int32",
+            "description": "是否包邮：1是 0否",
+            "example": 1
+          },
+          "shippingFee": {
+            "type": "string",
+            "description": "不包邮时的固定运费（元）",
+            "example": "8.00"
           }
-        },
-        "required": [
-          "title",
-          "categoryId"
-        ]
+        }
       },
       "CategoryAdminNode": {
         "type": "object",
@@ -9926,37 +10815,62 @@
       },
       "SpuListQueryDTO": {
         "type": "object",
+        "description": "商品列表查询参数",
         "properties": {
           "categoryId": {
             "type": "integer",
-            "format": "int64",
+            "format": "long",
             "description": "分类ID，可选"
+          },
+          "merchantId": {
+            "type": "integer",
+            "format": "long",
+            "description": "店铺ID，可选"
           },
           "keyword": {
             "type": "string",
-            "maxLength": 50,
-            "description": "搜索关键词，可选，最长50字"
+            "description": "搜索关键词，可选，最长50字",
+            "maxLength": 50
+          },
+          "minPrice": {
+            "type": "string",
+            "description": "最低价筛选，可选"
+          },
+          "maxPrice": {
+            "type": "string",
+            "description": "最高价筛选，可选"
+          },
+          "minSales": {
+            "type": "integer",
+            "format": "int32",
+            "description": "最低销量筛选，可选"
+          },
+          "maxSales": {
+            "type": "integer",
+            "format": "int32",
+            "description": "最高销量筛选，可选"
           },
           "sort": {
             "type": "string",
-            "description": "sales_desc / price_asc / price_desc / newest，默认 sales_desc",
-            "example": "sales_desc"
+            "description": "排序方式：sales销量优先 / newest最新上架 / priceAsc价格升序 / priceDesc价格降序，默认 sales，非法值回退 sales",
+            "example": "sales",
+            "default": "sales"
           },
           "page": {
             "type": "integer",
-            "description": "页码，默认1",
-            "example": 1
+            "format": "int32",
+            "description": "页码，默认 1",
+            "example": 1,
+            "default": 1
           },
           "pageSize": {
             "type": "integer",
-            "description": "每页数量，默认10，最大50",
-            "example": 10
+            "format": "int32",
+            "description": "每页数量，默认 10",
+            "example": 10,
+            "default": 10
           }
-        },
-        "required": [
-          "page",
-          "pageSize"
-        ]
+        }
       },
       "Result": {
         "type": "object",
@@ -10028,13 +10942,20 @@
             "type": "string",
             "nullable": true
           },
+          "balance": {
+            "type": "string",
+            "description": "账户余额（元）",
+            "example": "0.00"
+          },
           "userType": {
             "type": "integer",
+            "format": "int32",
             "description": "1买家 2商家 9管理员",
             "example": 1
           },
           "status": {
             "type": "integer",
+            "format": "int32",
             "description": "1正常 0冻结",
             "example": 1
           }
@@ -10046,10 +10967,11 @@
         "properties": {
           "token": {
             "type": "string",
-            "example": "eyJhbGciOiJIUzI1NiJ9.xxx"
+            "description": "登录令牌（JWT）"
           },
-          "user": {
-            "$ref": "#/components/schemas/UserVO"
+          "userVO": {
+            "$ref": "#/components/schemas/UserVO",
+            "description": "登录用户信息"
           }
         }
       },
@@ -10105,12 +11027,17 @@
       "UpdateProfileDTO": {
         "type": "object",
         "properties": {
-          "nickname": {
+          "nickName": {
             "type": "string",
-            "example": "新昵称"
+            "description": "昵称（1~10 个字符，不能包含空白字符）",
+            "example": "小拼",
+            "maxLength": 10,
+            "pattern": "^\\S+$"
           },
           "avatar": {
-            "type": "string"
+            "type": "string",
+            "description": "头像地址（http(s):// 或 /uploads/ 开头）",
+            "example": "/uploads/avatar/xxx.jpg"
           }
         }
       },
@@ -10170,7 +11097,7 @@
       },
       "MerchantVO": {
         "type": "object",
-        "description": "商家店铺",
+        "description": "商家信息",
         "properties": {
           "id": {
             "type": "integer",
@@ -10178,16 +11105,28 @@
           },
           "userId": {
             "type": "integer",
-            "description": "商家账号（关联 user.id）",
-            "format": "long"
+            "format": "long",
+            "description": "商家账号（关联 user.id）"
           },
           "shopName": {
-            "type": "string",
-            "example": "潮流男装店"
+            "type": "string"
           },
           "logo": {
+            "type": "string"
+          },
+          "auditStatus": {
+            "type": "integer",
+            "format": "int32",
+            "description": "入驻审核状态：0待审核 1已通过 2已拒绝"
+          },
+          "auditRemark": {
             "type": "string",
-            "nullable": true
+            "description": "审核备注"
+          },
+          "auditedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "审核时间"
           }
         }
       },
@@ -10309,37 +11248,44 @@
       },
       "SpuCard": {
         "type": "object",
-        "description": "商品列表卡片（C端首页/搜索）",
+        "description": "商品卡片",
         "properties": {
           "id": {
             "type": "integer",
-            "format": "long",
-            "example": 1001
+            "format": "long"
           },
           "title": {
-            "type": "string",
-            "example": "夏季纯棉T恤"
+            "type": "string"
           },
           "mainImage": {
-            "type": "string"
+            "type": "string",
+            "description": "主图URL"
           },
           "minPrice": {
-            "type": "string"
+            "type": "string",
+            "description": "同商品最低价（元）"
           },
           "maxPrice": {
-            "type": "string"
+            "type": "string",
+            "description": "同商品最高价（元）"
           },
           "sales": {
             "type": "integer",
-            "example": 12000
+            "format": "int32",
+            "description": "销量"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "description": "商品状态：0下架 1在售"
           },
           "groupPrice": {
             "type": "string",
-            "description": "拼团价（Phase2）"
+            "description": "拼团价（元）"
           },
           "hasGroupon": {
             "type": "boolean",
-            "example": true
+            "description": "是否能进行拼团"
           }
         }
       },
@@ -10379,16 +11325,26 @@
           "status": {
             "type": "integer",
             "description": "1可售 0禁售"
+          },
+          "deletedFlag": {
+            "type": "integer",
+            "format": "int32",
+            "description": "删除标志：0未删除 1已删除"
           }
         }
       },
       "SpuDetail": {
         "type": "object",
-        "description": "商品详情（C端）",
+        "description": "商品详情",
         "properties": {
           "id": {
             "type": "integer",
             "format": "long"
+          },
+          "categoryId": {
+            "type": "integer",
+            "format": "long",
+            "description": "分类 ID"
           },
           "title": {
             "type": "string"
@@ -10398,7 +11354,8 @@
           },
           "merchantId": {
             "type": "integer",
-            "format": "long"
+            "format": "long",
+            "description": "店铺 ID"
           },
           "shopName": {
             "type": "string"
@@ -10416,8 +11373,18 @@
             "type": "string",
             "description": "图文详情（富文本/JSON）"
           },
+          "freeShipping": {
+            "type": "integer",
+            "format": "int32",
+            "description": "是否包邮：1是 0否"
+          },
+          "shippingFee": {
+            "type": "string",
+            "description": "不包邮时的固定运费（元）"
+          },
           "sales": {
-            "type": "integer"
+            "type": "integer",
+            "format": "int32"
           },
           "skus": {
             "type": "array",
@@ -10427,7 +11394,7 @@
           },
           "groupons": {
             "type": "array",
-            "description": "可用拼团规则（Phase2）",
+            "description": "可用拼团规则",
             "items": {
               "$ref": "#/components/schemas/GrouponDefine"
             }
@@ -10469,30 +11436,49 @@
         "properties": {
           "categoryId": {
             "type": "integer",
-            "format": "long"
+            "format": "long",
+            "example": 1
           },
           "title": {
             "type": "string",
-            "example": "夏季纯棉T恤"
+            "description": "商品标题",
+            "example": "夏季纯棉T恤",
+            "maxLength": 10
           },
           "subtitle": {
-            "type": "string"
+            "type": "string",
+            "description": "副标题",
+            "maxLength": 10
           },
           "mainImage": {
-            "type": "string"
+            "type": "string",
+            "description": "商品主图地址"
           },
           "images": {
             "type": "array",
+            "description": "商品轮播图地址列表",
             "items": {
               "type": "string"
             }
           },
           "details": {
-            "type": "string"
+            "type": "string",
+            "description": "商品详情内容"
+          },
+          "freeShipping": {
+            "type": "integer",
+            "format": "int32",
+            "description": "是否包邮：1是 0否",
+            "example": 1
+          },
+          "shippingFee": {
+            "type": "string",
+            "description": "不包邮时的固定运费（元）",
+            "example": "8.00"
           },
           "skus": {
             "type": "array",
-            "description": "至少 1 个",
+            "description": "商品规格（SKU）列表，至少 1 个",
             "items": {
               "$ref": "#/components/schemas/SkuDTO"
             }
@@ -10748,16 +11734,23 @@
       },
       "OrderPreviewVO": {
         "type": "object",
+        "description": "订单结算预览",
         "properties": {
           "totalAmount": {
-            "type": "string"
+            "type": "string",
+            "description": "商品总金额（元）"
           },
           "discountAmount": {
             "type": "string",
-            "description": "优惠总额（本接口仅服务普通购买，当前仅优惠券优惠；拼团价由 /api/groupons 接口另行处理）"
+            "description": "优惠总额（元，优惠券优惠）"
+          },
+          "shippingFee": {
+            "type": "string",
+            "description": "运费（元）"
           },
           "payableAmount": {
-            "type": "string"
+            "type": "string",
+            "description": "应付金额（元）"
           }
         }
       },
@@ -10807,37 +11800,48 @@
       },
       "OrderItemVO": {
         "type": "object",
-        "description": "订单明细快照",
+        "description": "订单商品明细",
         "properties": {
           "id": {
             "type": "integer",
-            "description": "订单明细ID，评价时回传 orderItemId",
-            "format": "long"
+            "format": "long",
+            "description": "订单明细ID，评价时回传 orderItemId"
+          },
+          "skuId": {
+            "type": "integer",
+            "format": "long",
+            "description": "商品规格ID（用于再次购买）"
           },
           "title": {
-            "type": "string"
+            "type": "string",
+            "description": "商品标题"
           },
           "specs": {
-            "type": "string"
+            "type": "string",
+            "description": "规格描述"
           },
           "image": {
-            "type": "string"
+            "type": "string",
+            "description": "商品图片地址"
           },
           "price": {
             "type": "string",
-            "description": "成交单价快照"
+            "description": "成交单价（元）"
           },
           "quantity": {
-            "type": "integer"
+            "type": "integer",
+            "format": "int32",
+            "description": "购买数量"
           },
           "amount": {
-            "type": "string"
+            "type": "string",
+            "description": "明细小计金额（元）"
           }
         }
       },
       "OrderCard": {
         "type": "object",
-        "description": "订单列表卡片",
+        "description": "订单卡片",
         "properties": {
           "id": {
             "type": "integer",
@@ -10847,24 +11851,40 @@
             "type": "string"
           },
           "status": {
-            "type": "integer"
+            "type": "integer",
+            "format": "int32",
+            "description": "订单状态：0待付款 1待发货 2待收货 3已完成 4已取消 5已关闭 6待成团"
           },
           "statusText": {
             "type": "string",
-            "description": "0待付款 1待发货 2待收货 3已完成 4已取消 5已关闭 6已退款"
+            "description": "订单状态文案"
           },
           "totalAmount": {
-            "type": "string"
+            "type": "string",
+            "description": "商品总金额（元）"
           },
           "payableAmount": {
-            "type": "string"
-          },
-          "createdAt": {
             "type": "string",
-            "format": "date-time"
+            "description": "应付金额（元）"
+          },
+          "reviewed": {
+            "type": "boolean",
+            "description": "是否已评价"
+          },
+          "payExpireTime": {
+            "type": "string",
+            "format": "date-time",
+            "description": "待付款截止时间",
+            "nullable": true
+          },
+          "createAt": {
+            "type": "string",
+            "description": "创建时间（格式化字符串）",
+            "example": "2026-12-16 12:00"
           },
           "items": {
             "type": "array",
+            "description": "订单商品明细",
             "items": {
               "$ref": "#/components/schemas/OrderItemVO"
             }
@@ -10873,6 +11893,7 @@
       },
       "OrderDetail": {
         "type": "object",
+        "description": "订单详情",
         "properties": {
           "id": {
             "type": "integer",
@@ -10882,33 +11903,53 @@
             "type": "string"
           },
           "status": {
-            "type": "integer"
+            "type": "integer",
+            "format": "int32",
+            "description": "订单状态：0待付款 1待发货 2待收货 3已完成 4已取消 5已关闭 6待成团"
           },
           "statusText": {
-            "type": "string"
+            "type": "string",
+            "description": "订单状态文案"
           },
           "completedAt": {
             "type": "string",
             "format": "date-time",
-            "description": "确认收货时间"
+            "description": "确认收货时间",
+            "nullable": true
           },
           "afterSaleDeadline": {
             "type": "string",
             "format": "date-time",
-            "description": "售后截止时间（仅已完成订单返回）"
+            "description": "售后截止时间（仅已完成订单返回）",
+            "nullable": true
           },
           "afterSaleExpired": {
             "type": "boolean",
             "description": "是否已超过售后期限（仅已完成订单返回）"
           },
+          "reviewed": {
+            "type": "boolean",
+            "description": "是否已评价"
+          },
+          "createAt": {
+            "type": "string",
+            "description": "创建时间（格式化字符串）"
+          },
           "totalAmount": {
-            "type": "string"
+            "type": "string",
+            "description": "商品总金额（元）"
           },
           "discountAmount": {
-            "type": "string"
+            "type": "string",
+            "description": "优惠金额（元）"
+          },
+          "shippingFee": {
+            "type": "string",
+            "description": "运费（元）"
           },
           "payableAmount": {
-            "type": "string"
+            "type": "string",
+            "description": "应付金额（元）"
           },
           "receiver": {
             "type": "object",
@@ -10926,13 +11967,14 @@
           },
           "items": {
             "type": "array",
+            "description": "订单商品明细",
             "items": {
               "$ref": "#/components/schemas/OrderItemVO"
             }
           },
-          "shipment": {
-            "$ref": "#/components/schemas/ShipmentVO",
-            "description": "物流信息（Phase3）",
+          "shipVO": {
+            "$ref": "#/components/schemas/ShipVO",
+            "description": "物流信息",
             "nullable": true
           }
         }
@@ -10974,25 +12016,28 @@
       },
       "CountdownVO": {
         "type": "object",
+        "description": "订单支付倒计时",
+        "required": [
+          "status",
+          "payExpireTime"
+        ],
         "properties": {
           "status": {
             "type": "integer",
-            "description": "当前订单状态，非0时，expireAt失效"
+            "format": "int32",
+            "description": "当前订单状态，非 0 时 payExpireTime 失效",
+            "example": 0
           },
-          "expireAt": {
+          "payExpireTime": {
             "type": "string",
             "format": "date-time",
-            "description": "支付截止的时间"
+            "description": "支付截止时间"
           }
-        },
-        "required": [
-          "expireAt",
-          "status"
-        ]
+        }
       },
       "GrouponDefine": {
         "type": "object",
-        "description": "拼团活动定义",
+        "description": "拼团规则",
         "properties": {
           "id": {
             "type": "integer",
@@ -11011,13 +12056,13 @@
           },
           "targetCount": {
             "type": "integer",
-            "description": "成团所需人数",
-            "example": 3
+            "format": "int32",
+            "description": "成团所需人数"
           },
           "expireHours": {
             "type": "integer",
-            "description": "成团时限（小时）",
-            "example": 24
+            "format": "int32",
+            "description": "成团时限（小时）"
           },
           "startTime": {
             "type": "string",
@@ -11029,7 +12074,12 @@
           },
           "status": {
             "type": "integer",
+            "format": "int32",
             "description": "1启用 0停用"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -11070,7 +12120,11 @@
       },
       "GrouponInstanceVO": {
         "type": "object",
-        "description": "拼团实例（一次成团过程）",
+        "description": "拼团实例",
+        "required": [
+          "role",
+          "orderNo"
+        ],
         "properties": {
           "instanceId": {
             "type": "integer",
@@ -11094,35 +12148,41 @@
             "type": "string"
           },
           "currentCount": {
-            "type": "integer"
+            "type": "integer",
+            "format": "int32"
           },
           "targetCount": {
-            "type": "integer"
+            "type": "integer",
+            "format": "int32"
           },
           "remainCount": {
             "type": "integer",
+            "format": "int32",
             "description": "还差几人"
           },
           "status": {
             "type": "integer",
+            "format": "int32",
             "description": "0拼团中 1已成团 2拼团失败 3已取消"
           },
           "expireAt": {
             "type": "string",
             "format": "date-time"
           },
-          "role": {
+          "orderId": {
             "type": "integer",
-            "description": "1=我发起的(团长) 2=我参与的(团员) 3=未参与"
+            "format": "long",
+            "description": "关联订单 ID"
           },
           "orderNo": {
             "type": "string"
+          },
+          "role": {
+            "type": "integer",
+            "format": "int32",
+            "description": "1=我发起的(团长) 2=我参与的(团员) 3=未参与"
           }
-        },
-        "required": [
-          "role",
-          "orderNo"
-        ]
+        }
       },
       "GrouponInitiateDTO": {
         "type": "object",
@@ -11596,27 +12656,50 @@
             "format": "long"
           },
           "nickname": {
-            "type": "string"
+            "type": "string",
+            "description": "评价用户昵称"
           },
           "avatar": {
             "type": "string",
-            "nullable": true
+            "description": "评价用户头像"
           },
           "rating": {
-            "type": "integer"
+            "type": "integer",
+            "format": "int32",
+            "description": "评分 1-5"
           },
           "content": {
-            "type": "string"
+            "type": "string",
+            "description": "评价内容"
           },
           "images": {
             "type": "array",
+            "description": "评价图片列表",
             "items": {
               "type": "string"
             }
           },
+          "spuId": {
+            "type": "integer",
+            "format": "long",
+            "description": "商品 SPU ID"
+          },
+          "spuTitle": {
+            "type": "string",
+            "description": "商品标题"
+          },
+          "spuMainImage": {
+            "type": "string",
+            "description": "商品主图地址"
+          },
+          "specs": {
+            "type": "string",
+            "description": "规格描述"
+          },
           "createdAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "description": "评价时间"
           }
         }
       },
@@ -11645,18 +12728,22 @@
         "description": "商家经营看板",
         "properties": {
           "todaySales": {
-            "type": "string"
+            "type": "string",
+            "description": "今日销售额（元）"
           },
           "todayOrderCount": {
             "type": "integer",
-            "format": "long"
+            "format": "long",
+            "description": "今日订单数"
           },
           "totalSales": {
-            "type": "string"
+            "type": "string",
+            "description": "累计销售额（元）"
           },
           "totalOrderCount": {
             "type": "integer",
-            "format": "long"
+            "format": "long",
+            "description": "累计订单数"
           },
           "pendingShipCount": {
             "type": "integer",
@@ -11665,27 +12752,9 @@
           },
           "lowStockSkus": {
             "type": "array",
+            "description": "低库存规格列表（库存 ≤ 10 的在售 SKU）",
             "items": {
-              "type": "object",
-              "properties": {
-                "skuId": {
-                  "type": "integer",
-                  "format": "long"
-                },
-                "spuId": {
-                  "type": "integer",
-                  "format": "long"
-                },
-                "title": {
-                  "type": "string"
-                },
-                "specs": {
-                  "type": "string"
-                },
-                "stock": {
-                  "type": "integer"
-                }
-              }
+              "$ref": "#/components/schemas/LowStockSkus"
             }
           }
         }
@@ -11827,19 +12896,35 @@
       },
       "RefundApplyDTO": {
         "type": "object",
+        "description": "退款申请参数",
         "required": [
           "reasonType"
         ],
         "properties": {
+          "refundType": {
+            "type": "integer",
+            "format": "int32",
+            "description": "1仅退款 2退货退款；不传时由订单状态自动判断",
+            "example": 2
+          },
           "reasonType": {
             "type": "integer",
+            "format": "int32",
             "description": "1不想要了 2信息填错 3商品缺货 4其他",
             "example": 1
           },
           "reasonDesc": {
             "type": "string",
-            "maxLength": 255,
-            "description": "补充说明"
+            "description": "补充说明",
+            "maxLength": 255
+          },
+          "items": {
+            "type": "array",
+            "description": "退货退款时必填，按订单明细选择退货商品与数量",
+            "items": {
+              "$ref": "#/components/schemas/RefundItemDTO"
+            },
+            "maxItems": 50
           }
         }
       },
@@ -11862,15 +12947,14 @@
         "properties": {
           "refundId": {
             "type": "integer",
-            "format": "int64"
+            "format": "long"
           },
           "refundNo": {
-            "type": "string",
-            "example": "R202611240001"
+            "type": "string"
           },
           "orderId": {
             "type": "integer",
-            "format": "int64"
+            "format": "long"
           },
           "orderNo": {
             "type": "string"
@@ -11882,14 +12966,16 @@
           },
           "status": {
             "type": "integer",
+            "format": "int32",
             "description": "0待商家处理 1退款中 2退款成功 3商家拒绝 4用户撤销"
           },
           "statusText": {
             "type": "string",
-            "example": "待商家处理"
+            "description": "退款状态文案（退货退款退款中时细分为待买家寄回 / 退货中）"
           },
           "reasonType": {
             "type": "integer",
+            "format": "int32",
             "description": "1不想要了 2信息填错 3商品缺货 4其他"
           },
           "reasonDesc": {
@@ -11898,17 +12984,71 @@
           "rejectReason": {
             "type": "string"
           },
+          "refundType": {
+            "type": "integer",
+            "format": "int32",
+            "description": "1仅退款 2退货退款"
+          },
+          "returnStatus": {
+            "type": "integer",
+            "format": "int32",
+            "description": "0无需退货 1待买家寄回 2买家已寄回 3商家已收货"
+          },
+          "returnStatusText": {
+            "type": "string",
+            "description": "退货状态文案"
+          },
+          "returnCarrier": {
+            "type": "string",
+            "description": "退货快递公司"
+          },
+          "returnTrackingNo": {
+            "type": "string",
+            "description": "退货运单号"
+          },
+          "returnShippedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "买家寄回时间"
+          },
+          "returnReceiver": {
+            "type": "string",
+            "description": "退货收件人"
+          },
+          "returnPhone": {
+            "type": "string",
+            "description": "退货收件人电话"
+          },
+          "returnAddress": {
+            "type": "string",
+            "description": "退货收件地址"
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "商家收货时间"
+          },
+          "items": {
+            "type": "array",
+            "description": "退款商品明细",
+            "items": {
+              "$ref": "#/components/schemas/RefundItem"
+            }
+          },
           "appliedAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "description": "申请退款时间"
           },
           "auditedAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "description": "商家审核时间"
           },
           "refundedAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "description": "退款完成时间"
           }
         }
       },
@@ -11993,12 +13133,12 @@
           "originalPrice": {
             "type": "number",
             "format": "double",
-            "example": 3000.00
+            "example": 3000.0
           },
           "seckillPrice": {
             "type": "number",
             "format": "double",
-            "example": 2599.00
+            "example": 2599.0
           },
           "stock": {
             "type": "integer",
@@ -12015,7 +13155,7 @@
           },
           "perUserLimit": {
             "type": "integer",
-            "description": "每人限购数量，当前固定为 1",
+            "description": "每人限购数量，当前固定为 1（按用户 + 秒杀 SKU 去重，取消/退款后释放资格）",
             "example": 1
           }
         }
@@ -12079,7 +13219,7 @@
           "paidAmount": {
             "type": "number",
             "format": "double",
-            "example": 0.00
+            "example": 0.0
           },
           "skus": {
             "type": "array",
@@ -12165,7 +13305,7 @@
             "type": "number",
             "format": "double",
             "description": "秒杀价，必须低于 SKU 原价",
-            "example": 2500.00
+            "example": 2500.0
           },
           "stock": {
             "type": "integer",
@@ -12259,13 +13399,472 @@
           "paidAmount": {
             "type": "number",
             "format": "double",
-            "example": 0.00
+            "example": 0.0
           },
           "activities": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/SeckillActivityVO"
             }
+          }
+        }
+      },
+      "RefundItemDTO": {
+        "type": "object",
+        "description": "退货商品明细参数",
+        "required": [
+          "orderItemId",
+          "quantity"
+        ],
+        "properties": {
+          "orderItemId": {
+            "type": "integer",
+            "format": "long",
+            "description": "申请退款的订单明细 ID",
+            "example": 101
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32",
+            "description": "退货数量，至少为 1",
+            "example": 1,
+            "minimum": 1
+          }
+        }
+      },
+      "RefundItem": {
+        "type": "object",
+        "description": "退款商品明细",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "long"
+          },
+          "refundId": {
+            "type": "integer",
+            "format": "long"
+          },
+          "orderItemId": {
+            "type": "integer",
+            "format": "long",
+            "description": "订单明细 ID"
+          },
+          "spuId": {
+            "type": "integer",
+            "format": "long"
+          },
+          "skuId": {
+            "type": "integer",
+            "format": "long"
+          },
+          "title": {
+            "type": "string",
+            "description": "商品标题"
+          },
+          "specs": {
+            "type": "string",
+            "description": "规格描述"
+          },
+          "image": {
+            "type": "string",
+            "description": "商品图片 URL"
+          },
+          "price": {
+            "type": "string",
+            "description": "单价（元）"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32",
+            "description": "退款数量"
+          },
+          "amount": {
+            "type": "string",
+            "description": "退款金额（元）"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "RefundApproveDTO": {
+        "type": "object",
+        "description": "同意退款参数（退货退款时必填）",
+        "properties": {
+          "returnReceiver": {
+            "type": "string",
+            "description": "退货收货人姓名（退货退款必填）",
+            "maxLength": 64
+          },
+          "returnPhone": {
+            "type": "string",
+            "description": "退货收货人联系电话（退货退款必填）",
+            "maxLength": 20
+          },
+          "returnAddress": {
+            "type": "string",
+            "description": "退货收货地址（退货退款必填）",
+            "maxLength": 255
+          }
+        }
+      },
+      "RefundReturnShipDTO": {
+        "type": "object",
+        "description": "退货物流信息",
+        "required": [
+          "carrier",
+          "trackingNo"
+        ],
+        "properties": {
+          "carrier": {
+            "type": "string",
+            "description": "退货快递公司",
+            "example": "顺丰速运"
+          },
+          "trackingNo": {
+            "type": "string",
+            "description": "退货运单号（6~40 位字母、数字或短横线）",
+            "example": "SF1234567890",
+            "pattern": "^[A-Za-z0-9-]{6,40}$"
+          }
+        }
+      },
+      "RefundTrack": {
+        "type": "object",
+        "description": "售后退货物流轨迹",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "long"
+          },
+          "refundId": {
+            "type": "integer",
+            "format": "long"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "description": "1已寄出 2运输中 3派送中 4商家已收货"
+          },
+          "description": {
+            "type": "string",
+            "description": "轨迹描述"
+          },
+          "happenedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "轨迹发生时间"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "MerchantAuditDTO": {
+        "type": "object",
+        "description": "开店申请审核参数",
+        "properties": {
+          "remark": {
+            "type": "string",
+            "description": "审核备注 / 拒绝原因",
+            "maxLength": 255
+          }
+        }
+      },
+      "BalanceRechargeDTO": {
+        "type": "object",
+        "description": "余额充值参数",
+        "required": [
+          "amount"
+        ],
+        "properties": {
+          "amount": {
+            "type": "string",
+            "description": "充值金额（0.01~999999.99，最多两位小数）",
+            "example": "100.00"
+          }
+        }
+      },
+      "BalanceLogVO": {
+        "type": "object",
+        "description": "余额流水",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "long"
+          },
+          "type": {
+            "type": "integer",
+            "format": "int32",
+            "description": "流水类型：1充值 2支付 3退款 4拼团退款"
+          },
+          "typeText": {
+            "type": "string",
+            "description": "流水类型文案"
+          },
+          "amount": {
+            "type": "string",
+            "description": "变动金额（元）"
+          },
+          "balanceAfter": {
+            "type": "string",
+            "description": "变动后余额（元）"
+          },
+          "remark": {
+            "type": "string",
+            "description": "备注"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "流水创建时间"
+          }
+        }
+      },
+      "BatchShipItemDTO": {
+        "type": "object",
+        "description": "批量发货明细",
+        "required": [
+          "orderId",
+          "carrier",
+          "trackingNo"
+        ],
+        "properties": {
+          "orderId": {
+            "type": "integer",
+            "format": "long",
+            "description": "待发货订单 ID",
+            "example": 42
+          },
+          "carrier": {
+            "type": "string",
+            "description": "快递公司（编码或名称，需在快递公司字典内）",
+            "example": "SF"
+          },
+          "trackingNo": {
+            "type": "string",
+            "description": "运单号（6~40 位字母、数字或短横线）",
+            "example": "SF1234567890",
+            "pattern": "^[A-Za-z0-9-]{6,40}$"
+          }
+        }
+      },
+      "BatchShipDTO": {
+        "type": "object",
+        "description": "批量发货参数",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "description": "批量发货明细列表，一次最多 50 单",
+            "items": {
+              "$ref": "#/components/schemas/BatchShipItemDTO"
+            },
+            "maxItems": 50
+          }
+        }
+      },
+      "BatchShipVO": {
+        "type": "object",
+        "description": "批量发货结果",
+        "properties": {
+          "successCount": {
+            "type": "integer",
+            "format": "int32",
+            "description": "发货成功订单数"
+          },
+          "orderIds": {
+            "type": "array",
+            "description": "发货成功的订单 ID 列表",
+            "items": {
+              "type": "integer",
+              "format": "long"
+            }
+          }
+        }
+      },
+      "LowStockSkus": {
+        "type": "object",
+        "description": "低库存 SKU",
+        "properties": {
+          "skuId": {
+            "type": "integer",
+            "format": "long"
+          },
+          "spuId": {
+            "type": "integer",
+            "format": "long"
+          },
+          "title": {
+            "type": "string",
+            "description": "商品标题"
+          },
+          "specs": {
+            "type": "string",
+            "description": "规格描述"
+          },
+          "stock": {
+            "type": "integer",
+            "format": "int32",
+            "description": "库存（库存 <= 10 的低库存规格）"
+          }
+        }
+      },
+      "LogisticsCompany": {
+        "type": "object",
+        "description": "快递公司",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "快递公司编码",
+            "example": "SF"
+          },
+          "name": {
+            "type": "string",
+            "description": "快递公司名称",
+            "example": "顺丰速运"
+          }
+        }
+      },
+      "RefundTrendItem": {
+        "type": "object",
+        "description": "退款趋势项",
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "统计日期"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int64",
+            "description": "当日退款单数"
+          },
+          "amount": {
+            "type": "string",
+            "description": "当日退款金额（元）"
+          }
+        }
+      },
+      "RefundStatusDist": {
+        "type": "object",
+        "description": "退款状态分布项",
+        "properties": {
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "description": "退款状态"
+          },
+          "statusName": {
+            "type": "string",
+            "description": "退款状态名称"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int64",
+            "description": "该状态退款单数"
+          },
+          "amount": {
+            "type": "string",
+            "description": "该状态退款金额（元）"
+          }
+        }
+      },
+      "MerchantRefundRank": {
+        "type": "object",
+        "description": "商家退款排行项",
+        "properties": {
+          "merchantId": {
+            "type": "integer",
+            "format": "long"
+          },
+          "shopName": {
+            "type": "string",
+            "description": "店铺名称"
+          },
+          "refundCount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "退款单数"
+          },
+          "refundAmount": {
+            "type": "string",
+            "description": "退款金额（元）"
+          }
+        }
+      },
+      "RefundDashboardVO": {
+        "type": "object",
+        "description": "退款运营看板",
+        "properties": {
+          "totalRefundCount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "累计退款单数"
+          },
+          "totalRefundAmount": {
+            "type": "string",
+            "description": "累计退款金额（元）"
+          },
+          "pendingRefundCount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "待处理退款单数"
+          },
+          "returnRefundCount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "退货退款单数"
+          },
+          "returnInProgressCount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "退货进行中的退款单数"
+          },
+          "returnCompletedCount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "退货完成的退款单数"
+          },
+          "trend": {
+            "type": "array",
+            "description": "退款趋势数据",
+            "items": {
+              "$ref": "#/components/schemas/RefundTrendItem"
+            }
+          },
+          "statusDist": {
+            "type": "array",
+            "description": "退款状态分布",
+            "items": {
+              "$ref": "#/components/schemas/RefundStatusDist"
+            }
+          },
+          "merchantRank": {
+            "type": "array",
+            "description": "商家退款排行",
+            "items": {
+              "$ref": "#/components/schemas/MerchantRefundRank"
+            }
+          }
+        }
+      },
+      "ResetTokenVO": {
+        "type": "object",
+        "description": "重置密码凭证",
+        "properties": {
+          "resetToken": {
+            "type": "string",
+            "description": "重置凭证，一次性使用"
+          },
+          "expireIn": {
+            "type": "integer",
+            "format": "int32",
+            "description": "有效期（秒）",
+            "example": 300
           }
         }
       }
@@ -12342,6 +13941,34 @@
     }
   ],
   "x-changelog": [
+    {
+      "version": "1.5.0",
+      "date": "2026-12-16",
+      "type": "同步更新",
+      "summary": "同步秒杀限购/库存解耦/售后期限等最新规则，补齐缺失接口并修正文档与实现不一致处，同步前端页面文案",
+      "added": [
+        "接口：POST /api/orders/refunds/{refundId}/return-shipment、GET /api/orders/refunds/{refundId}/tracks",
+        "接口：GET /api/b/refunds/{refundId}/tracks、POST /api/b/refunds/{refundId}/confirm-receipt",
+        "接口：POST /api/b/orders/batch-ship、GET /api/b/orders/{id}/shipment、GET /api/b/logistics/companies",
+        "接口：GET /api/users/me/balance、POST /api/users/me/balance/recharge、GET /api/users/me/balance/logs、POST /api/upload/image",
+        "接口：GET /api/a/dashboard/refunds、POST /api/a/merchant/{id}/approve、POST /api/a/merchant/{id}/reject",
+        "Schema：RefundItem、RefundItemDTO、RefundApproveDTO、RefundReturnShipDTO、RefundTrack、RefundDashboardVO、BatchShipDTO、BatchShipVO、BalanceLogVO、LowStockSkus、LogisticsCompany 等"
+      ],
+      "changed": [
+        "订单状态补充 6待成团；退款规则更新为待发货/待成团仅退款、待收货/已完成退货退款（按明细与数量、按实付比例分摊），已完成订单确认收货后 7 天内可申请",
+        "订单详情补充 shippingFee / createAt / reviewed / shipVO 字段，并内联数据改为引用 OrderDetail Schema；倒计时字段 expireAt 更正为 payExpireTime",
+        "登录返回字段 user 更正为 userVO；个人资料字段 nickname 更正为 nickName；用户信息补充 balance；订单明细补充 skuId；订单预览补充 shippingFee；商品补充包邮/运费字段",
+        "退款单补充 refundType / returnStatus / 退货物流与收货信息 / items 字段；评价补充 spuId / spuTitle / spuMainImage / specs",
+        "商品列表排序白名单更正为 sales / newest / priceAsc / priceDesc，并补充价格、销量、店铺筛选字段",
+        "秒杀限购固定 1 件（按用户 + 秒杀 SKU 去重，取消/退款释放资格）；秒杀库存与普通 SKU 解耦；已删除活动物理清理复用售后期限",
+        "移除已下线的废弃接口 GET /api/shipments/{id}、POST /api/shipments/{id}/receive"
+      ],
+      "fixed": [
+        "补齐 RefundVO、MerchantVO、SpuDetail、SpuCard、OrderCard 等 Schema 中缺失或过期的字段",
+        "补充 /api/b/refunds/{refundId}/approve 的请求体与仅退款/退货退款两种处理说明",
+        "前端页面文案同步最新业务规则：移除不存在的「降价提醒」与「学习项目」字样、统一「领券中心」命名、修正余额不足为充值提示、移除商品卡片固定「包邮」标签、秒杀须知同步取消/退款释放购买资格、退货快递公司选项与后端字典一致"
+      ]
+    },
     {
       "version": "1.4.0",
       "date": "2026-12-16",

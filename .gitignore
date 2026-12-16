@@ -35,8 +35,7 @@ build/
 ### 项目 ###
 node_modules/
 dist/
-data/uploads/
-data/loadtest/
+data/
 uploads/
 .screenshots/
 .trae/skills/
