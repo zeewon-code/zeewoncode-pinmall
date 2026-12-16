@@ -23,6 +23,16 @@ public final class LockKeys {
     }
 
     /**
+     * 秒杀请求锁 key：同一 requestId 串行处理，避免并发重复预扣库存
+     *
+     * @param requestId 秒杀请求 ID
+     * @return 完整锁 key
+     */
+    public static String seckillRequest(String requestId) {
+        return PREFIX + "seckill:request:" + requestId;
+    }
+
+    /**
      * 定时任务锁 key：保证多实例部署时同一任务只执行一次
      *
      * @param name 任务名称

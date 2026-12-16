@@ -13,6 +13,8 @@ import com.zeewoncode.pinmall.entity.SeckillOrder;
 import com.zeewoncode.pinmall.entity.SeckillSku;
 import com.zeewoncode.pinmall.exception.BaseException;
 import com.zeewoncode.pinmall.exception.SeckillSoldOutException;
+import com.zeewoncode.pinmall.lock.LockExecutor;
+import com.zeewoncode.pinmall.lock.LockKeys;
 import com.zeewoncode.pinmall.mapper.SeckillActivityMapper;
 import com.zeewoncode.pinmall.mapper.SeckillOrderMapper;
 import com.zeewoncode.pinmall.mapper.SeckillSkuMapper;
@@ -65,6 +67,8 @@ public class SeckillServiceImpl implements SeckillService {
     private final RedissonClient redissonClient;
     /** 指标注册表，用于上报秒杀监控指标 */
     private final MeterRegistry meterRegistry;
+    /** 分布式锁执行器，用于同一 requestId 的串行处理 */
+    private final LockExecutor lockExecutor;
 
     /**
      * 记录秒杀请求次数指标，按结果打标签便于监控各失败原因占比
@@ -110,16 +114,42 @@ public class SeckillServiceImpl implements SeckillService {
 
     /**
      * 秒杀下单
-     * <p>资格校验：秒杀 SKU 存在、活动可见且启用、当前时间在活动起止时间内；
-     * 同一用户按配置间隔限流；Redis 预扣为原子操作，同一用户重复抢购或库存不足会直接失败；
-     * 入库环节异常时回滚预扣名额，保证库存不被吞掉</p>
+     * <p>幂等处理：同一 requestId 已存在结果（缓存或秒杀订单表）时直接返回原结果，不重复预扣库存；
+     * 通过 requestId 维度分布式锁串行处理并发重复请求。新请求依次执行资格校验、
+     * 用户维度限流、Redis 原子预扣库存/去重与 MQ 投递（未开启 MQ 时同步落库）；
+     * 入库环节异常时回滚预扣名额与结果缓存，保证库存不被吞掉</p>
      *
      * @param dto    秒杀请求参数，含秒杀 SKU ID 与幂等请求号
      * @param userId 当前用户 ID
-     * @return 排队中的秒杀结果，最终结果需通过 getResult 轮询
+     * @return 秒杀结果，已处理过的请求返回原结果，新请求返回排队结果需通过 getResult 轮询
      */
     @Override
     public SeckillResultVO seckill(SeckillRequestDTO dto, Long userId) {
+        SeckillResultVO existing = findExistingResult(dto.getRequestId(), userId);
+        if (existing != null) {
+            return existing;
+        }
+        return lockExecutor.withLock(
+                LockKeys.seckillRequest(dto.getRequestId()), 2000, 10_000,
+                () -> doSeckill(dto, userId));
+    }
+
+    /**
+     * 执行秒杀下单主流程（已持有 requestId 维度锁）
+     * <p>锁内二次检查结果，避免同一 requestId 的并发请求重复预扣库存；
+     * 资格校验：秒杀 SKU 存在、活动可见且启用、当前时间在活动起止时间内；
+     * 同一用户按配置间隔限流；Redis 预扣为原子操作，同一用户重复抢购或库存不足会直接失败；
+     * 入库环节异常时回滚预扣名额，保证库存不被吞掉</p>
+     *
+     * @param dto    秒杀请求参数
+     * @param userId 当前用户 ID
+     * @return 秒杀结果
+     */
+    private SeckillResultVO doSeckill(SeckillRequestDTO dto, Long userId) {
+        SeckillResultVO existing = findExistingResult(dto.getRequestId(), userId);
+        if (existing != null) {
+            return existing;
+        }
         SeckillSku sku = seckillSkuMapper.selectById(dto.getSeckillSkuId());
         if (sku == null) {
             countSeckill("invalid");
@@ -214,6 +244,22 @@ public class SeckillServiceImpl implements SeckillService {
      */
     @Override
     public SeckillResultVO getResult(String requestId, Long userId) {
+        SeckillResultVO result = findExistingResult(requestId, userId);
+        if (result == null) {
+            throw new BaseException(ErrorCode.SECKILL_RESULT_NOT_FOUND);
+        }
+        return result;
+    }
+
+    /**
+     * 按 requestId 查询已有秒杀结果：优先读缓存，未命中则查秒杀订单表并回写缓存。
+     * 结果归属其他用户时抛出 FORBIDDEN；不存在时返回 null
+     *
+     * @param requestId 秒杀请求号
+     * @param userId    当前用户 ID
+     * @return 已有秒杀结果，不存在时返回 null
+     */
+    private SeckillResultVO findExistingResult(String requestId, Long userId) {
         SeckillResultVO cached = resultCache.get(requestId);
         if (cached != null) {
             checkOwner(cached, userId);
@@ -221,7 +267,7 @@ public class SeckillServiceImpl implements SeckillService {
         }
         SeckillOrder record = seckillOrderMapper.selectByRequestId(requestId);
         if (record == null) {
-            throw new BaseException(ErrorCode.SECKILL_RESULT_NOT_FOUND);
+            return null;
         }
         if (!userId.equals(record.getUserId())) {
             throw new BaseException(ErrorCode.FORBIDDEN);
