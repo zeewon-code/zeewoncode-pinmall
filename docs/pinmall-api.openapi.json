@@ -3889,7 +3889,7 @@
       "post": {
         "summary": "申请退款",
         "deprecated": false,
-        "description": "仅订单状态为 1待发货 时可申请；全额退款；同一订单同一时间只能有一条进行中的退款单。\n业务错误码：3101 订单不存在；3403 已有进行中的退款申请；3405 订单当前状态不支持退款。",
+        "description": "待发货 / 待成团可仅退款，待收货 / 已完成可退货退款；已完成订单需在确认收货后售后期限内申请（默认 7 天，app.order.after-sale-days）。同一订单同一时间只能有一条进行中的退款单。\n业务错误码：3101 订单不存在；3403 已有进行中的退款申请；3405 订单当前状态不支持退款；3411 已超过售后期限。",
         "operationId": "applyRefund",
         "tags": [
           "C端-售后退款"
@@ -9446,7 +9446,7 @@
       "delete": {
         "summary": "商家删除秒杀活动",
         "deprecated": false,
-        "description": "仅允许删除本店铺已停用的活动。删除为逻辑删除（seckill_activity.deleted_flag=1），删除后商家端与买家端都不再展示；活动与秒杀商品记录会保留，保证历史订单取消 / 退款时仍能回补普通 SKU 库存，待关联订单全部结清且超过保留天数后由定时任务物理清理。当前未设置售后期限，确认收货的订单仍视为进行中，因此卖过货的已删除活动会长期保留。",
+        "description": "仅允许删除本店铺已停用的活动。删除为逻辑删除（seckill_activity.deleted_flag=1），删除后商家端与买家端都不再展示；活动与秒杀商品记录会保留，保证历史订单取消 / 退款时仍能回补普通 SKU 库存，待关联成功订单均已取消 / 关闭或已完成且超过售后期限，且活动结束超过保留天数后由定时任务物理清理。",
         "operationId": "deleteMerchantSeckillActivity",
         "tags": [
           "B端-秒杀管理"
@@ -10887,6 +10887,20 @@
           "statusText": {
             "type": "string"
           },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "确认收货时间"
+          },
+          "afterSaleDeadline": {
+            "type": "string",
+            "format": "date-time",
+            "description": "售后截止时间（仅已完成订单返回）"
+          },
+          "afterSaleExpired": {
+            "type": "boolean",
+            "description": "是否已超过售后期限（仅已完成订单返回）"
+          },
           "totalAmount": {
             "type": "string"
           },
@@ -12001,6 +12015,7 @@
           },
           "perUserLimit": {
             "type": "integer",
+            "description": "每人限购数量，当前固定为 1",
             "example": 1
           }
         }

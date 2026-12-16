@@ -34,7 +34,8 @@ const activeRefund = computed(() =>
 const canApplyRefund = computed(
   () =>
     [1, 2, 3, 6].includes(detail.value?.status) &&
-    !activeRefund.value
+    !activeRefund.value &&
+    !detail.value?.afterSaleExpired
 )
 
 const isReturnRefund = computed(
@@ -52,7 +53,9 @@ const statusDesc = computed(() => {
     case 2:
       return '商品已发出，请留意物流信息'
     case 3:
-      return '订单已完成，感谢你的购买'
+      return detail.value?.afterSaleExpired
+        ? '订单已完成，已超过售后期限'
+        : '订单已完成，感谢你的购买'
     case 4:
       return '订单已取消'
     case 5:
@@ -502,6 +505,16 @@ watch(() => route.params.id, fetchDetail, { immediate: true })
         <div class="info-row">
           <span class="info-label">下单时间</span>
           <span class="info-value">{{ formatDate(detail.createAt) || '-' }}</span>
+        </div>
+        <div v-if="detail.afterSaleDeadline" class="info-row">
+          <span class="info-label">售后期限</span>
+          <span class="info-value">
+            {{
+              detail.afterSaleExpired
+                ? '已超过售后期限'
+                : `至 ${formatDate(detail.afterSaleDeadline)}`
+            }}
+          </span>
         </div>
         <div class="info-row">
           <span class="info-label">订单状态</span>

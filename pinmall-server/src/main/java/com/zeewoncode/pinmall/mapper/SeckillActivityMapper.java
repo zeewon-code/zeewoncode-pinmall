@@ -41,15 +41,22 @@ public interface SeckillActivityMapper {
     int deleteById(Long id);
 
     /**
-     * 可物理清理的已删除活动：结束时间早于保留期，且没有进行中的成功订单
+     * 可物理清理的已删除活动：结束时间早于保留期，且不存在仍可能发起售后的成功订单。
+     * 成功订单仅在已取消 / 已关闭，或已完成且超过售后期限时，才不再阻止清理
      */
     @Select("SELECT * FROM seckill_activity sa " +
             "WHERE sa.deleted_flag = 1 " +
             "  AND sa.end_time < DATE_SUB(NOW(), INTERVAL #{retentionDays} DAY) " +
             "  AND NOT EXISTS (SELECT 1 FROM seckill_order so " +
-            "                  WHERE so.activity_id = sa.id AND so.status = 1) " +
+            "                  LEFT JOIN orders o ON o.id = so.order_id " +
+            "                  WHERE so.activity_id = sa.id AND so.status = 1 " +
+            "                    AND (o.id IS NULL " +
+            "                         OR o.status IN (0, 1, 2, 6) " +
+            "                         OR (o.status = 3 AND COALESCE(o.completed_at, o.created_at) " +
+            "                             >= DATE_SUB(NOW(), INTERVAL #{afterSaleDays} DAY)))) " +
             "ORDER BY sa.id LIMIT #{limit}")
     List<SeckillActivity> selectPurgeable(@Param("retentionDays") int retentionDays,
+                                          @Param("afterSaleDays") int afterSaleDays,
                                           @Param("limit") int limit);
 
     /**

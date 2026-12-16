@@ -469,7 +469,6 @@ onMounted(fetchList)
               <span class="item-col-label">规格</span>
               <span class="item-col-label">秒杀价</span>
               <span class="item-col-label">秒杀数量</span>
-              <span class="item-col-label">限制用户可购买的数量</span>
               <span class="item-col-label" />
             </div>
             <div v-for="(item, index) in form.items" :key="index" class="item-row">
@@ -685,7 +684,7 @@ onMounted(fetchList)
 .item-header,
 .item-row {
   display: grid;
-  grid-template-columns: 24px minmax(150px, 1.5fr) minmax(130px, 1.2fr) 110px 100px 150px 40px;
+  grid-template-columns: 24px minmax(150px, 1.5fr) minmax(130px, 1.2fr) 110px 100px 40px;
   gap: 8px;
   align-items: center;
 }

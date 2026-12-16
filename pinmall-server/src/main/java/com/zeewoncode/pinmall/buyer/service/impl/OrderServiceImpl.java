@@ -32,6 +32,7 @@ import com.zeewoncode.pinmall.utils.SnowflakeIdGenerator;
 import com.zeewoncode.pinmall.vo.*;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
@@ -124,6 +125,10 @@ public class OrderServiceImpl implements OrderService {
     //定义超时时长为 15 分钟
     /** 待付款超时时间（分钟） */
     private static final long PAY_TIMEOUT_MINUTES = 15;
+
+    /** 售后期限（天），从订单确认收货时间起算 */
+    @Value("${app.order.after-sale-days:7}")
+    private int afterSaleDays;
 
 
 
@@ -672,7 +677,45 @@ public class OrderServiceImpl implements OrderService {
         }
         orderDetail.setShipVO(shipVO);
         orderDetail.setReceiver(receiver != null ? receiver : null);
+        fillAfterSaleInfo(orderDetail, id);
         return orderDetail;
+    }
+
+    /**
+     * 补全已完成订单的售后期限信息：从确认收货时间起算，历史数据缺失时回退使用下单时间；
+     * 返回截止时间与是否过期，供前端控制申请退货入口展示，避免与后端校验不一致。
+     *
+     * @param orderDetail 订单详情
+     * @param orderId     订单 ID
+     */
+    private void fillAfterSaleInfo(OrderDetail orderDetail, Long orderId) {
+        if (!Integer.valueOf(3).equals(orderDetail.getStatus())) {
+            return;
+        }
+        LocalDateTime completedAt = orderDetail.getCompletedAt();
+        if (completedAt == null) {
+            Order order = orderMapper.selectOrderById(orderId);
+            completedAt = order == null ? null : order.getCreatedAt();
+        }
+        if (completedAt == null) {
+            return;
+        }
+        LocalDateTime deadline = completedAt.plusDays(Math.max(0, afterSaleDays));
+        orderDetail.setAfterSaleDeadline(deadline);
+        orderDetail.setAfterSaleExpired(LocalDateTime.now().isAfter(deadline));
+    }
+
+    /**
+     * 判断已完成订单是否已超过售后期限
+     *
+     * @param order 订单
+     * @return true 已超过售后期限
+     */
+    private boolean isAfterSaleExpired(Order order) {
+        LocalDateTime completedAt = order.getCompletedAt() != null
+                ? order.getCompletedAt() : order.getCreatedAt();
+        return completedAt != null
+                && LocalDateTime.now().isAfter(completedAt.plusDays(Math.max(0, afterSaleDays)));
     }
 
     /**
@@ -748,6 +791,10 @@ public class OrderServiceImpl implements OrderService {
             refundType = 1;
             amount = order.getPayableAmount();
         } else if (order.getStatus() == 2 || order.getStatus() == 3) {
+            // 已完成订单必须在售后期限内申请，超过后不再允许发起新的售后
+            if (order.getStatus() == 3 && isAfterSaleExpired(order)) {
+                throw new BaseException(ErrorCode.AFTER_SALE_EXPIRED);
+            }
             // 待收货/已完成：退货退款，按商品和数量
             refundType = 2;
             if (refundApplyDTO.getItems() == null || refundApplyDTO.getItems().isEmpty()) {

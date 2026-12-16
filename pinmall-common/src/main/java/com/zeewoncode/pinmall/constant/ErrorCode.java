@@ -148,6 +148,7 @@ public enum ErrorCode {
     REFUND_CANCEL_FAILED(3408, "退款取消失败"),
     REFUND_STATUS_UPDATE_FAILED(3409, "退款单状态修改失败"),
     REFUND_REJECT_FAILED(3410, "退款拒绝失败"),
+    AFTER_SALE_EXPIRED(3411, "已超过售后期限"),
 
 
     // ==================== 优惠券 40xx ====================

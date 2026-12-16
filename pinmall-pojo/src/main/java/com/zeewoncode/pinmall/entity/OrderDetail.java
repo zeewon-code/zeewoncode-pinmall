@@ -8,6 +8,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import java.io.Serializable;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -27,6 +28,12 @@ public class OrderDetail implements Serializable {
     private Integer status;
     /** 订单状态文本 */
     private String statusText;
+    /** 确认收货时间 */
+    private LocalDateTime completedAt;
+    /** 售后截止时间（仅已完成订单返回） */
+    private LocalDateTime afterSaleDeadline;
+    /** 是否已超过售后期限（仅已完成订单返回） */
+    private Boolean afterSaleExpired;
     /** 是否已评价 */
     private Boolean reviewed;
     /** 创建时间 */

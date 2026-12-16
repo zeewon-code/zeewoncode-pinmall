@@ -8,6 +8,7 @@ import com.zeewoncode.pinmall.mapper.SeckillActivityMapper;
 import com.zeewoncode.pinmall.mapper.SeckillSkuMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -32,20 +33,26 @@ public class SeckillActivityPurgeTask {
     /** 分布式锁执行器 */
     private final LockExecutor lockExecutor;
 
+    /** 确认收货后的售后期限（天），超过后订单不再需要秒杀活动记录用于退款回补 */
+    @Value("${app.order.after-sale-days:7}")
+    private int afterSaleDays;
+
     /**
      * 定时物理删除满足清理条件的秒杀活动。
-     * 条件是关联订单已全部结清且超过保留天数；通过分布式锁保证同一时刻只有一个节点执行。
+     * 条件是关联成功订单均已取消 / 关闭或已完成且超过售后期限，且活动结束超过保留天数；
+     * 通过分布式锁保证同一时刻只有一个节点执行。
      */
     @Scheduled(cron = "${app.seckill.purge-cron:0 30 3 * * ?}")
     public void purgeDeleted() {
         int retentionDays = Math.max(0, properties.getPurgeRetentionDays());
+        int afterSale = Math.max(0, afterSaleDays);
         lockExecutor.tryRun(
                 LockKeys.task("seckill-activity-purge"),
                 0,
                 10 * 60_000L,
                 () -> {
                     for (SeckillActivity activity
-                            : activityMapper.selectPurgeable(retentionDays, BATCH_SIZE)) {
+                            : activityMapper.selectPurgeable(retentionDays, afterSale, BATCH_SIZE)) {
                         purge(activity);
                     }
                 });

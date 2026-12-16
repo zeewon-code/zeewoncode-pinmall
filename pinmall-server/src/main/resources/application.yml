@@ -102,6 +102,8 @@ app:
   order:
     auto-receive-days: 7
     auto-receive-batch-size: 100
+    # 确认收货后的售后期限（天），超过后不能再发起新的退货退款申请
+    after-sale-days: ${AFTER_SALE_DAYS:7}
   seckill:
     # true：走 RabbitMQ 异步下单（需启动 MQ）；false：同步下单，便于本地调试
     mq-enabled: ${SECKILL_MQ_ENABLED:false}
