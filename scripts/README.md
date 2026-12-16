@@ -12,6 +12,7 @@
 ## 使用前提
 
 - 后端已启动（8080），前端非必需；Docker Compose 部署时后端未映射到宿主机，请加 `-Base http://localhost/api`（由 web 容器的 Nginx 转发）
+- Nginx 层按客户端 IP 分接口限流（普通接口 30r/s、登录注册 20r/min、验证码 10r/min、秒杀下单 10r/s），超出返回 HTTP 429；通过 Nginx 跑高并发脚本时出现 429 属于限流预期，压测或全量并发验证建议直接指向后端 8080
 - 已存在测试数据：买家 `13900000001/123456`、商家 `13900000003/123456`、管理员 `13900000009/123456`（如账号不同用参数覆盖）
 - `regression.ps1` / `concurrency.ps1` 需要默认收货地址（默认 `AddressId=8`）与指定 SKU（默认 `SkuId=117`，测试智能电视绿色规格）
 - `concurrency.ps1` 的库存用例需要本机 `mysql` 命令行，目标库通过 `-DbHost` / `-DbPort` / `-DbUser` / `-DbPass` 指定；Docker 环境为 `-DbPort 3307`

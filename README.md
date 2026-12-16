@@ -91,7 +91,7 @@
 ### 管理端（`/admin`）
 
 - 平台看板与退款运营看板
-- 用户管理、店铺管理（开店申请审核）、分类管理
+- 用户管理、店铺管理（开店申请审核）、分类管理（新增校验父分类存在，仅支持两级）
 - 商品监督、订单与退款监管
 - 拼团监控、优惠券管理、评价监管
 - 秒杀看板：全平台活动、参与商家、库存、成功订单与成交金额（只读）
@@ -100,7 +100,7 @@
 
 - Redis 缓存：分类树、首页商品列表、商品详情，支持互斥重建与防穿透 / 雪崩
 - 鉴权缓存：用户状态与角色缓存到 Redis（TTL 5 分钟），冻结 / 解冻、开店升级时主动失效，兼顾鉴权性能与冻结即时生效
-- 秒杀链路：requestId 幂等返回、Redis Lua 原子预扣、MySQL 条件扣减、RabbitMQ 异步下单、失败补偿、超时 / 取消 / 退款库存回补、库存对账、秒杀库存与普通 SKU 库存物理独立
+- 秒杀链路：requestId 幂等返回、Redis Lua 原子预扣、MySQL 条件扣减、RabbitMQ 异步下单与有限重试、失败补偿、超时 / 取消 / 退款库存回补、库存对账、秒杀库存与普通 SKU 库存物理独立
 - 拼团链路：支付成功后才占用名额，满员成团；未成团、超时、团长取消或商家停用活动时自动失败并原路退款、回补库存与优惠券
 - 退款物流：买家寄回后生成退货物流轨迹，买家和商家均可查看
 - 运费规则：SPU 级包邮或固定运费；同店铺订单全部包邮免运费，存在不包邮商品时取最高运费
@@ -109,7 +109,12 @@
 - 本地文件上传与静态资源访问
 - 统一响应结构、全局异常处理、参数校验
 - 余额账户与流水（支付、退款、充值）
-- 可观测性：请求 traceId、健康检查、Prometheus 指标（HTTP QPS / P95 / 5xx、缓存命中率、秒杀结果、JVM）
+- 可观测性：请求 traceId、健康检查、Prometheus 指标（HTTP QPS / P95 / 5xx、缓存命中率、秒杀结果、秒杀重试结果、死信队列深度、库存对账不一致、JVM）及告警规则
+- SQL 治理：Druid StatFilter 统计慢 SQL（阈值 1000ms，合并参数化 SQL 并输出日志），MyBatis SQL 日志默认走 slf4j 不打印全量 SQL；订单 / 退款 / 评价 / 商品 / 拼团核心查询配置联合索引并清理被前缀覆盖的冗余单列索引
+- 秒杀 Redis 兜底：限流或库存预扣阶段 Redis 异常时返回秒杀系统繁忙错误码（4106）并记录指标，预扣结果未知时不主动回滚，由对账任务兜底
+- 多维度限流：Nginx 按 IP 分接口限流（普通接口 30r/s、登录注册 20r/min、验证码 10r/min、秒杀下单 10r/s，超出返回 HTTP 429 JSON）；应用层秒杀下单为「接口全局阈值（默认 100 次/秒）+ 单用户 5 秒间隔」双层限流
+- 消息可靠性：发布确认 + 消费未知异常有限重试（延迟 1s / 5s / 15s，最多 3 次，依靠 requestId 幂等不重复下单）+ 重试耗尽或重投失败后回滚补偿并转入死信队列；业务异常与售罄不重试直接失败
+- 运维配置：Docker Compose 各服务统一 json-file 日志轮转（单文件 10MB、最多 3 个），server / web 配置健康检查且 web 等待 server 健康后启动；Prometheus 内置告警规则覆盖服务宕机、5xx 比例、P95 延迟、秒杀系统错误 / 重试耗尽 / 死信积压 / 库存不一致、JVM 堆与缓存命中率
 
 ## 项目结构
 
@@ -232,6 +237,12 @@ SQL
 
 同样若报 `Duplicate column name` 说明已存在，直接跳过即可。重复执行 `deploy/mysql/init/03-seckill.sql` 也会自动补齐该列。
 
+索引治理脚本 `deploy/mysql/init/04-index-governance.sql` 可重复执行，会自动补齐联合索引并清理被前缀覆盖的旧单列索引，已有部署升级时执行：
+
+```bash
+docker exec -i pinmall-mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" --default-character-set=utf8mb4 pinmall' < deploy/mysql/init/04-index-governance.sql
+```
+
 ### 方式二：本地开发
 
 #### 1. 初始化数据库
@@ -261,6 +272,7 @@ mysql -uroot -p pinmall -e "source deploy/mysql/init/03-seckill.sql"
 | `RABBITMQ_USERNAME` / `RABBITMQ_PASSWORD` | RabbitMQ 账号 | `pinmall` / `123456` |
 | `RABBITMQ_VHOST` | RabbitMQ 虚拟主机 | `/` |
 | `SECKILL_MQ_ENABLED` | 秒杀异步模式开关 | `false`（本地默认同步） |
+| `SECKILL_GLOBAL_RATE_LIMIT` | 秒杀下单接口全局限流（次/秒） | `100` |
 | `JWT_SECRET` | JWT 密钥 | 内置开发密钥 |
 | `JWT_EXPIRE_TIME` | JWT 有效期（毫秒） | `7200000` |
 | `UPLOAD_DIR` | 上传目录 | `D:/Data/JAVA/pinmall/data/uploads` |
@@ -419,15 +431,20 @@ powershell -ExecutionPolicy Bypass -File scripts/load-test.ps1 `
 - 请求链路：每个请求自动生成 `X-Request-Id`，日志格式中输出 `traceId`；秒杀 MQ 消费日志使用 `mq-<requestId>` 延续链路。
 - 业务指标：
   - `pinmall_cache_operations_total`：缓存 get / set / delete 结果，可按 `op`、`result` 聚合命中率。
-  - `pinmall_seckill_requests_total`：秒杀请求结果（accepted、rate_limited、sold_out 等）。
+  - `pinmall_seckill_requests_total`：秒杀请求结果（accepted、rate_limited、sold_out、system_error 等）。
+  - `pinmall_seckill_retry_total`：秒杀消费重试结果（`requeued` 已投递延迟重试、`publish_failed` 重投失败、`exhausted` 重试耗尽）。
+  - `pinmall_seckill_dlq_messages`：秒杀死信队列当前积压消息数（每 30 秒采样）。
+  - `pinmall_seckill_stock_mismatch`：最近一次对账发现不一致的秒杀 SKU 数量。
   - `http_server_requests_*`：HTTP QPS、P95、5xx 比例。
+  - `jvm_memory_used_bytes` / `jvm_memory_max_bytes`：JVM 堆内存使用情况。
+- 告警规则：`deploy/monitoring/alerts.yml`，随 Prometheus 启动自动加载，覆盖服务宕机、HTTP 5xx 比例、P95 延迟、秒杀系统错误占比、重试耗尽 / 重投失败、死信队列积压、库存对账不一致、JVM 堆内存与缓存命中率。
 - 监控栈为可选 profile，Prometheus 与 Grafana 仅绑定 `127.0.0.1`：
 
 ```powershell
 docker compose --profile monitoring up -d
 ```
 
-- Prometheus：`http://127.0.0.1:9090`
+- Prometheus：`http://127.0.0.1:9090`（`/alerts` 查看告警规则与触发状态）
 - Grafana：`http://127.0.0.1:3000`，默认看板「PinMall 业务与性能概览」，账号密码见 `.env` 中的 `GRAFANA_ADMIN_USER` / `GRAFANA_ADMIN_PASSWORD`
 
 ## 说明
@@ -445,6 +462,7 @@ docker compose --profile monitoring up -d
 - 售后期从订单确认收货时间（`orders.completed_at`，手动与自动确认收货均会写入，历史数据缺失时回退用下单时间）起算，默认 7 天（`app.order.after-sale-days` / 环境变量 `AFTER_SALE_DAYS`）；已完成订单超过售后期限后后端拒绝新的退货退款申请，详情页隐藏申请入口并展示售后期限；待发货、待成团、待收货订单不受此期限限制，已提交的退款申请也不受影响。
 - 资源归属校验：收货地址、购物车条目的修改 / 勾选 / 删除以及团长取消拼团均按当前登录用户校验归属，越权操作会被拒绝（购物车返回 3001 / 3003 / 3004，地址返回 1101，非团长取消拼团返回 403）。
 - 结算预览与提交订单均校验所选优惠券状态：已使用返回 4005、已过期返回 4007（含已领取但券有效期已过、定时任务尚未标记为过期的情况），不会出现服务端异常；退款申请提交后会向商家推送站内通知。
+- 分类管理仅支持两级：新增分类 `parentId=0` 创建一级分类，`parentId>0` 时父分类必须存在且为一级分类；父分类不存在返回业务码 2201，在二级分类下继续新增返回 400。
 - 秒杀每人限购固定 1 件：下单链路按「用户 + 秒杀 SKU」去重，同一用户同一规格只能抢 1 件，商家端不提供限购份数配置。
 - 秒杀库存在活动创建 / 启用时从普通 SKU 库存中划走，两套库存相互独立，避免活动期间普通售卖抢占导致「抢到却下单失败」；秒杀订单支付时不会再次扣减普通 SKU 库存；停用、编辑或活动结束时会归还未售出的部分。
 - 商家删除秒杀活动为逻辑删除（`seckill_activity.deleted_flag`）：仅已停用的活动可删除，删除后商家端与买家端都不再展示，但活动与秒杀商品记录保留，保证历史订单退款时仍能回补普通 SKU 库存；关联成功订单均已取消 / 关闭或已完成且超过售后期限，且活动结束超过 `app.seckill.purge-retention-days`（默认 30 天）后由定时任务物理清理。

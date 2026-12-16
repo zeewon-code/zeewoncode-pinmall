@@ -1,0 +1,117 @@
+groups:
+  - name: pinmall-http
+    rules:
+      - alert: PinMallServiceDown
+        expr: up{job="pinmall-server"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "PinMall 服务不可用"
+          description: "Prometheus 已连续 1 分钟无法抓取 server 指标（up=0），请检查 pinmall-server 容器与端口"
+
+      - alert: PinMallHighHttp5xxRate
+        expr: |
+          sum(rate(http_server_requests_seconds_count{status=~"5.."}[5m]))
+            /
+          clamp_min(sum(rate(http_server_requests_seconds_count[5m])), 0.001)
+            > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "HTTP 5xx 比例超过 5%"
+          description: "最近 5 分钟 HTTP 5xx 错误占比 {{ $value | humanizePercentage }}"
+
+      - alert: PinMallHighHttpP95Latency
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(http_server_requests_seconds_bucket[5m]))
+          ) > 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "HTTP P95 延迟超过 1 秒"
+          description: "最近 5 分钟 HTTP P95 延迟为 {{ $value | humanizeDuration }}"
+
+  - name: pinmall-seckill
+    rules:
+      - alert: PinMallSeckillSystemError
+        expr: |
+          (
+            sum(rate(pinmall_seckill_requests_total{result="system_error"}[5m]))
+              /
+            clamp_min(sum(rate(pinmall_seckill_requests_total[5m])), 0.001)
+              > 0.1
+          )
+          and sum(rate(pinmall_seckill_requests_total[5m])) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "秒杀系统错误占比超过 10%"
+          description: "最近 5 分钟秒杀请求 system_error 占比 {{ $value | humanizePercentage }}，请检查 Redis / RabbitMQ 依赖"
+
+      - alert: PinMallSeckillRetryExhausted
+        expr: sum(rate(pinmall_seckill_retry_total{result=~"exhausted|publish_failed"}[5m])) > 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "秒杀消息重试耗尽或重投失败"
+          description: "最近 5 分钟存在消费重试耗尽或重试投递失败的消息，请检查死信队列与消费者日志"
+
+      - alert: PinMallSeckillDlqNotEmpty
+        expr: pinmall_seckill_dlq_messages > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "秒杀死信队列存在积压消息"
+          description: "秒杀死信队列当前有 {{ $value }} 条消息，请人工排查或重放"
+
+      - alert: PinMallSeckillStockMismatch
+        expr: pinmall_seckill_stock_mismatch > 0
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "秒杀库存对账不一致"
+          description: "最近一次对账发现 {{ $value }} 个秒杀 SKU 的 Redis 库存与数据库期望值不一致，请人工核对后修复并清理缓存"
+
+  - name: pinmall-jvm-cache
+    rules:
+      - alert: PinMallJvmHeapHigh
+        expr: |
+          (
+            sum(jvm_memory_used_bytes{area="heap"})
+              /
+            clamp_min(sum(jvm_memory_max_bytes{area="heap"}), 1)
+              > 0.85
+          )
+          and sum(jvm_memory_max_bytes{area="heap"}) > 0
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "JVM 堆内存使用率超过 85%"
+          description: "最近 10 分钟 JVM 堆内存使用率持续为 {{ $value | humanizePercentage }}"
+
+      - alert: PinMallCacheHitRateLow
+        expr: |
+          (
+            sum(rate(pinmall_cache_operations_total{op="get",result="hit"}[5m]))
+              /
+            clamp_min(
+              sum(rate(pinmall_cache_operations_total{op="get",result=~"hit|miss"}[5m])),
+              0.001
+            ) < 0.5
+          )
+          and sum(rate(pinmall_cache_operations_total{op="get",result=~"hit|miss"}[5m])) > 0.1
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "缓存命中率低于 50%"
+          description: "最近 5 分钟缓存命中率为 {{ $value | humanizePercentage }}，请检查缓存是否被异常清除或大量未命中"
