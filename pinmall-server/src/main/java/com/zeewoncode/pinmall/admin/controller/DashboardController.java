@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/a/dashboard")
 @Slf4j
 public class DashboardController {
+    /** 平台看板业务 */
     @Autowired
     private DashboardService dashboardService;
 

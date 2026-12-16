@@ -9,6 +9,7 @@ import lombok.Data;
 @Data
 public class SeckillStatusDTO {
 
+    /** 秒杀活动状态 */
     @NotNull(message = "状态不能为空")
     private Integer status;
 }

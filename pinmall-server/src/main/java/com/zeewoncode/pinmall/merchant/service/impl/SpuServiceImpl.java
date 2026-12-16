@@ -25,19 +25,28 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 
+/**
+ * 商家商品管理业务实现
+ */
 @Service
 public class SpuServiceImpl implements SpuService {
 
+    /** 店铺数据访问 */
     @Autowired
     private MerchantMapper merchantMapper;
+    /** 商品数据访问 */
     @Autowired
     private SpuMapper spuMapper;
+    /** 商品规格数据访问 */
     @Autowired
     private SkuMapper skuMapper;
+    /** 拼团活动数据访问 */
     @Autowired
     private GrouponMapper grouponMapper;
+    /** 商品类目数据访问 */
     @Autowired
     private CategoryMapper categoryMapper;
+    /** 缓存客户端 */
     @Autowired
     private CacheClient cacheClient;
 

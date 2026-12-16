@@ -23,6 +23,7 @@ import java.util.List;
 @Slf4j
 public class CouponController {
 
+    /** 优惠券服务 */
     @Autowired
     private com.zeewoncode.pinmall.buyer.service.CouponService couponService;
 

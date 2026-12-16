@@ -2,6 +2,9 @@ package com.zeewoncode.pinmall.storage;
 
 import org.springframework.web.multipart.MultipartFile;
 
+/**
+ * 文件存储业务接口
+ */
 public interface FileStorageService {
 
     /**

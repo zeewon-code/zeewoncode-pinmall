@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/a/users")
 public class UserController {
 
+    /** 用户管理业务 */
     @Autowired
     private com.zeewoncode.pinmall.admin.service.UserService userService;
 

@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.*;
 @Slf4j
 public class ReviewController {
 
+    /** 商品评价服务 */
     @Autowired
     private com.zeewoncode.pinmall.buyer.service.ReviewService reviewService;
 

@@ -21,8 +21,11 @@ import java.time.LocalDateTime;
 @RequiredArgsConstructor
 public class RefundTrackTask {
 
+    /** 退款单数据访问 */
     private final RefundMapper refundMapper;
+    /** 退款物流轨迹数据访问 */
     private final RefundTrackMapper refundTrackMapper;
+    /** 分布式锁执行器 */
     private final LockExecutor lockExecutor;
 
     /**
@@ -54,6 +57,15 @@ public class RefundTrackTask {
                 });
     }
 
+    /**
+     * 写入一条退货物流轨迹。
+     * 依赖唯一键做幂等插入，已存在同一节点时不会重复写入；单条写入异常只记录日志，不中断任务。
+     *
+     * @param refund     退货单
+     * @param status     轨迹状态（2 运输中、3 派送中）
+     * @param description 轨迹描述文案
+     * @param happenedAt 轨迹发生时间
+     */
     private void insertTrack(Refund refund, int status, String description, LocalDateTime happenedAt) {
         try {
             int inserted = refundTrackMapper.insertIgnore(RefundTrack.builder()

@@ -35,26 +35,54 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * C 端秒杀服务：活动浏览、秒杀下单与结果查询
+ * <p>下单链路：校验活动有效性 → 用户维度限流 → Redis 原子预扣库存/去重 →
+ * 发送 MQ 消息（未开启 MQ 时同步落库）；扣减成功后才返回排队中，失败会回滚 Redis 名额</p>
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class SeckillServiceImpl implements SeckillService {
 
+    /** 秒杀活动数据访问 */
     private final SeckillActivityMapper activityMapper;
+    /** 秒杀 SKU 数据访问 */
     private final SeckillSkuMapper seckillSkuMapper;
+    /** 秒杀订单数据访问 */
     private final SeckillOrderMapper seckillOrderMapper;
+    /** 秒杀库存服务 */
     private final SeckillStockService stockService;
+    /** 秒杀订单服务 */
     private final SeckillOrderService orderService;
+    /** 秒杀结果缓存 */
     private final SeckillResultCache resultCache;
+    /** 秒杀配置参数 */
     private final SeckillProperties properties;
+    /** 秒杀订单消息生产者提供者，未开启 MQ 时为空 */
     private final ObjectProvider<SeckillOrderProducer> producerProvider;
+    /** Redisson 客户端，用于分布式限流 */
     private final RedissonClient redissonClient;
+    /** 指标注册表，用于上报秒杀监控指标 */
     private final MeterRegistry meterRegistry;
 
+    /**
+     * 记录秒杀请求次数指标，按结果打标签便于监控各失败原因占比
+     *
+     * @param result 结果标签：accepted、invalid、rate_limited、already_claimed、sold_out、
+     *               business_error、system_error
+     */
     private void countSeckill(String result) {
         meterRegistry.counter("pinmall.seckill.requests", "result", result).increment();
     }
 
+    /**
+     * 查询秒杀活动列表
+     * <p>只返回可见活动（活动启用且店铺未关闭），列表场景不校验启用状态，
+     * 由 phase 字段区分未开始/进行中/已结束/已禁用</p>
+     *
+     * @return 秒杀活动列表
+     */
     @Override
     public List<SeckillActivityVO> listActivities() {
         List<SeckillActivityVO> result = new ArrayList<>();
@@ -64,6 +92,13 @@ public class SeckillServiceImpl implements SeckillService {
         return result;
     }
 
+    /**
+     * 查询秒杀活动详情
+     * <p>活动不存在或所属店铺已关闭时抛出 SECKILL_NOT_EXIST；已禁用活动同样不可访问</p>
+     *
+     * @param activityId 秒杀活动 ID
+     * @return 秒杀活动详情，SKU 库存取自 Redis 实时值
+     */
     @Override
     public SeckillActivityVO getActivity(Long activityId) {
         SeckillActivity activity = activityMapper.selectVisibleById(activityId);
@@ -73,6 +108,16 @@ public class SeckillServiceImpl implements SeckillService {
         return buildActivity(activity, true);
     }
 
+    /**
+     * 秒杀下单
+     * <p>资格校验：秒杀 SKU 存在、活动可见且启用、当前时间在活动起止时间内；
+     * 同一用户按配置间隔限流；Redis 预扣为原子操作，同一用户重复抢购或库存不足会直接失败；
+     * 入库环节异常时回滚预扣名额，保证库存不被吞掉</p>
+     *
+     * @param dto    秒杀请求参数，含秒杀 SKU ID 与幂等请求号
+     * @param userId 当前用户 ID
+     * @return 排队中的秒杀结果，最终结果需通过 getResult 轮询
+     */
     @Override
     public SeckillResultVO seckill(SeckillRequestDTO dto, Long userId) {
         SeckillSku sku = seckillSkuMapper.selectById(dto.getSeckillSkuId());
@@ -140,6 +185,15 @@ public class SeckillServiceImpl implements SeckillService {
         return SeckillResultVO.queued(dto.getRequestId());
     }
 
+    /**
+     * 查询秒杀下单结果
+     * <p>优先读缓存，未命中则查秒杀订单表并回写缓存；秒杀订单状态 1=成功、2=失败、
+     * 其它按排队中返回；只允许查询自己的请求，越权返回 FORBIDDEN</p>
+     *
+     * @param requestId 秒杀请求号
+     * @param userId    当前用户 ID
+     * @return 秒杀结果
+     */
     @Override
     public SeckillResultVO getResult(String requestId, Long userId) {
         SeckillResultVO cached = resultCache.get(requestId);
@@ -169,12 +223,25 @@ public class SeckillServiceImpl implements SeckillService {
         return result;
     }
 
+    /**
+     * 校验秒杀结果归属，防止越权查看他人秒杀结果
+     *
+     * @param result 缓存中的秒杀结果
+     * @param userId 当前用户 ID
+     */
     private void checkOwner(SeckillResultVO result, Long userId) {
         if (result.getUserId() != null && !result.getUserId().equals(userId)) {
             throw new BaseException(ErrorCode.FORBIDDEN);
         }
     }
 
+    /**
+     * 校验活动是否可参与秒杀
+     * <p>依次校验：活动非空 → 状态为启用 → 未早于开始时间 → 未晚于结束时间，
+     * 任一不满足抛出对应业务异常</p>
+     *
+     * @param activity 秒杀活动
+     */
     private void validateActivity(SeckillActivity activity) {
         if (activity == null) {
             throw new BaseException(ErrorCode.SECKILL_NOT_EXIST);
@@ -191,6 +258,15 @@ public class SeckillServiceImpl implements SeckillService {
         }
     }
 
+    /**
+     * 组装秒杀活动 VO
+     * <p>库存与已售数量取自 Redis 实时值（而非数据库），保证前端展示与抢购名额一致；
+     * checkStatus=true 时（详情场景）额外校验活动必须为启用状态</p>
+     *
+     * @param activity    秒杀活动
+     * @param checkStatus 是否校验活动启用状态
+     * @return 秒杀活动 VO
+     */
     private SeckillActivityVO buildActivity(SeckillActivity activity, boolean checkStatus) {
         if (checkStatus && !Integer.valueOf(1).equals(activity.getStatus())) {
             throw new BaseException(ErrorCode.SECKILL_ACTIVITY_DISABLED);
@@ -214,6 +290,14 @@ public class SeckillServiceImpl implements SeckillService {
                 .build();
     }
 
+    /**
+     * 计算活动所处阶段
+     * <p>状态非启用时为 DISABLED；启用状态下按服务器时间与起止时间比较，
+     * 依次返回 NOT_STARTED / ENDED / ONGOING</p>
+     *
+     * @param activity 秒杀活动
+     * @return 阶段标识：DISABLED、NOT_STARTED、ONGOING、ENDED
+     */
     private String phaseOf(SeckillActivity activity) {
         if (!Integer.valueOf(1).equals(activity.getStatus())) {
             return "DISABLED";

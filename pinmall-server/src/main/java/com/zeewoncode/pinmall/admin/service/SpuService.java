@@ -6,6 +6,9 @@ import com.zeewoncode.pinmall.result.PageResult;
 
 
 
+/**
+ * 平台商品监督业务接口
+ */
 public interface SpuService {
 
     /**

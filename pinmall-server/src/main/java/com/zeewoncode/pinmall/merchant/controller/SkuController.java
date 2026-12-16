@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.*;
 @Slf4j
 public class SkuController {
 
+    /** 商品规格业务 */
     @Autowired
     private com.zeewoncode.pinmall.merchant.service.SkuService skuService;
 

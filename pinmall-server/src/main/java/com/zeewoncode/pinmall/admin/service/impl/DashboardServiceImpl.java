@@ -29,17 +29,25 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * 管理端数据看板服务：提供平台概览与退款看板，全部为只读统计，不做数据写入
+ */
 @Service
 public class DashboardServiceImpl implements DashboardService {
 
+    /** 用户数据访问 */
     @Autowired
     private UserMapper userMapper;
+    /** 商家数据访问 */
     @Autowired
     private MerchantMapper merchantMapper;
+    /** 商品数据访问 */
     @Autowired
     private SpuMapper spuMapper;
+    /** 订单数据访问 */
     @Autowired
     private OrderMapper orderMapper;
+    /** 退款单数据访问 */
     @Autowired
     private RefundMapper refundMapper;
 
@@ -107,6 +115,13 @@ public class DashboardServiceImpl implements DashboardService {
         return adminDashboard;
     }
 
+    /**
+     * 获取退款看板数据
+     * <p>汇总退款单总量与金额、近 7 天退款趋势、状态分布以及退款金额 Top5 商家；
+     * 趋势缺失日期与缺失状态均补 0，保证前端图表横轴完整</p>
+     *
+     * @return 退款看板数据
+     */
     @Override
     public RefundDashboardVO getRefundDashboardData() {
         RefundSummaryVO summary = refundMapper.selectRefundSummary();
@@ -181,7 +196,9 @@ public class DashboardServiceImpl implements DashboardService {
         CLOSED_TIMEOUT(5, "已关闭(超时)"),
         WAIT_GROUPON(6, "待成团");
 
+        /** 状态编码 */
         private final Integer code;
+        /** 状态描述 */
         private final String desc;
 
         OrderStatusEnum(Integer code, String desc) {

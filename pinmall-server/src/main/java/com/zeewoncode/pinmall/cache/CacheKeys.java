@@ -5,7 +5,9 @@ package com.zeewoncode.pinmall.cache;
  */
 public final class CacheKeys {
 
+    /** 缓存 key 统一前缀 */
     private static final String CACHE_PREFIX = "pinmall:cache:";
+    /** 缓存互斥锁 key 统一前缀 */
     private static final String LOCK_PREFIX = "pinmall:lock:";
 
     /** 分类树 */
@@ -22,6 +24,12 @@ public final class CacheKeys {
         return CACHE_PREFIX + "user:auth:" + userId;
     }
 
+    /**
+     * 商品详情缓存 key
+     *
+     * @param spuId 商品 SPU 主键
+     * @return 完整缓存 key
+     */
     public static String spuDetail(Long spuId) {
         return SPU_DETAIL_PREFIX + spuId;
     }

@@ -7,6 +7,9 @@ import com.zeewoncode.pinmall.vo.RefundVO;
 
 import java.util.List;
 
+/**
+ * 商家退款处理业务接口
+ */
 public interface RefundService {
     /**
      * 商家退款列表

@@ -21,16 +21,23 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
+/**
+ * 平台用户管理业务实现
+ */
 @Service
 @Slf4j
 public class UserServiceImpl implements UserService {
 
+    /** 用户数据访问 */
     @Autowired
     private UserMapper userMapper;
+    /** 商家数据访问 */
     @Autowired
     private MerchantMapper merchantMapper;
+    /** 商家缓存清理器 */
     @Autowired
     private MerchantCacheEvictor merchantCacheEvictor;
+    /** 用户认证缓存服务 */
     @Autowired
     private UserAuthCacheService userAuthCacheService;
 

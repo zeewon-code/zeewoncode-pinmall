@@ -17,11 +17,19 @@ import java.time.Duration;
 @RequiredArgsConstructor
 public class SeckillResultCache {
 
+    /** 结果缓存有效期 */
     private static final Duration TTL = Duration.ofMinutes(10);
 
+    /** Redis 模板 */
     private final StringRedisTemplate redisTemplate;
+    /** JSON 序列化工具 */
     private final ObjectMapper objectMapper;
 
+    /**
+     * 写入秒杀结果，TTL 10 分钟，供前端轮询读取
+     *
+     * @param result 秒杀结果视图对象
+     */
     public void save(SeckillResultVO result) {
         try {
             redisTemplate.opsForValue().set(
@@ -33,6 +41,12 @@ public class SeckillResultCache {
         }
     }
 
+    /**
+     * 按请求 ID 读取秒杀结果
+     *
+     * @param requestId 秒杀请求 ID
+     * @return 秒杀结果，未生成或读取失败返回 null
+     */
     public SeckillResultVO get(String requestId) {
         try {
             String json = redisTemplate.opsForValue()
@@ -47,6 +61,11 @@ public class SeckillResultCache {
         }
     }
 
+    /**
+     * 删除秒杀结果缓存
+     *
+     * @param requestId 秒杀请求 ID
+     */
     public void delete(String requestId) {
         try {
             redisTemplate.delete(SeckillKeys.result(requestId));

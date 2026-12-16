@@ -10,6 +10,9 @@ import java.math.RoundingMode;
  */
 public final class RefundAmountCalculator {
 
+    /**
+     * 工具类禁止实例化。
+     */
     private RefundAmountCalculator() {
     }
 

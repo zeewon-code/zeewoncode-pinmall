@@ -19,8 +19,17 @@ import java.io.IOException;
 @RequiredArgsConstructor
 public class JsonAuthenticationEntryPoint implements AuthenticationEntryPoint {
 
+    /** JSON 序列化工具 */
     private final ObjectMapper objectMapper;
 
+    /**
+     * 未认证时返回 JSON 格式的 401 响应
+     *
+     * @param request       当前请求
+     * @param response      当前响应
+     * @param authException 认证异常
+     * @throws IOException 写出响应体失败时抛出
+     */
     @Override
     public void commence(HttpServletRequest request,
                          HttpServletResponse response,

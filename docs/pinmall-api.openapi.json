@@ -2522,7 +2522,7 @@
       "post": {
         "summary": "模拟支付（MOCK渠道）",
         "deprecated": false,
-        "description": "先检查待付款时间是否过期（now() > createAt + 30min），订单状态改成5 ; 不过期：写 payment(status=1) → 订单置1待发货 → 真实扣库存 stock-=qty, locked_stock-=qty → 核销优惠券。",
+        "description": "先检查待付款时间是否过期（now() > createdAt + 15min）：已过期则立即关闭订单（状态置5，释放预占库存、回补秒杀库存与购买资格、退还优惠券）并返回支付超时错误；未过期：写 payment(status=1) → 订单置1待发货（拼团订单置6待成团）→ 普通/拼团订单扣减库存 stock-=qty、locked_stock-=qty（秒杀订单库存在活动创建时已从普通 SKU 划走，支付时不再扣减普通库存）。",
         "operationId": "payOrder",
         "tags": [
           "C端-订单交易"
@@ -2594,7 +2594,7 @@
       "post": {
         "summary": "批量支付订单（按店铺拆单后一次支付）",
         "deprecated": false,
-        "description": "传入一次结算生成的多个子订单ID，在同一个事务内逐个支付：校验订单归属/状态/是否超时 → 写 payment → 订单置1待发货 → 扣减库存。任一订单失败则全部回滚。",
+        "description": "传入一次结算生成的多个子订单ID，在同一个事务内逐个支付：校验订单归属/状态/是否超时 → 写 payment → 订单置1待发货（拼团订单置6待成团）→ 扣减库存（秒杀订单库存在活动创建时已从普通 SKU 划走，不再扣减普通库存）。任一订单失败则全部回滚；某笔订单已超时时会先独立关闭该订单并释放库存，再回滚本批次其余支付。",
         "operationId": "payOrderBatch",
         "tags": [
           "C端-订单交易"

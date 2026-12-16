@@ -8,6 +8,9 @@ import com.zeewoncode.pinmall.vo.GrouponInitiateVO;
 import com.zeewoncode.pinmall.vo.GrouponInstanceVO;
 import com.zeewoncode.pinmall.vo.GrouponJoinVO;
 
+/**
+ * 买家拼团业务接口
+ */
 public interface GrouponService {
     /**
      * 拼团发起（团长下单）

@@ -16,13 +16,13 @@ import java.math.BigDecimal;
 @AllArgsConstructor
 @Builder
 public class Sku implements Serializable {
-    private Long id;
-    private Long spuId;
+    private Long id; // 主键 ID
+    private Long spuId; // 所属商品 ID
     private String specs; //规格描述
-    private BigDecimal price;
-    private Integer stock;
+    private BigDecimal price; // 售价（元）
+    private Integer stock; // 可售库存
     private Integer lockedStock; //预占库存（下单未支付）
-    private String image;
+    private String image; // SKU 图片地址
     private Integer status; // 状态：0->禁售；1->可售
     private Integer deletedFlag; // 删除标志：0->未删除；1->已删除
 }

@@ -17,8 +17,15 @@ import java.util.List;
 @RequiredArgsConstructor
 public class LogisticsController {
 
+    /** 快递公司字典 */
     private final LogisticsCompanyCatalog catalog;
 
+    /**
+     * 查询支持的快递公司字典列表。
+     * 返回静态字典中的编码与名称，供商家发货时选择快递公司使用。
+     *
+     * @return 快递公司列表（编码 code + 名称 name）
+     */
     @GetMapping("/companies")
     public Result<List<LogisticsCompanyCatalog.LogisticsCompany>> companies() {
         return Result.success(catalog.list());

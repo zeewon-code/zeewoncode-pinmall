@@ -19,12 +19,17 @@ import org.springframework.util.StringUtils;
 
 import java.util.List;
 
+/**
+ * 管理端商家审核服务：查询店铺列表与详情，审核开店申请并推送站内通知
+ */
 @Service
 @Slf4j
 public class MerchantServiceImpl implements MerchantService {
 
+    /** 商家数据访问 */
     @Autowired
     private MerchantMapper merchantMapper;
+    /** 站内通知推送服务 */
     @Autowired
     private PushNotificationService pushNotificationService;
 
@@ -64,6 +69,13 @@ public class MerchantServiceImpl implements MerchantService {
         return merchantVO;
     }
 
+    /**
+     * 审核通过开店申请
+     * <p>校验：商家存在且未删除、当前处于待审核（auditStatus=0）状态；
+     * 通过后推送站内审核通知</p>
+     *
+     * @param merchantId 商家（店铺）ID
+     */
     @Override
     public void approveMerchant(Long merchantId) {
         Merchant merchant = merchantMapper.selectMerchantById(merchantId);
@@ -79,6 +91,14 @@ public class MerchantServiceImpl implements MerchantService {
         sendAuditNotification(merchant, true, null);
     }
 
+    /**
+     * 驳回开店申请
+     * <p>校验：商家存在且未删除、当前处于待审核（auditStatus=0）状态；
+     * 驳回原因留空时使用默认文案「资料不符合开店要求」，并将原因推送给申请人</p>
+     *
+     * @param merchantId 商家（店铺）ID
+     * @param remark     驳回原因，可为空
+     */
     @Override
     public void rejectMerchant(Long merchantId, String remark) {
         Merchant merchant = merchantMapper.selectMerchantById(merchantId);
@@ -95,6 +115,14 @@ public class MerchantServiceImpl implements MerchantService {
         sendAuditNotification(merchant, false, reason);
     }
 
+    /**
+     * 发送开店审核结果站内通知
+     * <p>通知失败只记录告警日志，不影响审核主流程</p>
+     *
+     * @param merchant 被审核的商家
+     * @param approved true=审核通过，false=审核驳回
+     * @param reason   驳回原因，审核通过时可为 null
+     */
     private void sendAuditNotification(Merchant merchant, boolean approved, String reason) {
         try {
             String title = approved ? "开店申请已通过" : "开店申请未通过";

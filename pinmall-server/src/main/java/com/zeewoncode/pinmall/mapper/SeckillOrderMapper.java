@@ -11,6 +11,9 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/**
+ * 秒杀订单数据访问接口
+ */
 @Mapper
 public interface SeckillOrderMapper {
 

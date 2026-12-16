@@ -18,6 +18,7 @@ import java.util.List;
 @Builder
 public class OrderPayBatchDTO implements Serializable {
 
+    /** 待支付的订单 ID 列表 */
     @NotEmpty(message = "订单不能为空")
     private List<Long> orderIds;
 }

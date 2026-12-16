@@ -18,14 +18,14 @@ import java.time.LocalDateTime;
 @Builder
 public class GrouponDefine implements Serializable {
 
-    private Long id;
-    private Long skuId;
-    private Long spuId;
-    private BigDecimal groupPrice;
+    private Long id; // 主键 ID
+    private Long skuId; // 参与拼团的 SKU ID
+    private Long spuId; // 参与拼团的商品 ID
+    private BigDecimal groupPrice; // 拼团价（元）
     private Integer targetCount; // 成团所需人数
     private Integer expireHours; // 成团时限
-    private LocalDateTime startTime;
-    private LocalDateTime endTime;
+    private LocalDateTime startTime; // 活动开始时间
+    private LocalDateTime endTime; // 活动结束时间
     private Integer status; // 1.启用 2.禁用
-    private LocalDateTime createdAt;
+    private LocalDateTime createdAt; // 创建时间
 }

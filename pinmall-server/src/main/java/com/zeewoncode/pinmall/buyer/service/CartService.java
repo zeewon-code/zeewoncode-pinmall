@@ -5,6 +5,9 @@ import com.zeewoncode.pinmall.dto.CartQuantityDTO;
 import com.zeewoncode.pinmall.dto.CartSelectDTO;
 import com.zeewoncode.pinmall.vo.CartVO;
 
+/**
+ * 买家购物车业务接口
+ */
 public interface CartService {
     /**
      * 查看购物车列表

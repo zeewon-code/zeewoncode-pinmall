@@ -20,13 +20,22 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class SeckillActivityPurgeTask {
 
+    /** 每批清理的活动数量 */
     private static final int BATCH_SIZE = 200;
 
+    /** 秒杀活动数据访问 */
     private final SeckillActivityMapper activityMapper;
+    /** 秒杀商品数据访问 */
     private final SeckillSkuMapper seckillSkuMapper;
+    /** 秒杀配置项 */
     private final SeckillProperties properties;
+    /** 分布式锁执行器 */
     private final LockExecutor lockExecutor;
 
+    /**
+     * 定时物理删除满足清理条件的秒杀活动。
+     * 条件是关联订单已全部结清且超过保留天数；通过分布式锁保证同一时刻只有一个节点执行。
+     */
     @Scheduled(cron = "${app.seckill.purge-cron:0 30 3 * * ?}")
     public void purgeDeleted() {
         int retentionDays = Math.max(0, properties.getPurgeRetentionDays());
@@ -42,6 +51,12 @@ public class SeckillActivityPurgeTask {
                 });
     }
 
+    /**
+     * 物理删除单个秒杀活动：先删活动下的秒杀 SKU，再删活动本身。
+     * 单个活动删除失败只记录日志，不影响同批其他活动。
+     *
+     * @param activity 待清理的秒杀活动
+     */
     private void purge(SeckillActivity activity) {
         try {
             seckillSkuMapper.deleteByActivityId(activity.getId());

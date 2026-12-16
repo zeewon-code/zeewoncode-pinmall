@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.*;
 @Slf4j
 public class FavoriteController {
 
+    /** 商品收藏服务 */
     @Autowired
     private com.zeewoncode.pinmall.buyer.service.FavoriteService favoriteService;
 

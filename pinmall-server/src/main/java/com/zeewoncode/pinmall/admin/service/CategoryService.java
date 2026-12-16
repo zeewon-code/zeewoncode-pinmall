@@ -6,6 +6,9 @@ import com.zeewoncode.pinmall.vo.CategoryAdminNode;
 
 import java.util.List;
 
+/**
+ * 平台分类管理业务接口
+ */
 public interface CategoryService {
     /**
      * 获取分类树

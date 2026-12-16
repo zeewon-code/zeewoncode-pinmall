@@ -19,11 +19,19 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class SeckillStockReleaseTask {
 
+    /** 秒杀商品数据访问 */
     private final SeckillSkuMapper seckillSkuMapper;
+    /** 商品 SKU 数据访问 */
     private final SkuMapper skuMapper;
+    /** 秒杀库存缓存服务 */
     private final SeckillStockService stockService;
+    /** 分布式锁执行器 */
     private final LockExecutor lockExecutor;
 
+    /**
+     * 定时扫描已结束且仍有预留库存的秒杀 SKU，把未售出部分归还普通库存。
+     * 通过分布式锁避免多实例重复执行。
+     */
     @Scheduled(fixedDelay = 5 * 60_000L)
     public void releaseExpired() {
         lockExecutor.tryRun(
@@ -37,6 +45,12 @@ public class SeckillStockReleaseTask {
                 });
     }
 
+    /**
+     * 归还单个秒杀 SKU 的剩余预留库存：剩余量加回普通 SKU、清零预留标记并清除缓存。
+     * 单个失败只记录日志，下次任务会继续重试。
+     *
+     * @param seckillSku 已结束的秒杀 SKU
+     */
     private void release(SeckillSku seckillSku) {
         Integer remaining = seckillSku.getAvailableStock();
         try {

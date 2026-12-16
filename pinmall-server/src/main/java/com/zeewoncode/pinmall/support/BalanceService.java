@@ -20,16 +20,25 @@ import java.time.LocalDateTime;
 @RequiredArgsConstructor
 public class BalanceService {
 
+    /** 变动类型：充值 */
     public static final int TYPE_RECHARGE = 1;
+    /** 变动类型：支付 */
     public static final int TYPE_PAY = 2;
+    /** 变动类型：退款 */
     public static final int TYPE_REFUND = 3;
+    /** 变动类型：拼团失败退款 */
     public static final int TYPE_GROUPON_REFUND = 4;
 
+    /** 关联业务：订单 */
     public static final int BIZ_ORDER = 1;
+    /** 关联业务：退款 */
     public static final int BIZ_REFUND = 2;
+    /** 关联业务：拼团 */
     public static final int BIZ_GROUPON = 3;
 
+    /** 用户数据访问 */
     private final UserMapper userMapper;
+    /** 余额流水数据访问 */
     private final BalanceLogMapper balanceLogMapper;
 
     /**
@@ -59,6 +68,18 @@ public class BalanceService {
         insertLog(userId, type, money, balanceAfter, bizType, bizId, remark);
     }
 
+    /**
+     * 写入一条余额变动流水，金额带符号（扣减为负数），并记录变动后余额。
+     * 流水写入失败会抛业务异常，与余额变更同事务一起回滚。
+     *
+     * @param userId       用户 ID
+     * @param type         变动类型（充值/支付/退款/拼团退款）
+     * @param amount       变动金额，扣减传负数
+     * @param balanceAfter 变动后的余额快照
+     * @param bizType      关联业务类型
+     * @param bizId        关联业务 ID
+     * @param remark       备注文案
+     */
     private void insertLog(Long userId, int type, BigDecimal amount, BigDecimal balanceAfter,
                            Integer bizType, Long bizId, String remark) {
         BalanceLog log = BalanceLog.builder()

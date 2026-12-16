@@ -20,13 +20,19 @@ import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
+/**
+ * 平台分类管理业务实现
+ */
 @Service
 public class CategoryServiceImpl implements CategoryService {
 
+    /** 分类数据访问 */
     @Autowired
     private CategoryMapper categoryMapper;
+    /** 商品数据访问 */
     @Autowired
     private SpuMapper spuMapper;
+    /** 缓存客户端 */
     @Autowired
     private CacheClient cacheClient;
 

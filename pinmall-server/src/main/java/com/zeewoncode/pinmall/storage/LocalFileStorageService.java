@@ -17,16 +17,28 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 
+/**
+ * 本地磁盘文件存储实现：按 场景 / 日期 分目录保存图片，并返回可访问的相对 URL
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class LocalFileStorageService implements FileStorageService {
 
+    /** 允许上传的业务场景集合 */
     private static final Set<String> ALLOWED_SCENES =
             Set.of("review", "product", "sku", "shop", "avatar");
 
+    /** 文件上传配置 */
     private final UploadProperties properties;
 
+    /**
+     * 保存图片到本地：校验场景、大小、类型与扩展名后按 场景/日期 落盘
+     *
+     * @param file  上传的图片文件
+     * @param scene 业务场景，如 product / avatar
+     * @return 可直接访问的图片 URL
+     */
     @Override
     public String upload(MultipartFile file, String scene) {
         if (file == null || file.isEmpty()) {
@@ -73,6 +85,11 @@ public class LocalFileStorageService implements FileStorageService {
         return properties.getUrlPrefix() + "/" + scene + "/" + date + "/" + filename;
     }
 
+    /**
+     * 删除图片文件，当前为空实现（暂不清理本地文件）
+     *
+     * @param url 图片访问 URL
+     */
     @Override
     public void delete(String url) {
         // 可选实现：校验 url 以 urlPrefix 开头，解析相对路径后删除

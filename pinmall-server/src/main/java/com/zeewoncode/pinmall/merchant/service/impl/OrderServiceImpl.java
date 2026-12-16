@@ -42,34 +42,51 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 
+/**
+ * 商家端订单服务实现：负责订单查询、发货（单个/批量）、修改地址等商家侧操作，
+ * 并在关键节点写入物流信息与通知买家。
+ */
 @Service
 @Slf4j
 public class OrderServiceImpl implements OrderService {
 
+    /** 物流单号校验正则 */
     private static final Pattern TRACKING_NO_PATTERN = Pattern.compile("^[A-Za-z0-9-]{6,40}$");
 
+    /** 订单数据访问 */
     @Autowired
     private OrderMapper orderMapper;
+    /** 店铺数据访问 */
     @Autowired
     private MerchantMapper merchantMapper;
+    /** 物流数据访问 */
     @Autowired
     private ShipmentMapper shipmentMapper;
+    /** 站内消息推送服务 */
     @Autowired
     private PushNotificationService pushNotificationService;
+    /** 快递公司字典 */
     @Autowired
     private LogisticsCompanyCatalog catalog;
+    /** 物流信息视图组装器 */
     @Autowired
     private ShipmentAssembler shipmentAssembler;
+    /** 退款数据访问 */
     @Autowired
     private RefundMapper refundMapper;
+    /** 优惠券数据访问 */
     @Autowired
     private CouponMapper couponMapper;
+    /** 支付单数据访问 */
     @Autowired
     private PaymentMapper paymentMapper;
+    /** 商品规格数据访问 */
     @Autowired
     private SkuMapper skuMapper;
+    /** 账户余额服务 */
     @Autowired
     private BalanceService balanceService;
+    /** 秒杀订单钩子 */
     @Autowired
     private SeckillOrderHook seckillOrderHook;
 
@@ -331,12 +348,22 @@ public class OrderServiceImpl implements OrderService {
                 .build();
     }
 
+    /**
+     * 校验快递公司是否在支持列表中（兼容传编码或名称），不合法时抛出参数异常。
+     *
+     * @param carrier 快递公司编码或名称
+     */
     private void validateCarrier(String carrier) {
         if (!catalog.contains(carrier)) {
             throw new BaseException(ErrorCode.PARAM_ERROR, "请选择正确的快递公司");
         }
     }
 
+    /**
+     * 校验运单号格式：仅允许字母、数字与短横线，长度为 6~40 位，不符合时抛出参数异常。
+     *
+     * @param trackingNo 运单号
+     */
     private void validateTrackingNo(String trackingNo) {
         if (trackingNo == null || !TRACKING_NO_PATTERN.matcher(trackingNo).matches()) {
             throw new BaseException(ErrorCode.PARAM_ERROR, "运单号格式不正确");

@@ -11,6 +11,9 @@ import org.apache.ibatis.annotations.Update;
 
 import java.util.List;
 
+/**
+ * 秒杀活动数据访问接口
+ */
 @Mapper
 public interface SeckillActivityMapper {
 

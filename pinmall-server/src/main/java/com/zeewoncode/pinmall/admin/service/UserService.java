@@ -3,6 +3,9 @@ package com.zeewoncode.pinmall.admin.service;
 import com.zeewoncode.pinmall.result.PageResult;
 import com.zeewoncode.pinmall.vo.UserVO;
 
+/**
+ * 平台用户管理业务接口
+ */
 public interface UserService {
 
     /**

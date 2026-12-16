@@ -18,6 +18,8 @@ import java.util.List;
 @Builder
 public class PayBatchVO implements Serializable {
 
+    /** 各订单支付结果列表 */
     private List<PayVO> payments;
+    /** 支付金额合计（元） */
     private BigDecimal totalPaidAmount;
 }

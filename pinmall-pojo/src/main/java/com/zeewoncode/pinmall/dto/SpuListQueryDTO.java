@@ -46,8 +46,10 @@ public class SpuListQueryDTO implements Serializable {
 
         @Builder.Default
         private String sort = "sales";
+        /** 页码，从 1 开始 */
         @Builder.Default
         private Integer page = 1;
+        /** 每页条数 */
         @Builder.Default
         private Integer pageSize = 10;
 }

@@ -30,8 +30,10 @@ import java.math.BigDecimal;
 @Validated
 public class UserController {
 
+    /** 用户服务 */
     @Autowired
     private com.zeewoncode.pinmall.buyer.service.UserService userService;
+    /** 验证码服务 */
     @Autowired
     private VerificationCodeService verificationCodeService;
 
@@ -179,6 +181,13 @@ public class UserController {
         return Result.success();
     }
 
+    /**
+     * 手机号脱敏，用于日志打印
+     * <p>非 11 位手机号原样返回</p>
+     *
+     * @param phone 原始手机号
+     * @return 形如 138****8888 的脱敏手机号
+     */
     private String maskPhone(String phone) {
         if (phone == null || phone.length() != 11) {
             return phone;

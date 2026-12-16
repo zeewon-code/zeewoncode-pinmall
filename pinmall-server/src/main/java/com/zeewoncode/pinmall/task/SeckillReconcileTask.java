@@ -25,12 +25,21 @@ import java.util.List;
 @RequiredArgsConstructor
 public class SeckillReconcileTask {
 
+    /** 秒杀商品数据访问 */
     private final SeckillSkuMapper seckillSkuMapper;
+    /** 秒杀订单数据访问 */
     private final SeckillOrderMapper seckillOrderMapper;
+    /** 秒杀库存缓存服务 */
     private final SeckillStockService stockService;
+    /** 秒杀失败补偿服务 */
     private final SeckillCompensationService compensationService;
+    /** 分布式锁执行器 */
     private final LockExecutor lockExecutor;
 
+    /**
+     * 定时执行秒杀对账：先核对 Redis 与数据库库存，再补偿长时间停留在「处理中」的秒杀单。
+     * 通过分布式锁避免多实例重复执行。
+     */
     @Scheduled(fixedDelay = 5 * 60_000L)
     public void reconcile() {
         lockExecutor.tryRun(
@@ -43,6 +52,10 @@ public class SeckillReconcileTask {
                 });
     }
 
+    /**
+     * 核对进行中秒杀 SKU 的缓存库存。
+     * 以「总库存 - 成功订单数」作为期望值，与 Redis 中剩余库存比对，不一致时仅记录错误日志供人工介入。
+     */
     private void reconcileStock() {
         List<SeckillSku> skus = seckillSkuMapper.selectOngoing();
         for (SeckillSku sku : skus) {
@@ -56,6 +69,10 @@ public class SeckillReconcileTask {
         }
     }
 
+    /**
+     * 把超过 10 分钟仍处于「处理中」的秒杀单判定为失败并触发补偿。
+     * 补偿会写失败结果、回滚秒杀库存与购买资格，保证用户不会一直卡在排队状态。
+     */
     private void markStaleProcessing() {
         LocalDateTime deadline = LocalDateTime.now().minusMinutes(10);
         for (SeckillOrder order : seckillOrderMapper.selectStaleProcessing(deadline)) {

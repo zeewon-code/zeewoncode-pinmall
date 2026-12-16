@@ -11,6 +11,9 @@ import org.apache.ibatis.annotations.*;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/**
+ * 拼团定义与团实例数据访问接口
+ */
 @Mapper
 public interface GrouponMapper {
     /**

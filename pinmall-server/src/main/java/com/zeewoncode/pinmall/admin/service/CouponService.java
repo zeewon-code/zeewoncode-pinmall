@@ -5,6 +5,9 @@ import com.zeewoncode.pinmall.entity.CouponRecord;
 import com.zeewoncode.pinmall.result.PageResult;
 import com.zeewoncode.pinmall.vo.CouponVO;
 
+/**
+ * 平台优惠券管理业务接口
+ */
 public interface CouponService {
 
     /**

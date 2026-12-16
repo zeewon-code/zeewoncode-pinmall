@@ -27,6 +27,11 @@ import java.util.regex.Pattern;
 @Configuration
 public class JacksonBigDecimalConfig {
 
+    /**
+     * 注册 BigDecimal 自定义序列化 / 反序列化模块，全局生效
+     *
+     * @return ObjectMapper 定制器
+     */
     @Bean
     public Jackson2ObjectMapperBuilderCustomizer bigDecimalCustomizer() {
         return builder -> {
@@ -42,9 +47,18 @@ public class JacksonBigDecimalConfig {
      * 适用场景：金额类字段
      */
     static class BigDecimalAmountSerializer extends JsonSerializer<BigDecimal> {
+        /** 金额保留小数位数 */
         private static final int SCALE = 2;
+        /** 金额舍入方式 */
         private static final RoundingMode ROUNDING_MODE = RoundingMode.HALF_UP;
 
+        /**
+         * 将 BigDecimal 写为两位小数的纯字符串，null 直接输出 null
+         *
+         * @param value      待序列化的金额值
+         * @param gen        JSON 生成器
+         * @param serializers 序列化上下文
+         */
         @Override
         public void serialize(BigDecimal value, JsonGenerator gen, SerializerProvider serializers)
                 throws IOException {
@@ -58,11 +72,22 @@ public class JacksonBigDecimalConfig {
         }
     }
 
+    /**
+     * 反序列化器：把数字或字符串形式的金额解析为 BigDecimal，
+     * 支持千分位逗号，拒绝科学计数法等非法格式
+     */
     static class BigDecimalAmountDeserializer extends JsonDeserializer<BigDecimal> {
 
         /** 只接受普通十进制，拒绝科学计数法、欧洲格式、正号等 */
         private static final Pattern NUMBER_PATTERN = Pattern.compile("^-?\\d+(\\.\\d+)?$");
 
+        /**
+         * 读取金额文本，清洗千分位后校验格式并构造 BigDecimal
+         *
+         * @param p    JSON 解析器
+         * @param ctxt 反序列化上下文
+         * @return 解析后的金额，null 值返回 null
+         */
         @Override
         public BigDecimal deserialize(JsonParser p, DeserializationContext ctxt) throws IOException {
             if (p.currentToken() == JsonToken.VALUE_NULL) {

@@ -16,8 +16,12 @@ import java.io.Serializable;
 @AllArgsConstructor
 public class UserAuthInfo implements Serializable {
 
+    /** 用户 ID */
     private Long id;
+    /** 用户类型 */
     private Integer userType;
+    /** 账号状态 */
     private Integer status;
+    /** 是否已删除 */
     private Integer deletedFlag;
 }

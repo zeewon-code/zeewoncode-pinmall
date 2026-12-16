@@ -9,6 +9,9 @@ import org.apache.ibatis.annotations.Update;
 
 import java.util.List;
 
+/**
+ * 消息通知数据访问接口
+ */
 @Mapper
 public interface NotificationMapper {
     /**

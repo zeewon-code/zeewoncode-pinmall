@@ -3,6 +3,9 @@ package com.zeewoncode.pinmall.admin.service;
 import com.zeewoncode.pinmall.result.PageResult;
 import com.zeewoncode.pinmall.vo.MerchantVO;
 
+/**
+ * 平台店铺管理业务接口
+ */
 public interface MerchantService {
 
     /**

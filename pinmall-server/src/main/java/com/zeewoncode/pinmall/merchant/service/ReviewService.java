@@ -4,6 +4,9 @@ import com.zeewoncode.pinmall.vo.ReviewVO;
 import com.zeewoncode.pinmall.entity.ReviewStat;
 import com.zeewoncode.pinmall.result.PageResult;
 
+/**
+ * 商家评价管理业务接口
+ */
 public interface ReviewService {
     /**
      * 本店商品评价列表

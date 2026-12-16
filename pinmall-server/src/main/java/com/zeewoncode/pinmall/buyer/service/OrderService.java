@@ -10,6 +10,9 @@ import com.zeewoncode.pinmall.vo.*;
 
 import java.util.List;
 
+/**
+ * 买家订单业务接口
+ */
 public interface OrderService {
 
     /**

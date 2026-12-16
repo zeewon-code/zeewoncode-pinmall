@@ -14,9 +14,13 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 
+/**
+ * 买家消息通知业务实现
+ */
 @Service
 public class NotificationServiceImpl implements NotificationService {
 
+    /** 消息通知数据访问 */
     @Autowired
     private NotificationMapper notificationMapper;
 

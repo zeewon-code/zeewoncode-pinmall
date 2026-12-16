@@ -6,6 +6,9 @@ import com.zeewoncode.pinmall.entity.SpuDetail;
 import com.zeewoncode.pinmall.result.PageResult;
 import com.zeewoncode.pinmall.vo.SpuCreateVO;
 
+/**
+ * 商家商品管理业务接口
+ */
 public interface SpuService {
     /**
      * 我的商品列表

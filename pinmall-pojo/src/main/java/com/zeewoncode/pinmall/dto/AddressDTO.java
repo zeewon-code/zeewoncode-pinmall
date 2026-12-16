@@ -31,9 +31,11 @@ public class AddressDTO implements Serializable {
     @NotBlank(message = "省份不能为空")
     @Pattern(regexp = "^\\S+$", message = "省份不能包含任何空白字符")
     private String province; // 省份
+    /** 城市 */
     @NotBlank(message = "城市不能为空")
     @Pattern(regexp = "^\\S+$", message = "城市不能包含任何空白字符")
     private String city;
+    /** 区/县 */
     @NotBlank(message = "区域不能为空")
     @Pattern(regexp = "^\\S+$", message = "区域不能包含任何空白字符")
     private String district;

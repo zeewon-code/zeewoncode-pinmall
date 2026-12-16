@@ -22,16 +22,29 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
+/**
+ * C 端商品收藏服务：收藏/取消收藏、收藏状态判断与收藏列表分页查询
+ */
 @Service
 public class FavoriteServiceImpl implements FavoriteService {
 
+    /** 商品收藏数据访问 */
     @Autowired
     private FavoriteMapper favoriteMapper;
+    /** 商品 SPU 数据访问 */
     @Autowired
     private SpuMapper spuMapper;
+    /** 商品 SKU 数据访问 */
     @Autowired
     private SkuMapper skuMapper;
 
+    /**
+     * 添加收藏
+     * <p>校验商品存在且未删除，不存在时抛出 SPU_NOT_EXIST</p>
+     *
+     * @param spuId  商品 SPU ID
+     * @param userId 当前用户 ID
+     */
     @Override
     public void addFavorite(Long spuId, Long userId) {
         Spu spu = spuMapper.getSpuById(spuId);
@@ -41,16 +54,39 @@ public class FavoriteServiceImpl implements FavoriteService {
         favoriteMapper.insert(userId, spuId);
     }
 
+    /**
+     * 取消收藏，未收藏时也视为成功（幂等）
+     *
+     * @param spuId  商品 SPU ID
+     * @param userId 当前用户 ID
+     */
     @Override
     public void removeFavorite(Long spuId, Long userId) {
         favoriteMapper.delete(userId, spuId);
     }
 
+    /**
+     * 判断当前用户是否已收藏该商品，用于详情页回显收藏按钮状态
+     *
+     * @param spuId  商品 SPU ID
+     * @param userId 当前用户 ID
+     * @return true=已收藏
+     */
     @Override
     public boolean isFavorited(Long spuId, Long userId) {
         return favoriteMapper.count(userId, spuId) > 0;
     }
 
+    /**
+     * 分页查询我的收藏列表
+     * <p>先按收藏时间分页取 SPU ID，再批量补齐商品卡片信息与价格区间；
+     * 商品已删除的记录会被跳过；无任何下限价时价格按 0.00 兜底</p>
+     *
+     * @param page   页码
+     * @param size   每页数量
+     * @param userId 当前用户 ID
+     * @return 收藏商品卡片分页结果
+     */
     @Override
     public PageResult<SpuCard> getFavorites(Integer page, Integer size, Long userId) {
         PageHelper.startPage(page, size);

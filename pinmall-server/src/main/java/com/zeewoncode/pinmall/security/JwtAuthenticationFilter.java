@@ -25,13 +25,25 @@ import java.io.IOException;
  */
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
+    /** 携带 token 的请求头名称 */
     private static final String HEADER = "Authorization";
+    /** token 前缀 */
     private static final String PREFIX = "Bearer ";
 
+    /** JWT 解析工具 */
     private final JwtUtil jwtUtil;
+    /** 用户鉴权信息缓存服务 */
     private final UserAuthCacheService userAuthCacheService;
+    /** JSON 序列化工具 */
     private final ObjectMapper objectMapper;
 
+    /**
+     * 构造 JWT 认证过滤器
+     *
+     * @param jwtUtil              JWT 解析工具
+     * @param userAuthCacheService 用户鉴权信息缓存，用于校验账号状态
+     * @param objectMapper         JSON 序列化工具，用于输出错误响应
+     */
     public JwtAuthenticationFilter(JwtUtil jwtUtil,
                                    UserAuthCacheService userAuthCacheService,
                                    ObjectMapper objectMapper) {
@@ -40,6 +52,16 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         this.objectMapper = objectMapper;
     }
 
+    /**
+     * 解析 Bearer token 并完成认证：token 有效且账号状态正常时写入 SecurityContext，
+     * 账号被冻结或已删除则直接返回 401，请求结束时清理上下文
+     *
+     * @param request     当前请求
+     * @param response    当前响应
+     * @param filterChain 过滤器链
+     * @throws ServletException Servlet 处理异常
+     * @throws IOException      IO 异常
+     */
     @Override
     protected void doFilterInternal(HttpServletRequest request,
                                     HttpServletResponse response,

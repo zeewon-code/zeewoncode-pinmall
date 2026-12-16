@@ -6,6 +6,9 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 
+/**
+ * 文件上传配置，绑定 app.upload 前缀的配置项
+ */
 @Data
 @Component
 @ConfigurationProperties(prefix = "app.upload")

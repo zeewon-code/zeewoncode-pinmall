@@ -8,12 +8,23 @@ import com.zeewoncode.pinmall.mapper.MerchantMapper;
 import com.zeewoncode.pinmall.mapper.UserMapper;
 import org.springframework.stereotype.Component;
 
+/**
+ * 商家有效性校验：统一拦截不存在、已关闭或被冻结的商家。
+ */
 @Component
 public class MerchantGuard {
 
+    /** 商家数据访问 */
     private final MerchantMapper merchantMapper;
+    /** 用户数据访问 */
     private final UserMapper userMapper;
 
+    /**
+     * 由 Spring 注入商家与用户数据访问对象。
+     *
+     * @param merchantMapper 商家数据访问
+     * @param userMapper     用户数据访问
+     */
     public MerchantGuard(MerchantMapper merchantMapper, UserMapper userMapper) {
         this.merchantMapper = merchantMapper;
         this.userMapper = userMapper;

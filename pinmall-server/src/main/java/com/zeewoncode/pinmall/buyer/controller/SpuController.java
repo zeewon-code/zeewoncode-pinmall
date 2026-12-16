@@ -20,6 +20,7 @@ import java.util.List;
 @Slf4j
 public class SpuController {
 
+    /** 商品浏览服务 */
     @Autowired
     private com.zeewoncode.pinmall.buyer.service.SpuService spuService;
 

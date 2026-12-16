@@ -22,15 +22,22 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+/**
+ * 买家购物车业务实现
+ */
 @Service
 public class CartServiceImpl implements CartService {
 
+    /** 购物车数据访问 */
     @Autowired
     private CartMapper cartMapper;
+    /** 商品 SKU 数据访问 */
     @Autowired
     private SkuMapper skuMapper;
+    /** 商品 SPU 数据访问 */
     @Autowired
     private SpuMapper spuMapper;
+    /** 商家数据访问 */
     @Autowired
     private MerchantMapper merchantMapper;
 

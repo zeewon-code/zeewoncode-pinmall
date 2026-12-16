@@ -29,13 +29,27 @@ import java.util.function.Supplier;
 @Component
 public class CacheClient {
 
+    /** Redis 模板 */
     private final StringRedisTemplate redisTemplate;
+    /** JSON 序列化工具 */
     private final ObjectMapper objectMapper;
+    /** 缓存总开关，关闭后读写直接穿透数据库 */
     private final boolean enabled;
+    /** Redisson 客户端，用于缓存击穿时的互斥锁 */
     private final RedissonClient redissonClient;
+    /** 缓存操作指标注册表 */
     private final MeterRegistry meterRegistry;
 
 
+    /**
+     * 构造缓存客户端
+     *
+     * @param redisTemplate  Redis 操作模板
+     * @param objectMapper   JSON 序列化工具
+     * @param redissonClient 分布式锁客户端，用于缓存击穿时的互斥加载
+     * @param enabled        缓存总开关，关闭后所有读写直接穿透到数据库
+     * @param meterRegistry  指标注册表，用于统计缓存操作命中情况
+     */
     public CacheClient(StringRedisTemplate redisTemplate,
                        ObjectMapper objectMapper,
                        RedissonClient redissonClient,
@@ -49,11 +63,18 @@ public class CacheClient {
 
     }
 
+    /**
+     * 记录一次缓存操作指标，按操作类型与结果维度累加计数
+     *
+     * @param operation 操作类型，如 get / set / delete
+     * @param result    操作结果，如 hit / miss / success / error
+     */
     private void count(String operation, String result) {
         meterRegistry.counter("pinmall.cache.operations",
                 "op", operation, "result", result).increment();
     }
 
+    /** 空值缓存的占位内容，用于防止缓存穿透 */
     private static final String NULL_VALUE = "__NULL__";
 
     /**
@@ -136,6 +157,9 @@ public class CacheClient {
         }
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                /**
+                 * 事务提交后回调，此时数据库已持久化，再删除缓存避免脏数据回填
+                 */
                 @Override
                 public void afterCommit() {
                     delete(keys);

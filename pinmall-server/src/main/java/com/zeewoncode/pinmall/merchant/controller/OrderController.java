@@ -24,6 +24,7 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/b/orders")
 @Slf4j
 public class OrderController {
+    /** 商家订单业务 */
     @Autowired
     private com.zeewoncode.pinmall.merchant.service.OrderService  orderService;
 

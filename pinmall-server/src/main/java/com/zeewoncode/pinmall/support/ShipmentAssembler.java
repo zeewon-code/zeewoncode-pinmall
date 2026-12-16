@@ -18,6 +18,16 @@ import java.util.stream.Collectors;
 @Component
 public class ShipmentAssembler {
 
+    /**
+     * 组装物流详情 VO。
+     * 未发货时状态取订单状态并不可确认收货；已发货时按最新轨迹细化「运输中/派送中」，
+     * 没有轨迹记录时退回仅含发货、签收节点的兜底时间线。
+     *
+     * @param order    订单
+     * @param shipment 发货单，未发货时为 null
+     * @param tracks   物流轨迹列表，可为 null
+     * @return 物流详情视图
+     */
     public ShipmentVO build(Order order, Shipment shipment, List<ShipmentTrack> tracks) {
         ShipmentVO vo = new ShipmentVO();
         vo.setOrderId(order.getId());
@@ -56,6 +66,14 @@ public class ShipmentAssembler {
         return vo;
     }
 
+    /**
+     * 解析物流状态文案。
+     * 非配送中状态直接使用发货单状态文案；配送中则看最新轨迹阶段，到达派送阶段显示「派送中」，否则「运输中」。
+     *
+     * @param shipment 发货单
+     * @param tracks   物流轨迹列表
+     * @return 状态文案
+     */
     private String resolveStatusText(Shipment shipment, List<ShipmentTrack> tracks) {
         if (!Integer.valueOf(2).equals(shipment.getStatus())) {
             return shipmentStatusText(shipment.getStatus());
@@ -67,12 +85,25 @@ public class ShipmentAssembler {
         return maxStage != null && maxStage >= 3 ? "派送中" : "运输中";
     }
 
+    /**
+     * 判断当前是否可执行确认收货：订单为待收货，且发货单处于已发货或配送中状态。
+     *
+     * @param shipmentStatus 发货单状态
+     * @param orderStatus    订单状态
+     * @return true 表示可确认收货
+     */
     private boolean isReceivable(Integer shipmentStatus, Integer orderStatus) {
         return orderStatus != null && orderStatus == 2
                 && shipmentStatus != null
                 && (shipmentStatus == 1 || shipmentStatus == 2);
     }
 
+    /**
+     * 发货单状态转中文文案：1 已发货、2 配送中、3 已签收、4 已取消，未知状态按待发货展示。
+     *
+     * @param status 发货单状态
+     * @return 状态文案
+     */
     private String shipmentStatusText(Integer status) {
         if (status == null) {
             return "待发货";
@@ -86,6 +117,12 @@ public class ShipmentAssembler {
         };
     }
 
+    /**
+     * 订单状态转中文文案：0 待付款、1 待发货、2 待收货、3 已完成、4 已取消、5 已关闭、6 待成团。
+     *
+     * @param status 订单状态
+     * @return 状态文案
+     */
     private String orderStatusText(Integer status) {
         if (status == null) {
             return "待发货";
@@ -102,6 +139,12 @@ public class ShipmentAssembler {
         };
     }
 
+    /**
+     * 无轨迹记录时构造兜底时间线：按时间倒序仅包含已签收、商家已发货两个节点。
+     *
+     * @param shipment 发货单
+     * @return 兜底物流节点列表，可能为空
+     */
     private List<ShipmentStep> buildFallbackSteps(Shipment shipment) {
         List<ShipmentStep> steps = new ArrayList<>();
         if (shipment.getReceivedAt() != null) {

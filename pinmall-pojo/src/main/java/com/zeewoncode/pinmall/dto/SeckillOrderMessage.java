@@ -16,9 +16,14 @@ import java.io.Serializable;
 @AllArgsConstructor
 public class SeckillOrderMessage implements Serializable {
 
+    /** 请求唯一标识，用于幂等处理 */
     private String requestId;
+    /** 下单用户 ID */
     private Long userId;
+    /** 秒杀活动 ID */
     private Long activityId;
+    /** 秒杀商品项 ID */
     private Long seckillSkuId;
+    /** 消息产生时间戳（毫秒） */
     private Long timestamp;
 }

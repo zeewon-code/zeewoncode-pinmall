@@ -7,6 +7,9 @@ import com.zeewoncode.pinmall.vo.ShopVO;
 import org.apache.ibatis.annotations.*;
 import java.util.List;
 
+/**
+ * 店铺（商户）数据访问接口
+ */
 @Mapper
 public interface MerchantMapper {
     /**

@@ -4,6 +4,9 @@ import com.zeewoncode.pinmall.entity.CartItem;
 import org.apache.ibatis.annotations.*;
 import java.util.List;
 
+/**
+ * 购物车数据访问接口
+ */
 @Mapper
 public interface CartMapper {
     /**

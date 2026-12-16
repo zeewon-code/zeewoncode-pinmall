@@ -22,21 +22,38 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/**
+ * 确认收货服务：买家手动确认或系统超时自动确认，负责更新物流与订单状态、回补销量并通知买家
+ */
 @Service
 @Slf4j
 public class OrderReceiveServiceImpl implements OrderReceiveService {
 
+    /** 订单数据访问 */
     @Autowired
     private OrderMapper orderMapper;
+    /** 物流单数据访问 */
     @Autowired
     private ShipmentMapper shipmentMapper;
+    /** 商品 SPU 数据访问 */
     @Autowired
     private SpuMapper spuMapper;
+    /** 退款单数据访问 */
     @Autowired
     private RefundMapper refundMapper;
+    /** 站内消息推送服务 */
     @Autowired
     private PushNotificationService pushNotificationService;
 
+    /**
+     * 确认收货
+     * <p>业务规则：仅待收货（status=2）且存在物流记录的订单可签收；物流状态更新影响行数为 0
+     * 说明已签收或状态不匹配，直接返回（幂等，不报错）；签收成功后订单流转为已完成，
+     * 并按扣减退款数量后的实际数量回补商品销量，最后推送站内通知</p>
+     *
+     * @param orderId 订单 ID
+     * @param auto    true=系统超时自动确认，false=买家手动确认（影响物流轨迹与通知文案）
+     */
     @Override
     @Transactional
     public void receive(Long orderId, boolean auto) {

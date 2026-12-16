@@ -14,12 +14,17 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * JWT 令牌工具类：负责令牌的生成、解析与校验
+ */
 @Component
 public class JwtUtil {
 
+    /** JWT 签名密钥 */
     @Value("${jwt.secret}")
     private String secretStr;
 
+    /** 令牌有效期（毫秒） */
     @Value("${jwt.expire-time}")
     private Long expireTime;
 

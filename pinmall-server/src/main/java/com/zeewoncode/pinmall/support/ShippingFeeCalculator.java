@@ -12,9 +12,19 @@ import java.util.Collection;
  */
 public final class ShippingFeeCalculator {
 
+    /**
+     * 工具类禁止实例化。
+     */
     private ShippingFeeCalculator() {
     }
 
+    /**
+     * 计算同一店铺订单的运费。
+     * 全部商品包邮时返回 0；否则取不包邮商品中最高的固定运费，运费不按件叠加，结果保留 2 位小数。
+     *
+     * @param spus 订单内商品 SPU 集合，可为 null
+     * @return 运费金额
+     */
     public static BigDecimal calculate(Collection<Spu> spus) {
         BigDecimal fee = BigDecimal.ZERO;
         if (spus != null) {

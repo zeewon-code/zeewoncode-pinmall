@@ -20,6 +20,7 @@ import java.util.List;
 @Slf4j
 public class CategoryController {
 
+    /** 分类管理业务 */
     @Autowired
     private CategoryService categoryService;
 

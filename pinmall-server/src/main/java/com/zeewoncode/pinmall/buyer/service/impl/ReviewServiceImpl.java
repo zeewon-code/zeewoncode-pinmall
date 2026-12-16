@@ -23,11 +23,16 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+/**
+ * 买家商品评价业务实现
+ */
 @Service
 public class ReviewServiceImpl implements ReviewService {
 
+    /** 评价数据访问 */
     @Autowired
     private ReviewMapper reviewMapper;
+    /** 订单数据访问 */
     @Autowired
     private OrderMapper orderMapper;
 

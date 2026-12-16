@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/b/reviews")
 @Slf4j
 public class ReviewController {
+    /** 商家评价业务 */
     @Autowired
     private com.zeewoncode.pinmall.merchant.service.ReviewService reviewService;
 

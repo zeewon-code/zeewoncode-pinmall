@@ -37,16 +37,31 @@ import java.util.concurrent.ThreadLocalRandom;
 @RequiredArgsConstructor
 public class SeckillOrderService {
 
+    /** 秒杀订单号时间部分格式 */
     private static final DateTimeFormatter ORDER_NO_FORMAT =
             DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
 
+    /** 秒杀订单数据访问 */
     private final SeckillOrderMapper seckillOrderMapper;
+    /** 秒杀商品数据访问 */
     private final SeckillSkuMapper seckillSkuMapper;
+    /** 商品 SKU 数据访问 */
     private final SkuMapper skuMapper;
+    /** 商品 SPU 数据访问 */
     private final SpuMapper spuMapper;
+    /** 收货地址数据访问 */
     private final AddressMapper addressMapper;
+    /** 订单数据访问 */
     private final OrderMapper orderMapper;
 
+    /**
+     * 处理一条秒杀下单消息：幂等检查、扣减秒杀库存、创建订单与明细。
+     * 同一 requestId 已成功时直接返回原订单号，未成功则视为重复抢购；
+     * 库存以数据库条件扣减为准，扣减失败说明已售罄；整个过程在同一事务内，任一步失败全部回滚。
+     *
+     * @param message 秒杀请求消息
+     * @return 创建成功或已存在的订单 ID
+     */
     @Transactional(rollbackFor = Exception.class)
     public Long handle(SeckillOrderMessage message) {
         SeckillOrder existing = seckillOrderMapper
@@ -111,10 +126,22 @@ public class SeckillOrderService {
         return order.getId();
     }
 
+    /**
+     * 按请求 ID 查询秒杀单记录，供轮询与补偿判断当前处理状态。
+     *
+     * @param requestId 秒杀请求 ID
+     * @return 秒杀单记录，不存在时返回 null
+     */
     public SeckillOrder findByRequestId(String requestId) {
         return seckillOrderMapper.selectByRequestId(requestId);
     }
 
+    /**
+     * 加载商品 SPU，不存在或已逻辑删除时抛出业务异常。
+     *
+     * @param spuId 商品 SPU ID
+     * @return 有效状态的 SPU
+     */
     private Spu loadSpu(Long spuId) {
         List<Spu> spus = spuMapper.selectSpuByIds(List.of(spuId));
         if (spus == null || spus.isEmpty()) {
@@ -127,6 +154,16 @@ public class SeckillOrderService {
         return spu;
     }
 
+    /**
+     * 组装秒杀订单：以秒杀价作为应付金额，原价与秒杀价的差额记为优惠，
+     * 运费沿用商品自身的包邮规则；无可用地址时用占位信息兜底，保证下单流程不中断。
+     *
+     * @param userId       买家 ID
+     * @param spu          商品 SPU
+     * @param sku          商品 SKU
+     * @param seckillPrice 秒杀单价
+     * @return 待落库的订单对象
+     */
     private Order buildOrder(Long userId, Spu spu, Sku sku, BigDecimal seckillPrice) {
         UserAddress address = pickAddress(userId);
         BigDecimal original = sku.getPrice();
@@ -167,6 +204,12 @@ public class SeckillOrderService {
                 .build();
     }
 
+    /**
+     * 选择收货地址：优先取默认地址，没有默认地址时取列表第一条，列表为空返回 null。
+     *
+     * @param userId 买家 ID
+     * @return 选中的收货地址，无地址时为 null
+     */
     private UserAddress pickAddress(Long userId) {
         List<UserAddress> addresses = addressMapper.selectAddressesByUserId(userId);
         if (addresses == null || addresses.isEmpty()) {
@@ -178,11 +221,22 @@ public class SeckillOrderService {
                 .orElse(addresses.get(0));
     }
 
+    /**
+     * 生成秒杀订单号：SK + 时间戳（yyyyMMddHHmmss）+ 6 位随机数。
+     *
+     * @return 订单号
+     */
     private String generateOrderNo() {
         return "SK" + LocalDateTime.now().format(ORDER_NO_FORMAT)
                 + String.format("%06d", ThreadLocalRandom.current().nextInt(1_000_000));
     }
 
+    /**
+     * 空串兜底：null 转为空字符串，便于地址片段直接拼接。
+     *
+     * @param value 原始字符串
+     * @return 非 null 的字符串
+     */
     private String nullSafe(String value) {
         return value == null ? "" : value;
     }

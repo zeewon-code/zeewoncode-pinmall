@@ -5,6 +5,9 @@ import com.zeewoncode.pinmall.dto.SpuStatusDTO;
 import com.zeewoncode.pinmall.result.PageResult;
 import com.zeewoncode.pinmall.vo.GrouponAdminItemVO;
 
+/**
+ * 商家拼团管理业务接口
+ */
 public interface GrouponService {
     /**
      * 店家获取店铺拼团列表

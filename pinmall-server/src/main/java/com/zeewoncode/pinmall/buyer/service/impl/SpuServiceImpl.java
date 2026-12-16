@@ -31,19 +31,26 @@ import java.util.stream.Collectors;
 @Service
 public class SpuServiceImpl implements SpuService {
 
+    /** 商品 SPU 数据访问 */
     @Autowired
     private SpuMapper spuMapper;
+    /** 拼团数据访问 */
     @Autowired
     private GrouponMapper grouponMapper;
+    /** 商品 SKU 数据访问 */
     @Autowired
     private SkuMapper skuMapper;
+    /** 商家数据访问 */
     @Autowired
     private MerchantMapper merchantMapper;
+    /** 用户数据访问 */
     @Autowired
     private UserMapper userMapper;
+    /** 缓存客户端 */
     @Autowired
     private CacheClient cacheClient;
 
+    /** 首页商品列表每页数量 */
     private static final int HOME_PAGE_SIZE = 8;
 
     /**
@@ -59,6 +66,13 @@ public class SpuServiceImpl implements SpuService {
                 this::loadCategoryTree);
     }
 
+    /**
+     * 从数据库加载商品分类树（缓存 loader，由 getCategoryTree 通过互斥锁调用）
+     * <p>一次性查出全部分类并按 sort 升序，先转 VO 建立 id→节点映射，
+     * 再按 parentId 挂载：parentId=0 为一级分类，其余挂到父节点下</p>
+     *
+     * @return 一级分类列表（children 内嵌套二级分类）
+     */
     private List<CategoryNodeVO> loadCategoryTree() {
         // 1. 将所有的商品分类查询出来，按sort升序
         List<Category> categories  = spuMapper.selectListOrderByAsc();

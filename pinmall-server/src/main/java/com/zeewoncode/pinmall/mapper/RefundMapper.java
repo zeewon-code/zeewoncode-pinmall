@@ -13,6 +13,9 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/**
+ * 退款单数据访问接口
+ */
 @Mapper
 public interface RefundMapper {
 

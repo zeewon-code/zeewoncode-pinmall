@@ -19,9 +19,17 @@ import org.springframework.stereotype.Component;
 @ConditionalOnProperty(prefix = "app.seckill", name = "mq-enabled", havingValue = "true")
 public class SeckillOrderProducer {
 
+    /** RabbitMQ 发送模板 */
     private final RabbitTemplate rabbitTemplate;
+    /** 秒杀失败补偿服务 */
     private final SeckillCompensationService compensationService;
 
+    /**
+     * 发送秒杀下单消息，异步监听发布确认；
+     * 未到达交换机时执行补偿（写失败结果并回滚 Redis 预扣库存）
+     *
+     * @param message 秒杀下单消息
+     */
     public void send(SeckillOrderMessage message) {
         CorrelationData correlationData =
                 new CorrelationData(message.getRequestId());

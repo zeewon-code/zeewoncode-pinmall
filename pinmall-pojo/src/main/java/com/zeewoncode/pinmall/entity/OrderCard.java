@@ -20,14 +20,14 @@ import java.util.List;
 @Builder
 public class OrderCard implements Serializable {
 
-    private Long id;
+    private Long id; // 订单 ID
     private String orderNo; // 订单号
-    private Integer status;
+    private Integer status; // 订单状态
     private String statusText;  //0待付款 1待发货 2待收货 3已完成 4已取消 5已关闭
     private BigDecimal totalAmount; // 订单总金额
     private BigDecimal payableAmount;  // 应付金额
     private Boolean reviewed; // 是否已评价
     private LocalDateTime payExpireTime; // 待付款截止时间
-    private String createAt;
-    private List<OrderItemVO> items;
+    private String createAt; // 创建时间（格式化字符串）
+    private List<OrderItemVO> items; // 订单商品项列表
 }

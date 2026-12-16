@@ -11,9 +11,16 @@ import java.util.List;
 @Component
 public class LogisticsCompanyCatalog {
 
+    /**
+     * 快递公司条目。
+     *
+     * @param code 快递公司编码，如 SF
+     * @param name 快递公司名称，如 顺丰速运
+     */
     public record LogisticsCompany(String code, String name) {
     }
 
+    /** 支持的快递公司静态字典 */
     private static final List<LogisticsCompany> COMPANIES = List.of(
             new LogisticsCompany("SF", "顺丰速运"),
             new LogisticsCompany("ZTO", "中通快递"),
@@ -24,6 +31,11 @@ public class LogisticsCompanyCatalog {
             new LogisticsCompany("EMS", "中国邮政")
     );
 
+    /**
+     * 返回全部支持的快递公司（不可变静态列表，可直接对外输出）。
+     *
+     * @return 快递公司列表
+     */
     public List<LogisticsCompany> list() {
         return COMPANIES;
     }

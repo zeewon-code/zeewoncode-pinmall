@@ -23,12 +23,26 @@ import java.util.List;
 @Service
 public class SeckillStockService {
 
+    /** Redis 模板 */
     private final StringRedisTemplate redisTemplate;
+    /** 秒杀商品数据访问 */
     private final SeckillSkuMapper seckillSkuMapper;
+    /** 秒杀活动数据访问 */
     private final SeckillActivityMapper activityMapper;
+    /** 预扣库存 Lua 脚本 */
     private final DefaultRedisScript<Long> deductScript;
+    /** 回滚库存 Lua 脚本 */
     private final DefaultRedisScript<Long> rollbackScript;
 
+    /**
+     * 构造秒杀库存服务
+     *
+     * @param redisTemplate    Redis 操作模板
+     * @param seckillSkuMapper 秒杀商品 Mapper，用于回源库存
+     * @param activityMapper   秒杀活动 Mapper，用于计算缓存 TTL
+     * @param deductScript     预扣库存 Lua 脚本（原子判重 + 扣减）
+     * @param rollbackScript   回滚库存 Lua 脚本
+     */
     public SeckillStockService(StringRedisTemplate redisTemplate,
                                SeckillSkuMapper seckillSkuMapper,
                                SeckillActivityMapper activityMapper,
@@ -133,6 +147,9 @@ public class SeckillStockService {
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(
                     new TransactionSynchronization() {
+                        /**
+                         * 事务提交后回滚预扣，保证数据库操作已落地
+                         */
                         @Override
                         public void afterCommit() {
                             rollback(seckillSkuId, userId);
@@ -154,6 +171,9 @@ public class SeckillStockService {
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(
                     new TransactionSynchronization() {
+                        /**
+                         * 事务提交后执行库存回补与资格释放
+                         */
                         @Override
                         public void afterCommit() {
                             action.run();
@@ -164,6 +184,11 @@ public class SeckillStockService {
         }
     }
 
+    /**
+     * 库存 +1；key 不存在（已过期）时重新预热，避免脏增量
+     *
+     * @param seckillSkuId 秒杀商品 ID
+     */
     public void increment(Long seckillSkuId) {
         String key = SeckillKeys.stock(seckillSkuId);
         try {
@@ -190,6 +215,12 @@ public class SeckillStockService {
         }
     }
 
+    /**
+     * 计算秒杀缓存 TTL：活动结束时间 + 1 天，活动缺失或已结束则默认 1 天
+     *
+     * @param activity 秒杀活动，可为 null
+     * @return 缓存有效期
+     */
     private Duration ttlOf(SeckillActivity activity) {
         if (activity == null || activity.getEndTime() == null) {
             return Duration.ofDays(1);

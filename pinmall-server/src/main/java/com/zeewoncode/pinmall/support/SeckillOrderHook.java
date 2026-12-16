@@ -23,11 +23,17 @@ import java.time.LocalDateTime;
 @RequiredArgsConstructor
 public class SeckillOrderHook {
 
+    /** 秒杀订单数据访问 */
     private final SeckillOrderMapper seckillOrderMapper;
+    /** 秒杀商品数据访问 */
     private final SeckillSkuMapper seckillSkuMapper;
+    /** 秒杀活动数据访问 */
     private final SeckillActivityMapper activityMapper;
+    /** 商品 SKU 数据访问 */
     private final SkuMapper skuMapper;
+    /** 秒杀库存缓存服务 */
     private final SeckillStockService stockService;
+    /** 秒杀结果缓存 */
     private final SeckillResultCache resultCache;
 
     /**

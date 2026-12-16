@@ -8,6 +8,9 @@ import com.zeewoncode.pinmall.dto.ReviewsListQueryDTO;
 import com.zeewoncode.pinmall.result.PageResult;
 import com.zeewoncode.pinmall.result.ReviewCreateResult;
 
+/**
+ * 买家商品评价业务接口
+ */
 public interface ReviewService {
     /**
      * 获取评价列表

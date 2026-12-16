@@ -20,12 +20,16 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+/**
+ * 买家订单接口
+ */
 @RestController
 @RequestMapping("/api/orders")
 @Slf4j
 @Validated
 public class OrderController {
 
+    /** 订单服务 */
     @Autowired
     private com.zeewoncode.pinmall.buyer.service.OrderService orderService;
 

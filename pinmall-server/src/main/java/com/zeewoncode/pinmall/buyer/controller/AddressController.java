@@ -20,6 +20,7 @@ import java.util.List;
 @Slf4j
 public class AddressController {
 
+    /** 收货地址服务 */
     @Autowired
     private com.zeewoncode.pinmall.buyer.service.AddressService addressService;
 

@@ -7,6 +7,9 @@ import org.apache.ibatis.annotations.*;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/**
+ * 物流发货数据访问接口
+ */
 @Mapper
 public interface ShipmentMapper {
 

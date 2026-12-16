@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.*;
 @Slf4j
 public class GrouponController {
 
+    /** 商家拼团业务 */
     @Autowired
     private com.zeewoncode.pinmall.merchant.service.GrouponService grouponService;
 

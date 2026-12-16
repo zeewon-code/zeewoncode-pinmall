@@ -17,17 +17,24 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 
+/**
+ * 物流轨迹推进：按发货后的时间节点自动补写运输中、派送中轨迹，并给买家发送站内通知。
+ */
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class ShipmentTrackTask {
 
+    /** 发货单数据访问 */
     @Autowired
     private ShipmentMapper shipmentMapper;
+    /** 站内消息推送服务 */
     @Autowired
     private PushNotificationService pushNotificationService;
+    /** 订单数据访问 */
     @Autowired
     private OrderMapper orderMapper;
+    /** 分布式锁执行器 */
     @Autowired
     private LockExecutor lockExecutor;
 
@@ -70,6 +77,16 @@ public class ShipmentTrackTask {
                 });
     }
 
+    /**
+     * 为指定发货单追加一个物流节点。
+     * 依靠唯一键幂等插入，只有真正新增成功时才推进主表状态并推送消息，避免定时任务重复通知；
+     * 运输中/派送中在业务上都归为「配送中」，主表状态只升不降。
+     *
+     * @param shipment 发货单
+     * @param stage    节点阶段（2 运输中、3 派送中）
+     * @param desc     节点描述文案
+     * @param now      节点发生时间
+     */
     @Transactional
     public void addTrack(Shipment shipment, int stage, String desc, LocalDateTime now) {
         int inserted = shipmentMapper.insertTrackIgnore(ShipmentTrack.builder()

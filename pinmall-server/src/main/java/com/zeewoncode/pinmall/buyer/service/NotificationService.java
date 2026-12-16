@@ -3,6 +3,9 @@ package com.zeewoncode.pinmall.buyer.service;
 import com.zeewoncode.pinmall.result.PageResult;
 import com.zeewoncode.pinmall.vo.NotificationVO;
 
+/**
+ * 买家消息通知业务接口
+ */
 public interface NotificationService {
     /**
      * 分页查询通知列表

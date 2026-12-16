@@ -5,6 +5,9 @@ import lombok.Data;
 
 import java.io.Serializable;
 
+/**
+ * 评价创建结果：返回新生成的评价 ID
+ */
 @Data
 @Builder
 public class ReviewCreateResult implements Serializable {

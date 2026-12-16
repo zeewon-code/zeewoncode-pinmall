@@ -10,6 +10,13 @@ import org.springframework.beans.factory.annotation.AnnotatedBeanDefinition;
  */
 public class FullBeanNameGenerator extends AnnotationBeanNameGenerator {
 
+    /**
+     * 生成 Bean 名称：优先使用注解（如 @Service("xxx")）显式指定的名称，未指定时返回全限定类名
+     *
+     * @param definition Bean 定义
+     * @param registry   Bean 定义注册表
+     * @return Bean 名称
+     */
     @Override
     public String generateBeanName(BeanDefinition definition, BeanDefinitionRegistry registry) {
         // 1. 如果开发者手动指定了 @Service("xxx")，优先尊重开发者的手动命名

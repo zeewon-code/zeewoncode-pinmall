@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.*;
 @Validated
 public class NotificationController {
 
+    /** 消息通知服务 */
     @Autowired
     private NotificationService notificationService;
 

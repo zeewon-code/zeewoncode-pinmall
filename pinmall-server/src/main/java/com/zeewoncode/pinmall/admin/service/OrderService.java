@@ -6,6 +6,9 @@ import com.zeewoncode.pinmall.vo.RefundVO;
 
 import java.time.LocalDateTime;
 
+/**
+ * 平台订单管理业务接口
+ */
 public interface OrderService {
 
     /**

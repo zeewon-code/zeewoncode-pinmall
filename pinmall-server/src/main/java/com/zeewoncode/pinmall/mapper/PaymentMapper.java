@@ -4,6 +4,9 @@ import com.zeewoncode.pinmall.entity.Payment;
 import org.apache.ibatis.annotations.*;
 
 
+/**
+ * 支付信息数据访问接口
+ */
 @Mapper
 public interface PaymentMapper {
 

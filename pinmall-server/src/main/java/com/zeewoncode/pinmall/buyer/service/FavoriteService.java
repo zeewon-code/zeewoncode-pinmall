@@ -3,6 +3,9 @@ package com.zeewoncode.pinmall.buyer.service;
 import com.zeewoncode.pinmall.entity.SpuCard;
 import com.zeewoncode.pinmall.result.PageResult;
 
+/**
+ * 买家商品收藏业务接口
+ */
 public interface FavoriteService {
 
     /**

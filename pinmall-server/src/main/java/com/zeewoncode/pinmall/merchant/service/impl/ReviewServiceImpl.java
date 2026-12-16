@@ -19,13 +19,19 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+/**
+ * 商家评价管理业务实现
+ */
 @Service
 public class ReviewServiceImpl implements ReviewService {
 
+    /** 店铺数据访问 */
     @Autowired
     private MerchantMapper merchantMapper;
+    /** 商品数据访问 */
     @Autowired
     private SpuMapper spuMapper;
+    /** 商品评价数据访问 */
     @Autowired
     private ReviewMapper reviewMapper;
 

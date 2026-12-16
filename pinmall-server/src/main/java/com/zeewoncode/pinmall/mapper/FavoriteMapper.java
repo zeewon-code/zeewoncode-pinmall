@@ -7,6 +7,9 @@ import org.apache.ibatis.annotations.Select;
 
 import java.util.List;
 
+/**
+ * 商品收藏数据访问接口
+ */
 @Mapper
 public interface FavoriteMapper {
 

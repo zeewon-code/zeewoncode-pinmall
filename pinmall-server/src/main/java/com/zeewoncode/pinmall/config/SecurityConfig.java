@@ -17,22 +17,43 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
+/**
+ * Spring Security 配置：无状态 JWT 鉴权 + 按路径前缀区分管理员 / 商家 / 买家权限
+ */
 @Configuration
 @EnableWebSecurity
 @RequiredArgsConstructor
 public class SecurityConfig {
 
+    /** JWT 解析工具 */
     private final JwtUtil jwtUtil;
+    /** 用户鉴权信息缓存服务 */
     private final UserAuthCacheService userAuthCacheService;
+    /** JSON 序列化工具 */
     private final ObjectMapper objectMapper;
+    /** 未认证时的 JSON 401 处理器 */
     private final JsonAuthenticationEntryPoint authenticationEntryPoint;
+    /** 权限不足时的 JSON 403 处理器 */
     private final JsonAccessDeniedHandler accessDeniedHandler;
 
+    /**
+     * 密码编码器，统一使用 BCrypt 算法
+     *
+     * @return 密码编码器
+     */
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 
+    /**
+     * 安全过滤器链：关闭 Session / CSRF / 默认登录页，按接口前缀配置角色权限，
+     * 统一由 JSON 处理器返回 401 / 403，并在用户名密码过滤器之前接入 JWT 过滤器
+     *
+     * @param http HttpSecurity 构建器
+     * @return 安全过滤器链
+     * @throws Exception 构建过程中出现的异常
+     */
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http

@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Slf4j
 public class ShopApplyController {
 
+    /** 开店申请服务 */
     @Autowired
     private com.zeewoncode.pinmall.buyer.service.ShopApplyService shopApplyService;
 

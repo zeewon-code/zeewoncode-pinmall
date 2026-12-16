@@ -16,20 +16,36 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/**
+ * 拼团到期处理：过期实例按满员补记成团或整团失败，失败时回滚库存、退款、退券。
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class GrouponExpireService {
 
+    /** 拼团数据访问 */
     private final GrouponMapper grouponMapper;
+    /** 订单数据访问 */
     private final OrderMapper orderMapper;
+    /** 商品 SKU 数据访问 */
     private final SkuMapper skuMapper;
+    /** 优惠券数据访问 */
     private final CouponMapper couponMapper;
+    /** 支付数据访问 */
     private final PaymentMapper paymentMapper;
+    /** 余额变动服务 */
     private final BalanceService balanceService;
+    /** 站内消息推送服务 */
     private final PushNotificationService pushNotificationService;
 
 
+    /**
+     * 处理单个到期的拼团实例。
+     * 实例已结束或尚未到期时直接跳过；到期时若已达目标人数则补记为成团，否则整团置为失败。
+     *
+     * @param instanceId 拼团实例 ID
+     */
     @Transactional
     public void expireOne(Long instanceId) {
         GrouponInstance instance = grouponMapper.selectGrouponInstanceById(instanceId);
@@ -132,6 +148,12 @@ public class GrouponExpireService {
         log.info("拼团已取消: instanceId={}", instanceId);
     }
 
+    /**
+     * 订单级善后：拼团失败或取消后，对单个订单回滚库存、发起退款并退还优惠券。
+     * 未支付订单只需释放预占库存；已支付订单的库存已真实扣减，需要加回并原路退款。
+     *
+     * @param order 需要善后的拼团订单
+     */
     private void handleOrder(Order order) {
         List<OrderItem> items = orderMapper.selectItemsByOrderId(order.getId());
         for (OrderItem item : items) {

@@ -35,32 +35,47 @@ import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.stream.Collectors;
 
+/**
+ * 买家拼团业务实现
+ */
 @Service
 @Slf4j
 public class GrouponServiceImpl implements GrouponService {
 
+    /** 拼团数据访问 */
     @Autowired
     private GrouponMapper grouponMapper;
+    /** 雪花算法 ID 生成器 */
     @Autowired
     private SnowflakeIdGenerator snowflakeIdGenerator;
+    /** 商品 SPU 数据访问 */
     @Autowired
     private SpuMapper spuMapper;
+    /** 收货地址数据访问 */
     @Autowired
     private AddressMapper addressMapper;
+    /** 商品 SKU 数据访问 */
     @Autowired
     private SkuMapper skuMapper;
+    /** 订单数据访问 */
     @Autowired
     private OrderMapper orderMapper;
+    /** 用户数据访问 */
     @Autowired
     private UserMapper userMapper;
+    /** 站内消息推送服务 */
     @Autowired
     private PushNotificationService pushNotificationService;
+    /** 支付单数据访问 */
     @Autowired
     private PaymentMapper paymentMapper;
+    /** 用户余额服务 */
     @Autowired
     private BalanceService balanceService;
+    /** 拼团过期处理服务 */
     @Autowired
     private GrouponExpireService grouponExpireService;
+    /** 商家状态校验器 */
     @Autowired
     private MerchantGuard merchantGuard;
 

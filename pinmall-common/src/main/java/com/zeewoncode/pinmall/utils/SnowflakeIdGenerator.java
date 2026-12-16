@@ -3,12 +3,15 @@ package com.zeewoncode.pinmall.utils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
+/**
+ * 雪花算法 ID 生成器：由时间戳、机器号与序列号组成，生成趋势递增的全局唯一 ID
+ */
 @Component
 public class SnowflakeIdGenerator {
     // ========== 配置常量 ==========
     private static final long EPOCH = 1704067200000L; // 2024-01-01 00:00:00 UTC，自定义起始时间
-    private static final long WORKER_ID_BITS = 10L;
-    private static final long SEQUENCE_BITS = 12L;
+    private static final long WORKER_ID_BITS = 10L; // 机器号所占位数
+    private static final long SEQUENCE_BITS = 12L;  // 序列号所占位数
 
     private static final long MAX_WORKER_ID = ~(-1L << WORKER_ID_BITS);   // 1023
     private static final long MAX_SEQUENCE = ~(-1L << SEQUENCE_BITS);     // 4095
@@ -18,9 +21,14 @@ public class SnowflakeIdGenerator {
 
     // ========== 运行时状态 ==========
     private final long workerId;
-    private long sequence = 0L;
-    private long lastTimestamp = -1L;
+    private long sequence = 0L;        // 当前毫秒内的序列号
+    private long lastTimestamp = -1L;  // 上次生成 ID 的时间戳（毫秒）
 
+    /**
+     * 构造 ID 生成器
+     *
+     * @param workerId 机器号，取值范围 0~1023
+     */
     public SnowflakeIdGenerator(@Value("${snowflake.worker-id:1}") long workerId) {
         if (workerId < 0 || workerId > MAX_WORKER_ID) {
             throw new IllegalArgumentException("workerId must be between 0 and " + MAX_WORKER_ID);
@@ -28,6 +36,12 @@ public class SnowflakeIdGenerator {
         this.workerId = workerId;
     }
 
+    /**
+     * 生成下一个全局唯一 ID，同一毫秒内靠序列号递增保证不重复
+     *
+     * @return 雪花算法 ID
+     * @throws RuntimeException 检测到时钟回拨时抛出，拒绝生成可能重复的 ID
+     */
     public synchronized long nextId() {
         long currentTimestamp = System.currentTimeMillis();
 
@@ -58,6 +72,12 @@ public class SnowflakeIdGenerator {
                 | sequence;
     }
 
+    /**
+     * 自旋等待直到下一毫秒，用于当前毫秒内序列号已耗尽的情况
+     *
+     * @param lastTs 上一次生成 ID 时的时间戳
+     * @return 大于 lastTs 的新时间戳
+     */
     private long waitNextMillis(long lastTs) {
         long ts = System.currentTimeMillis();
         while (ts <= lastTs) {

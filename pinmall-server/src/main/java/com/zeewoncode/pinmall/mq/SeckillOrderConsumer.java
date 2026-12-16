@@ -28,9 +28,20 @@ import java.io.IOException;
 @ConditionalOnProperty(prefix = "app.seckill", name = "mq-enabled", havingValue = "true")
 public class SeckillOrderConsumer {
 
+    /** 秒杀订单落库服务 */
     private final SeckillOrderService orderService;
+    /** 秒杀失败补偿服务 */
     private final SeckillCompensationService compensationService;
 
+    /**
+     * 消费秒杀下单消息：业务成功或已明确失败都 ack，未知异常 nack 且不重回队列，
+     * 同时写入失败结果并回滚 Redis 预扣库存
+     *
+     * @param message 秒杀下单消息
+     * @param channel RabbitMQ 信道，用于手动 ack / nack
+     * @param tag     消息投递标签
+     * @throws IOException ack / nack 失败时抛出
+     */
     @RabbitListener(queues = SeckillRabbitConfig.ORDER_QUEUE)
     public void onMessage(SeckillOrderMessage message,
                           Channel channel,

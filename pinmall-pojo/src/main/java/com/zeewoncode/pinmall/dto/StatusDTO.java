@@ -9,6 +9,9 @@ import lombok.NoArgsConstructor;
 
 import java.io.Serializable;
 
+/**
+ * 通用状态修改请求参数（如用户启用/冻结）
+ */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

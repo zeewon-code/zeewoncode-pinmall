@@ -3,6 +3,9 @@ package com.zeewoncode.pinmall.buyer.service;
 import com.zeewoncode.pinmall.dto.ShopApplyDTO;
 import com.zeewoncode.pinmall.vo.ShopApplyVO;
 
+/**
+ * 买家开店申请业务接口
+ */
 public interface ShopApplyService {
 
     /**

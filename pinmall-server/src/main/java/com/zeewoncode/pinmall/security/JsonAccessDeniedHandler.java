@@ -19,8 +19,17 @@ import java.io.IOException;
 @RequiredArgsConstructor
 public class JsonAccessDeniedHandler implements AccessDeniedHandler {
 
+    /** JSON 序列化工具 */
     private final ObjectMapper objectMapper;
 
+    /**
+     * 已登录但无权限时返回 JSON 格式的 403 响应
+     *
+     * @param request               当前请求
+     * @param response              当前响应
+     * @param accessDeniedException 权限拒绝异常
+     * @throws IOException 写出响应体失败时抛出
+     */
     @Override
     public void handle(HttpServletRequest request,
                        HttpServletResponse response,

@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.*;
 @Slf4j
 public class MerchantController {
 
+    /** 商家管理业务 */
     @Autowired
     private com.zeewoncode.pinmall.admin.service.MerchantService merchantService;
 

@@ -11,12 +11,20 @@ import java.security.SecureRandom;
 import java.time.Duration;
 import java.util.List;
 
+/**
+ * 验证码服务：基于 Redis 存储与 Lua 脚本实现验证码的原子生成与校验
+ * <p>按场景（scene）隔离，每个手机号 60 秒内只能获取一次，验证码有效期 5 分钟，
+ * 校验错误累计 5 次后自动作废</p>
+ */
 @Service
 @RequiredArgsConstructor
 public class VerificationCodeService {
 
+    /** 验证码有效期 */
     private static final Duration CODE_TTL  = Duration.ofMinutes(5);
+    /** 同一手机号获取验证码的限流间隔 */
     private static final Duration LIMIT_TTL = Duration.ofSeconds(60);
+    /** 验证码最大校验失败次数 */
     private static final int MAX_ATTEMPTS = 5;
 
     /**
@@ -63,7 +71,9 @@ public class VerificationCodeService {
             return 0
             """;
 
+    /** Redis 操作模板 */
     private final StringRedisTemplate redisTemplate;
+    /** 安全随机数生成器，用于生成验证码 */
     private final SecureRandom random = new SecureRandom();
 
     // DefaultRedisScript 作为成员变量复用，Spring 自动缓存 SHA1，避免重复传输脚本体
@@ -77,6 +87,15 @@ public class VerificationCodeService {
     public String generate(String phone) {
         return generate("register", phone);
     }
+    /**
+     * 按场景生成 6 位数字验证码
+     * <p>限流、写码、清除旧错误次数通过 Lua 脚本原子完成，同一场景同一手机号
+     * 60 秒内重复获取会抛出「验证码发送过于频繁」</p>
+     *
+     * @param scene 业务场景，如 register、reset
+     * @param phone 手机号
+     * @return 生成的验证码（当前项目直接返回给前端，便于学习/测试）
+     */
     public String generate(String scene, String phone) {
         String code = String.format("%06d", random.nextInt(1_000_000));
         List<String> keys = List.of(
@@ -105,6 +124,16 @@ public class VerificationCodeService {
     public boolean verify(String phone, String code) {
         return verify("register", phone, code);
     }
+    /**
+     * 按场景校验验证码
+     * <p>校验成功立即删除验证码与错误计数，保证一次性使用；错误次数达到上限后
+     * 验证码直接作废；验证码不存在或错误均返回 false</p>
+     *
+     * @param scene 业务场景，需与生成时一致
+     * @param phone 手机号
+     * @param code  用户输入的验证码
+     * @return true=校验通过
+     */
     public boolean verify(String scene, String phone, String code) {
         if (phone == null || code == null) {
             return false;

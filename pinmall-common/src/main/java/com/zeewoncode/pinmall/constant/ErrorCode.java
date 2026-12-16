@@ -217,7 +217,9 @@ public enum ErrorCode {
     NOTIFICATION_ALREADY_READ(7003, "消息已读"),
     NOTIFICATION_DELETE_FAILED(7004, "消息删除失败");
 
+    /** 错误码 */
     private final int code;
+    /** 错误提示信息 */
     private final String message;
 
     ErrorCode(int code, String message) {

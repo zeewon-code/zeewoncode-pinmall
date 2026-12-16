@@ -41,21 +41,29 @@ import java.util.UUID;
 @Service
 public class UserServiceImpl implements UserService {
 
+    /** 密码加密器 */
     @Autowired
     private PasswordEncoder passwordEncoder;
+    /** 用户数据访问 */
     @Autowired
     private UserMapper userMapper;
+    /** JWT 工具类 */
     @Autowired
     private JwtUtil jwtUtil;
+    /** 验证码服务 */
     @Autowired
     private VerificationCodeService verificationCodeService;
+    /** Redis 操作模板 */
     @Autowired
     private StringRedisTemplate redisTemplate;
+    /** 用户余额服务 */
     @Autowired
     private BalanceService balanceService;
+    /** 余额流水数据访问 */
     @Autowired
     private BalanceLogMapper balanceLogMapper;
 
+    /** 重置密码令牌有效期 */
     private static final Duration RESET_TOKEN_TTL = Duration.ofMinutes(10);
 
 
@@ -293,6 +301,12 @@ public class UserServiceImpl implements UserService {
         return PageResult.of(pageInfo, records);
     }
 
+    /**
+     * 余额流水实体转换为 VO，并翻译流水类型文案
+     *
+     * @param log 余额流水实体
+     * @return 余额流水 VO
+     */
     private BalanceLogVO toBalanceLogVO(BalanceLog log) {
         return BalanceLogVO.builder()
                 .id(log.getId())
@@ -305,6 +319,12 @@ public class UserServiceImpl implements UserService {
                 .build();
     }
 
+    /**
+     * 余额流水类型文案转换
+     *
+     * @param type 流水类型：1=余额充值，2=订单支付，3=售后退款，4=拼团退款
+     * @return 类型文案，未知类型返回「未知」
+     */
     private String balanceTypeText(Integer type) {
         if (type == null) return "未知";
         return switch (type) {

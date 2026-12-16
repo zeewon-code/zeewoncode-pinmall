@@ -17,6 +17,8 @@ import java.io.Serializable;
 @Builder
 public class LoginVO implements Serializable {
 
+    /** 登录令牌 */
     private String token;
+    /** 登录用户信息 */
     private UserVO userVO;
 }

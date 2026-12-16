@@ -9,6 +9,9 @@ import com.zeewoncode.pinmall.vo.UserCouponVO;
 import java.math.BigDecimal;
 import java.util.List;
 
+/**
+ * 买家优惠券业务接口
+ */
 public interface CouponService {
     /**
      * 获取优惠券列表

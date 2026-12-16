@@ -12,6 +12,9 @@ import java.util.regex.Pattern;
 
 public class InfoValidator {
 
+    /**
+     * 工具类禁止实例化
+     */
     private InfoValidator() { throw new UnsupportedOperationException(); }
 
 
@@ -78,6 +81,12 @@ public class InfoValidator {
     }
 
 
+    /**
+     * 判断 URL 是否指向常见图片格式（jpg/jpeg/png/webp/gif）
+     *
+     * @param url 待判断的 URL
+     * @return 是图片文件返回 true，否则返回 false
+     */
     private static boolean isImageFile(String url) {
 //        String lower = url.toLowerCase().split("\\?")[0];
         String lower = url.toLowerCase();

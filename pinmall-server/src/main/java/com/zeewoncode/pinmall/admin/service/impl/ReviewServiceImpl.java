@@ -15,11 +15,16 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 
+/**
+ * 平台评价管理业务实现
+ */
 @Service
 public class ReviewServiceImpl implements ReviewService {
 
+    /** 商品数据访问 */
     @Autowired
     private SpuMapper spuMapper;
+    /** 评价数据访问 */
     @Autowired
     private ReviewMapper reviewMapper;
 

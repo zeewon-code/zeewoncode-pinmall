@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Slf4j
 public class ShopController {
 
+    /** 店铺浏览服务 */
     @Autowired
     private ShopService shopService;
 

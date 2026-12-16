@@ -6,6 +6,9 @@ import com.zeewoncode.pinmall.dto.SkuUpdateDTO;
 import com.zeewoncode.pinmall.dto.SpuStatusDTO;
 import com.zeewoncode.pinmall.dto.StockDTO;
 
+/**
+ * 商家商品规格管理业务接口
+ */
 public interface SkuService {
 
     /**

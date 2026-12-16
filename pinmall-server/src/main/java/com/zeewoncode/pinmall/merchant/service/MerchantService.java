@@ -4,6 +4,9 @@ import com.zeewoncode.pinmall.dto.ShopUpdateDTO;
 import com.zeewoncode.pinmall.vo.MerchantDashboardVO;
 import com.zeewoncode.pinmall.vo.MerchantVO;
 
+/**
+ * 商家店铺管理业务接口
+ */
 public interface MerchantService {
 
     /**

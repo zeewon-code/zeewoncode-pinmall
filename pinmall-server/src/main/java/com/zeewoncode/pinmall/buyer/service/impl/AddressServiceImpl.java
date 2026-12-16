@@ -15,9 +15,13 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.stream.Collectors;
 
+/**
+ * 买家收货地址业务实现
+ */
 @Service
 public class AddressServiceImpl implements AddressService {
 
+    /** 收货地址数据访问 */
     @Autowired
     private AddressMapper addressMapper;
 

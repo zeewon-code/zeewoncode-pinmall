@@ -19,11 +19,16 @@ import java.math.RoundingMode;
 import java.util.*;
 import java.util.stream.Collectors;
 
+/**
+ * 平台拼团活动监控业务实现
+ */
 @Service
 public class GrouponServiceImpl implements GrouponService {
 
+    /** 商品数据访问 */
     @Autowired
     private SpuMapper spuMapper;
+    /** 拼团数据访问 */
     @Autowired
     private GrouponMapper grouponMapper;
 

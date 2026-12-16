@@ -24,6 +24,7 @@ import com.zeewoncode.pinmall.support.MerchantGuard;
 import com.zeewoncode.pinmall.support.RefundAmountCalculator;
 import com.zeewoncode.pinmall.support.ShipmentAssembler;
 import com.zeewoncode.pinmall.support.ShippingFeeCalculator;
+import com.zeewoncode.pinmall.task.OrderTimeoutService;
 import com.zeewoncode.pinmall.task.PushNotificationService;
 import com.zeewoncode.pinmall.result.PageResult;
 import com.zeewoncode.pinmall.support.SeckillOrderHook;
@@ -46,53 +47,82 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+/**
+ * C 端订单服务：负责下单拆单、结算预览、支付、取消、收货、物流查询以及退款申请等全流程
+ * <p>下单使用分布式锁保证同一用户串行结算；支付使用行锁串行化同一订单；
+ * 拼团订单支付成功后进入待成团，成团后统一转待发货</p>
+ */
 @Service
 @Slf4j
 public class OrderServiceImpl implements OrderService {
 
+    /** 订单数据访问 */
     @Autowired
     private OrderMapper orderMapper;
+    /** 商品 SKU 数据访问 */
     @Autowired
     private SkuMapper skuMapper;
+    /** 雪花算法 ID 生成器 */
     @Autowired
     private SnowflakeIdGenerator snowflakeIdGenerator;
+    /** 商品 SPU 数据访问 */
     @Autowired
     private SpuMapper spuMapper;
+    /** 收货地址数据访问 */
     @Autowired
     private AddressMapper addressMapper;
+    /** 优惠券数据访问 */
     @Autowired
     private CouponMapper couponMapper;
+    /** 购物车数据访问 */
     @Autowired
     private CartMapper cartMapper;
+    /** 支付单数据访问 */
     @Autowired
     private PaymentMapper paymentMapper;
+    /** 物流单数据访问 */
     @Autowired
     private ShipmentMapper shipmentMapper;
+    /** 退款单数据访问 */
     @Autowired
     private RefundMapper refundMapper;
+    /** 站内消息推送服务 */
     @Autowired
     private PushNotificationService pushNotificationService;
+    /** 商家状态校验器 */
     @Autowired
     private MerchantGuard merchantGuard;
+    /** 物流信息组装器 */
     @Autowired
     private ShipmentAssembler shipmentAssembler;
+    /** 确认收货服务 */
     @Autowired
     private OrderReceiveService orderReceiveService;
+    /** 商家数据访问 */
     @Autowired
     private MerchantMapper merchantMapper;
+    /** 用户余额服务 */
     @Autowired
     private BalanceService balanceService;
+    /** 分布式锁执行器 */
     @Autowired
     private LockExecutor lockExecutor;
+    /** 秒杀订单回调钩子 */
     @Autowired
     private SeckillOrderHook seckillOrderHook;
+    /** 拼团数据访问 */
     @Autowired
     private GrouponMapper grouponMapper;
+    /** 退款物流轨迹数据访问 */
     @Autowired
     private RefundTrackMapper refundTrackMapper;
+    /** 订单超时处理服务 */
+    @Autowired
+    private OrderTimeoutService orderTimeoutService;
 
 
     //定义超时时长为 15 分钟
+    /** 待付款超时时间（分钟） */
     private static final long PAY_TIMEOUT_MINUTES = 15;
 
 
@@ -495,6 +525,12 @@ public class OrderServiceImpl implements OrderService {
         return 6;
     }
 
+    /**
+     * 拼团成团后批量发送站内通知
+     * <p>通知对象为该拼团实例下已支付（待发货）订单的买家；单条通知失败只记日志，不影响其它买家</p>
+     *
+     * @param instanceId 拼团实例 ID
+     */
     private void notifyGrouponSuccess(Long instanceId) {
         for (Order paidOrder : orderMapper.selectOrdersByInstanceIdAndStatus(instanceId, 1)) {
             try {
@@ -515,6 +551,17 @@ public class OrderServiceImpl implements OrderService {
      * 支付单个订单（单个支付与批量支付共用）
      */
     private PayVO doPay(Long id, Long userId) {
+        // 1.检查待付款时间是否超时：必须在加行锁前判断，超时订单委托超时关闭服务以独立事务完成关闭，
+        //   避免直接抛异常回滚事务后预占库存、秒杀库存与购买资格、优惠券泄漏
+        Order snapshot = orderMapper.selectOrderById(id);
+        if (snapshot == null || !snapshot.getUserId().equals(userId)) {
+            throw new BaseException(ErrorCode.ORDER_NOT_EXIST);
+        }
+        if (snapshot.getStatus() == 0
+                && LocalDateTime.now().isAfter(snapshot.getCreatedAt().plusMinutes(PAY_TIMEOUT_MINUTES))) {
+            orderTimeoutService.closeOne(id);
+            throw new BaseException(ErrorCode.ORDER_PAY_TIME_OUT);
+        }
         // 加行锁：同一订单的并发支付在此串行化，避免重复生成支付单
         Order order = orderMapper.selectOrderByIdForUpdate(id);
         if (order == null || !order.getUserId().equals(userId)) {
@@ -523,22 +570,6 @@ public class OrderServiceImpl implements OrderService {
         // 只有待付款订单可以支付
         if (order.getStatus() != 0) {
             throw new BaseException(ErrorCode.ORDER_STATUS_ERROR);
-        }
-        // 1.检查待付款时间是否超时
-        if (LocalDateTime.now().isAfter(order.getCreatedAt().plusMinutes(PAY_TIMEOUT_MINUTES))) {
-            Order build = Order.builder().id(id).status(5).build();
-            orderMapper.update(build);
-            if (order.getDiscountAmount() != null
-                    && order.getDiscountAmount().compareTo(BigDecimal.ZERO) > 0) {
-                UserCoupon userCoupon = UserCoupon.builder()
-                        .userId(userId)
-                        .orderId(id)
-                        .status(0)
-                        .usedAt(null)
-                        .build();
-                couponMapper.updateUserCouponStatusAndUsedAt(userCoupon);
-            }
-            throw new BaseException(ErrorCode.ORDER_PAY_TIME_OUT);
         }
         // 2.扣减账户余额并记录流水（余额不足直接失败，事务回滚）
         BigDecimal payableAmount = order.getPayableAmount().setScale(2, RoundingMode.HALF_UP);
@@ -565,10 +596,13 @@ public class OrderServiceImpl implements OrderService {
             throw new BaseException(ErrorCode.ORDER_STATUS_UPDATE_FAILED);
         }
         // 5.扣减库存跟释放预占库存
-        List<OrderItem> orderItems = orderMapper.selectItemsByOrderId(id);
-        for (OrderItem orderItem : orderItems) {
-            if (skuMapper.reduceStockAndLockStock(orderItem.getSkuId(), orderItem.getQuantity()) != 1) {
-                throw new BaseException(ErrorCode.SKU_NOT_ENOUGH);
+        // 秒杀库存在活动创建时已从普通 SKU 划走，秒杀下单也未预占原 SKU 库存，支付时不能再扣减普通库存
+        if (!seckillOrderHook.isSeckillOrder(id)) {
+            List<OrderItem> orderItems = orderMapper.selectItemsByOrderId(id);
+            for (OrderItem orderItem : orderItems) {
+                if (skuMapper.reduceStockAndLockStock(orderItem.getSkuId(), orderItem.getQuantity()) != 1) {
+                    throw new BaseException(ErrorCode.SKU_NOT_ENOUGH);
+                }
             }
         }
         try {
@@ -948,6 +982,13 @@ public class OrderServiceImpl implements OrderService {
         }
     }
 
+    /**
+     * 退款单实体转换为退款单 VO，同时翻译退款状态与退货状态文案
+     *
+     * @param refund 退款单实体
+     * @param items  退款商品明细，整单退款时为空列表
+     * @return 退款单 VO
+     */
     private RefundVO buildRefundVO(Refund refund, List<RefundItem> items) {
         return RefundVO.builder()
                 .refundId(refund.getId())
@@ -977,12 +1018,27 @@ public class OrderServiceImpl implements OrderService {
                 .build();
     }
 
+    /**
+     * 补全退款单 VO：翻译状态文案并回填退款商品明细（列表接口使用）
+     *
+     * @param vo 退款单 VO
+     */
     private void enrichRefundVO(RefundVO vo) {
         vo.setStatusText(refundStatusText(vo.getStatus(), vo.getRefundType(), vo.getReturnStatus()));
         vo.setReturnStatusText(returnStatusText(vo.getReturnStatus()));
         vo.setItems(refundMapper.selectRefundItemsByRefundId(vo.getRefundId()));
     }
 
+    /**
+     * 计算退款单展示状态文案（优先展示退货退款流程节点）
+     * <p>退货退款（refundType=2）且退款中（status=1）时，按退货状态细分为「待买家寄回」「退货中」，
+     * 其它情况回落到通用退款状态文案</p>
+     *
+     * @param status       退款单状态
+     * @param refundType   退款类型：1=仅退款，2=退货退款
+     * @param returnStatus 退货状态
+     * @return 状态文案
+     */
     private String refundStatusText(Integer status, Integer refundType, Integer returnStatus) {
         if (refundType != null && refundType == 2 && status != null && status == 1) {
             if (returnStatus != null && returnStatus == 1) {
@@ -995,6 +1051,12 @@ public class OrderServiceImpl implements OrderService {
         return refundStatusText(status);
     }
 
+    /**
+     * 退货状态文案转换，未进入退货流程（null 或 0）时返回空串
+     *
+     * @param returnStatus 退货状态：1=待买家寄回，2=买家已寄回，3=商家已收货
+     * @return 退货状态文案
+     */
     private String returnStatusText(Integer returnStatus) {
         if (returnStatus == null || returnStatus == 0) {
             return "";

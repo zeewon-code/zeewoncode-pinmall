@@ -23,9 +23,13 @@ import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/**
+ * 买家优惠券业务实现
+ */
 @Service
 public class CouponServiceImpl implements CouponService {
 
+    /** 优惠券数据访问 */
     @Autowired
     private CouponMapper couponMapper;
 

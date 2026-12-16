@@ -28,17 +28,32 @@ import java.util.List;
 @Service
 public class ShopApplyServiceImpl implements ShopApplyService {
 
+    /** 商家数据访问 */
     @Autowired
     private MerchantMapper merchantMapper;
+    /** 用户数据访问 */
     @Autowired
     private UserMapper userMapper;
+    /** 订单数据访问 */
     @Autowired
     private OrderMapper orderMapper;
+    /** 退款单数据访问 */
     @Autowired
     private RefundMapper refundMapper;
+    /** 用户认证缓存服务 */
     @Autowired
     private UserAuthCacheService userAuthCacheService;
 
+    /**
+     * 提交开店申请
+     * <p>业务规则：仅普通买家（userType=1）可申请；存在待审核申请或已通过申请时不可重复提交；
+     * 被驳回的申请允许修改店铺名与 Logo 后重新提交；店铺名称需全局唯一，
+     * 且开店前必须没有未完成订单与处理中的退款</p>
+     *
+     * @param shopApplyDTO 开店申请资料（店铺名称、Logo）
+     * @param userId       当前用户 ID
+     * @return 申请结果，activated 固定为 false（需审核通过后再确认开店）
+     */
     @Override
     @Transactional
     public ShopApplyVO applyShop(ShopApplyDTO shopApplyDTO, Long userId) {
@@ -91,6 +106,13 @@ public class ShopApplyServiceImpl implements ShopApplyService {
         return buildApplyVO(merchant, false);
     }
 
+    /**
+     * 查询当前用户的开店申请状态
+     * <p>未提交过申请时返回 null；已升级为商家时 activated 为 true</p>
+     *
+     * @param userId 当前用户 ID
+     * @return 开店申请状态
+     */
     @Override
     public ShopApplyVO getApplyStatus(Long userId) {
         Merchant merchant = merchantMapper.selectMerchantByUserId(userId);
@@ -101,6 +123,14 @@ public class ShopApplyServiceImpl implements ShopApplyService {
         return buildApplyVO(merchant, isActivated(userDb));
     }
 
+    /**
+     * 确认开店：将已审核通过的买家升级为商家身份
+     * <p>业务规则：申请必须存在且审核通过（auditStatus=1）；已是商家时直接返回（幂等）；
+     * 升级前再次校验无未完成订单与处理中的退款；升级成功后清理鉴权缓存，避免旧身份继续生效</p>
+     *
+     * @param userId 当前用户 ID
+     * @return 开店结果，activated 为 true
+     */
     @Override
     @Transactional
     public ShopApplyVO activateShop(Long userId) {
@@ -130,6 +160,12 @@ public class ShopApplyServiceImpl implements ShopApplyService {
         return buildApplyVO(merchant, true);
     }
 
+    /**
+     * 判断用户是否已完成开店（身份已升级为商家 userType=2）
+     *
+     * @param user 用户实体，可为 null
+     * @return true=已开店
+     */
     private boolean isActivated(User user) {
         return user != null && Integer.valueOf(2).equals(user.getUserType());
     }
@@ -148,6 +184,13 @@ public class ShopApplyServiceImpl implements ShopApplyService {
         }
     }
 
+    /**
+     * 组装开店申请返回 VO
+     *
+     * @param merchant  商家（店铺）实体
+     * @param activated 是否已完成开店
+     * @return 开店申请 VO
+     */
     private ShopApplyVO buildApplyVO(Merchant merchant, boolean activated) {
         return ShopApplyVO.builder()
                 .merchantId(merchant.getId())

@@ -7,14 +7,20 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+/**
+ * 优惠券过期处理定时任务
+ */
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class CouponExpireTask {
 
+    /** 每批处理数量 */
     private static final int BATCH_SIZE = 500;
 
+    /** 优惠券过期处理服务 */
     private final CouponExpireService couponExpireService;
+    /** 分布式锁执行器 */
     private final LockExecutor lockExecutor;
 
     /** 每天 10:00 执行 */

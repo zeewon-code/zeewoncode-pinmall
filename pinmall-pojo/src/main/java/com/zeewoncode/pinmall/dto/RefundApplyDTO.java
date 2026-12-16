@@ -8,6 +8,9 @@ import lombok.Data;
 import java.io.Serializable;
 import java.util.List;
 
+/**
+ * 退款申请请求参数
+ */
 @Data
 public class RefundApplyDTO implements Serializable {
 
@@ -16,9 +19,11 @@ public class RefundApplyDTO implements Serializable {
      */
     private Integer refundType;
 
+    /** 退款原因类型 */
     @InValues(value = {1,2,3,4}, message = "类型不合法")
     private Integer reasonType;
 
+    /** 退款原因补充描述 */
     @Size(max = 255, message = "原因描述不能超过255个字符")
     private String reasonDesc;
 

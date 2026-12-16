@@ -23,19 +23,28 @@ import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
+/**
+ * 商家拼团管理业务实现
+ */
 @Service
 public class GrouponServiceImpl implements GrouponService {
 
+    /** 店铺数据访问 */
     @Autowired
     private MerchantMapper merchantMapper;
+    /** 商品数据访问 */
     @Autowired
     private SpuMapper spuMapper;
+    /** 拼团活动数据访问 */
     @Autowired
     private GrouponMapper grouponMapper;
+    /** 商品规格数据访问 */
     @Autowired
     private SkuMapper skuMapper;
+    /** 订单数据访问 */
     @Autowired
     private OrderMapper orderMapper;
+    /** 物流数据访问 */
     @Autowired
     private ShipmentMapper shipmentMapper;
 

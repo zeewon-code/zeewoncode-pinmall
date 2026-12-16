@@ -25,6 +25,9 @@ import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import java.util.stream.Collectors;
 
+/**
+ * 全局异常处理器：把各类异常统一转换为标准 Result 响应
+ */
 @Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -114,6 +117,7 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Result.error(ErrorCode.FORBIDDEN));
     }
 
+    /** 上传文件超过大小限制时返回 400 */
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<Result<Void>> handleMaxUploadSize(MaxUploadSizeExceededException e) {
         return ResponseEntity.badRequest().body(Result.error(400, "图片不能超过5MB"));

@@ -4,8 +4,14 @@ import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+/**
+ * 集合收集工具类：提供空安全的 List 转 Map、字段提取并去重等常用操作
+ */
 public class SafeCollectors {
 
+    /**
+     * 工具类禁止实例化
+     */
     private SafeCollectors() { throw new UnsupportedOperationException(); }
 
     //安全的 List 转 Map

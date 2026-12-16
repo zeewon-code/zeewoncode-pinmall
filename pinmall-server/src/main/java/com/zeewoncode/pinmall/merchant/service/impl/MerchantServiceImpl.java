@@ -23,17 +23,25 @@ import java.util.List;
 import java.util.Objects;
 
 
+/**
+ * 商家店铺管理业务实现
+ */
 @Service
 public class MerchantServiceImpl implements MerchantService {
 
+    /** 店铺数据访问 */
     @Autowired
     private MerchantMapper merchantMapper;
+    /** 商品数据访问 */
     @Autowired
     private SpuMapper spuMapper;
+    /** 订单数据访问 */
     @Autowired
     private OrderMapper orderMapper;
+    /** 商品规格数据访问 */
     @Autowired
     private SkuMapper skuMapper;
+    /** 店铺缓存清理器 */
     @Autowired
     private MerchantCacheEvictor merchantCacheEvictor;
 

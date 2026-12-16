@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Slf4j
 public class GrouponController {
 
+    /** 拼团活动业务 */
     @Autowired
     private com.zeewoncode.pinmall.admin.service.GrouponService grouponService;
 

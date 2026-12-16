@@ -9,6 +9,9 @@ import com.zeewoncode.pinmall.vo.BatchShipVO;
 import com.zeewoncode.pinmall.vo.ShipVO;
 import com.zeewoncode.pinmall.vo.ShipmentVO;
 
+/**
+ * 商家订单管理业务接口
+ */
 public interface OrderService {
     /**
      * 获取本店订单列表

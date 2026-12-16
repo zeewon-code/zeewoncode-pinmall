@@ -25,6 +25,7 @@ import org.springframework.web.bind.annotation.*;
 @Validated
 public class RefundController {
 
+    /** 商家退款业务 */
     @Autowired
     private RefundService refundService;
 

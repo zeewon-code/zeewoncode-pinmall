@@ -4,6 +4,9 @@ import com.zeewoncode.pinmall.vo.ReviewVO;
 import com.zeewoncode.pinmall.result.PageResult;
 
 
+/**
+ * 平台评价管理业务接口
+ */
 public interface ReviewService {
 
     /**

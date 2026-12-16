@@ -13,25 +13,38 @@ import com.zeewoncode.pinmall.support.SeckillOrderHook;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 
+/**
+ * 超时未支付订单关闭：释放库存、回退优惠券、处理拼团关系并通知买家。
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class OrderTimeoutService {
 
+    /** 订单数据访问 */
     private final OrderMapper orderMapper;
+    /** 商品 SKU 数据访问 */
     private final SkuMapper skuMapper;
+    /** 优惠券数据访问 */
     private final CouponMapper couponMapper;
+    /** 拼团数据访问 */
     private final GrouponMapper grouponMapper;
+    /** 拼团到期处理服务 */
     private final GrouponExpireService grouponExpireService;
+    /** 站内消息推送服务 */
     private final PushNotificationService pushNotificationService;
+    /** 秒杀订单库存回补钩子 */
     private final SeckillOrderHook seckillOrderHook;
 
 
-    @Transactional
+    // 使用独立事务：支付接口发现订单超时后会调用本方法并随后抛业务异常，
+    // 若与调用方共用事务会被回滚，导致预占库存、秒杀库存与购买资格、优惠券泄漏
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void closeOne(Long orderId) {
         Order order = orderMapper.selectOrderById(orderId);
         if (order == null || order.getStatus() != 0) {
@@ -92,6 +105,14 @@ public class OrderTimeoutService {
         }
     }
 
+    /**
+     * 判断当前订单是否为「进行中拼团的团长未支付订单」。
+     * 团长超时会导致整团无法成团，因此需要走整团失败逻辑而不是只关闭本单；
+     * 普通订单、团员订单以及非进行中的拼团均返回 false。
+     *
+     * @param order 待判断的订单
+     * @return true 表示该订单是进行中拼团的团长订单，需整团失败处理
+     */
     private boolean isLeaderTimeout(Order order) {
         if (order.getGrouponInstanceId() == null) {
             return false;

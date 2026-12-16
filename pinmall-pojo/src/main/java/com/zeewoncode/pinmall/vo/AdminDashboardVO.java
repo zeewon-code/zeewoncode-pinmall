@@ -6,6 +6,9 @@ import java.io.Serializable;
 import java.math.BigDecimal;
 import java.util.List;
 
+/**
+ * 平台管理端数据看板展示对象
+ */
 @Data
 @Builder
 public class AdminDashboardVO implements Serializable {

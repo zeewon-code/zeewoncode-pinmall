@@ -14,11 +14,16 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/**
+ * 平台订单管理业务实现
+ */
 @Service
 public class OrderServiceImpl implements OrderService {
 
+    /** 订单数据访问 */
     @Autowired
     private OrderMapper orderMapper;
+    /** 退款单数据访问 */
     @Autowired
     private RefundMapper refundMapper;
 

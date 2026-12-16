@@ -29,11 +29,22 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class SeckillDashboardServiceImpl implements SeckillDashboardService {
 
+    /** 秒杀活动数据访问 */
     private final SeckillActivityMapper activityMapper;
+    /** 秒杀商品数据访问 */
     private final SeckillSkuMapper seckillSkuMapper;
+    /** 秒杀订单数据访问 */
     private final SeckillOrderMapper seckillOrderMapper;
+    /** 商家数据访问 */
     private final MerchantMapper merchantMapper;
 
+    /**
+     * 统计秒杀看板数据
+     * <p>遍历全部活动（含已禁用/已结束），按活动汇总 SKU 数、总库存、已售数量、
+     * 成交单数与成交金额，并聚合进行中活动数与参与商家数</p>
+     *
+     * @return 秒杀看板数据
+     */
     public SeckillDashboardVO dashboard() {
         List<SeckillActivity> activities = activityMapper.selectAll();
         List<SeckillActivityVO> activityVOs = new ArrayList<>();
@@ -107,6 +118,12 @@ public class SeckillDashboardServiceImpl implements SeckillDashboardService {
                 .build();
     }
 
+    /**
+     * 查询商家店铺名用于展示，商家 ID 为空或查询不到时统一返回「未知商家」
+     *
+     * @param merchantId 商家 ID，可为 null
+     * @return 店铺名称
+     */
     private String merchantName(Long merchantId) {
         if (merchantId == null || merchantId <= 0) {
             return "未知商家";
@@ -115,6 +132,14 @@ public class SeckillDashboardServiceImpl implements SeckillDashboardService {
         return merchant == null ? "未知商家" : merchant.getShopName();
     }
 
+    /**
+     * 计算活动所处阶段
+     * <p>状态非启用时为 DISABLED；启用状态下按服务器时间与起止时间比较，
+     * 依次返回 NOT_STARTED / ENDED / ONGOING</p>
+     *
+     * @param activity 秒杀活动
+     * @return 阶段标识：DISABLED、NOT_STARTED、ONGOING、ENDED
+     */
     private String phaseOf(SeckillActivity activity) {
         if (!Integer.valueOf(1).equals(activity.getStatus())) {
             return "DISABLED";

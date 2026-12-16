@@ -22,19 +22,28 @@ import java.util.List;
 @Component
 public class AutoReceiveTask {
 
+    /** 订单数据访问 */
     @Autowired
     private OrderMapper orderMapper;
+    /** 确认收货服务 */
     @Autowired
     private OrderReceiveService orderReceiveService;
+    /** 分布式锁执行器 */
     @Autowired
     private LockExecutor lockExecutor;
 
+    /** 自动确认收货天数 */
     @Value("${app.order.auto-receive-days:7}")
     private int autoReceiveDays;
 
+    /** 每批扫描的订单数量 */
     @Value("${app.order.auto-receive-batch-size:100}")
     private int batchSize;
 
+    /**
+     * 定时扫描已发货且超过配置天数仍未确认收货的订单，逐单自动确认收货。
+     * 通过分布式锁保证多实例下同一时刻只有一个节点执行；单笔失败只记录日志，不中断整批。
+     */
     @Scheduled(fixedDelay = 60_000)
     public void autoReceive() {
         lockExecutor.tryRun(

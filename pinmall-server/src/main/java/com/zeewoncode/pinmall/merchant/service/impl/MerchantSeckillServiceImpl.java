@@ -40,13 +40,26 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class MerchantSeckillServiceImpl implements MerchantSeckillService {
 
+    /** 秒杀活动数据访问 */
     private final SeckillActivityMapper activityMapper;
+    /** 秒杀商品数据访问 */
     private final SeckillSkuMapper seckillSkuMapper;
+    /** 商品规格数据访问 */
     private final SkuMapper skuMapper;
+    /** 商品数据访问 */
     private final SpuMapper spuMapper;
+    /** 店铺数据访问 */
     private final MerchantMapper merchantMapper;
+    /** 秒杀库存缓存服务 */
     private final SeckillStockService stockService;
 
+    /**
+     * 查询商家自己的秒杀活动列表。
+     * 秒杀商品的已售数量由「总库存 - 剩余库存」推算，并额外返回活动阶段与服务端当前时间。
+     *
+     * @param userId 当前登录用户 ID，用于反查所属商家
+     * @return 秒杀活动视图列表
+     */
     public List<SeckillActivityVO> listActivities(Long userId) {
         Merchant merchant = currentMerchant(userId);
         List<SeckillActivityVO> result = new ArrayList<>();
@@ -72,6 +85,16 @@ public class MerchantSeckillServiceImpl implements MerchantSeckillService {
         return result;
     }
 
+    /**
+     * 创建秒杀活动及其秒杀商品。
+     * 校验活动时间（结束时间须晚于开始时间且不早于当前时间），活动创建后初始状态为启用（1）；
+     * 秒杀商品由 {@link #createItems} 校验并写入，过程中会把秒杀数量从普通 SKU 库存中划走，
+     * 事务提交后再预热秒杀库存缓存。
+     *
+     * @param dto    活动创建参数
+     * @param userId 当前登录用户 ID
+     * @return 新创建活动的 ID
+     */
     @Transactional(rollbackFor = Exception.class)
     public Long createActivity(SeckillActivityCreateDTO dto, Long userId) {
         Merchant merchant = currentMerchant(userId);
@@ -99,6 +122,16 @@ public class MerchantSeckillServiceImpl implements MerchantSeckillService {
         return activity.getId();
     }
 
+    /**
+     * 编辑尚未开始的秒杀活动。
+     * 仅活动所属商家可操作，且活动开始后禁止编辑；时间规则与创建一致。
+     * 处理顺序为：先归还原活动预留在普通 SKU 上的库存，再删除旧秒杀商品、按新参数重建，
+     * 最后在事务提交后淘汰旧秒杀商品缓存并预热新缓存，避免缓存与库不一致。
+     *
+     * @param activityId 活动 ID
+     * @param dto        活动编辑参数
+     * @param userId     当前登录用户 ID
+     */
     @Transactional(rollbackFor = Exception.class)
     public void updateActivity(Long activityId, SeckillActivityCreateDTO dto, Long userId) {
         Merchant merchant = currentMerchant(userId);
@@ -192,6 +225,15 @@ public class MerchantSeckillServiceImpl implements MerchantSeckillService {
         return seckillSkuIds;
     }
 
+    /**
+     * 启用/停用秒杀活动。
+     * 状态只接受 0（停用）与 1（启用）；启用时若活动尚未结束，会把剩余秒杀库存再次从普通 SKU 划走，
+     * 停用时则把未售出的秒杀库存归还给普通 SKU，最后统一处理库存缓存。
+     *
+     * @param activityId 活动 ID
+     * @param status     目标状态，0 停用 / 1 启用
+     * @param userId     当前登录用户 ID
+     */
     @Transactional(rollbackFor = Exception.class)
     public void updateStatus(Long activityId, Integer status, Long userId) {
         if (status == null || (status != 0 && status != 1)) {
@@ -222,6 +264,14 @@ public class MerchantSeckillServiceImpl implements MerchantSeckillService {
         }
     }
 
+    /**
+     * 删除秒杀活动（逻辑删除）。
+     * 只有已停用（status=0）的活动可以删除；删除前兜底归还仍预留的普通 SKU 库存，
+     * 秒杀商品记录本身保留（历史订单退款仍需回补库存），提交后清理对应库存缓存。
+     *
+     * @param activityId 活动 ID
+     * @param userId     当前登录用户 ID
+     */
     @Transactional(rollbackFor = Exception.class)
     public void deleteActivity(Long activityId, Long userId) {
         Merchant merchant = currentMerchant(userId);
@@ -281,6 +331,13 @@ public class MerchantSeckillServiceImpl implements MerchantSeckillService {
         }
     }
 
+    /**
+     * 按登录用户查当前商家，不存在时抛出商家不存在异常。
+     * 用于所有商家端操作的身份与店铺归属校验。
+     *
+     * @param userId 当前登录用户 ID
+     * @return 对应的商家信息
+     */
     private Merchant currentMerchant(Long userId) {
         Merchant merchant = merchantMapper.selectMerchantByUserId(userId);
         if (merchant == null) {
@@ -289,6 +346,14 @@ public class MerchantSeckillServiceImpl implements MerchantSeckillService {
         return merchant;
     }
 
+    /**
+     * 校验秒杀商品参数：存在性、上架与未删除、秒杀价必须低于原价、秒杀库存不得超过可售库存。
+     * 可售库存按「库存 - 锁定库存」计算，因为秒杀下单时仍会扣减普通 SKU 库存。
+     *
+     * @param sku          普通 SKU
+     * @param seckillPrice 秒杀价
+     * @param seckillStock 秒杀库存
+     */
     private void validateSku(Sku sku, BigDecimal seckillPrice, Integer seckillStock) {
         if (sku == null) {
             throw new BaseException(ErrorCode.SECKILL_SKU_NOT_EXIST);
@@ -309,6 +374,12 @@ public class MerchantSeckillServiceImpl implements MerchantSeckillService {
         }
     }
 
+    /**
+     * 加载 SPU，不存在时抛出异常；用于校验秒杀商品是否属于当前商家。
+     *
+     * @param spuId SPU ID
+     * @return SPU 实体
+     */
     private Spu loadSpu(Long spuId) {
         List<Spu> spus = spuMapper.selectSpuByIds(List.of(spuId));
         if (spus == null || spus.isEmpty()) {
@@ -317,10 +388,21 @@ public class MerchantSeckillServiceImpl implements MerchantSeckillService {
         return spus.get(0);
     }
 
+    /**
+     * 事务提交后预热秒杀库存缓存（写库成功后才会写缓存，避免脏缓存）。
+     *
+     * @param seckillSkuIds 秒杀商品 ID 列表
+     */
     private void warmUpAfterCommit(List<Long> seckillSkuIds) {
         runAfterCommit(() -> seckillSkuIds.forEach(stockService::warmUp));
     }
 
+    /**
+     * 事务提交后执行指定动作；当前无事务上下文时立即执行。
+     * 用于保证缓存刷新等副作用只发生在数据库写入真正提交之后。
+     *
+     * @param action 待执行动作
+     */
     private void runAfterCommit(Runnable action) {
         if (!TransactionSynchronizationManager.isSynchronizationActive()) {
             action.run();
@@ -328,6 +410,9 @@ public class MerchantSeckillServiceImpl implements MerchantSeckillService {
         }
         TransactionSynchronizationManager.registerSynchronization(
                 new TransactionSynchronization() {
+                    /**
+                     * 事务提交成功后的回调，执行前面注册的动作。
+                     */
                     @Override
                     public void afterCommit() {
                         action.run();
@@ -335,6 +420,12 @@ public class MerchantSeckillServiceImpl implements MerchantSeckillService {
                 });
     }
 
+    /**
+     * 计算活动展示阶段：停用优先返回 DISABLED，其余按时间判定未开始/进行中/已结束。
+     *
+     * @param activity 秒杀活动
+     * @return 阶段标识：DISABLED / NOT_STARTED / ONGOING / ENDED
+     */
     private String phaseOf(SeckillActivity activity) {
         if (!Integer.valueOf(1).equals(activity.getStatus())) {
             return "DISABLED";

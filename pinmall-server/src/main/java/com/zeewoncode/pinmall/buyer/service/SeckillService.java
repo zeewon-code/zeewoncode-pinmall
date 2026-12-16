@@ -6,6 +6,9 @@ import com.zeewoncode.pinmall.vo.SeckillResultVO;
 
 import java.util.List;
 
+/**
+ * 买家秒杀业务接口
+ */
 public interface SeckillService {
 
     List<SeckillActivityVO> listActivities();

@@ -20,6 +20,7 @@ import jakarta.validation.Valid;
 @Slf4j
 public class MerchantController {
 
+    /** 商家店铺业务 */
     @Autowired
     private com.zeewoncode.pinmall.merchant.service.MerchantService merchantService;
 

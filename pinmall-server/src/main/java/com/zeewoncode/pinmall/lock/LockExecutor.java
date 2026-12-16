@@ -11,11 +11,15 @@ import org.springframework.stereotype.Component;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 
+/**
+ * 基于 Redisson 的分布式锁执行器，提供互斥执行与任务跳过两种语义
+ */
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class LockExecutor {
 
+    /** Redisson 客户端 */
     private final RedissonClient redissonClient;
 
     /** 业务锁：抢不到锁直接抛异常 */
@@ -65,6 +69,12 @@ public class LockExecutor {
         }
     }
 
+    /**
+     * 安全释放锁：仅当锁由当前线程持有时才解锁，避免误删他人锁
+     *
+     * @param lock 分布式锁
+     * @param key  锁 key，仅用于日志
+     */
     private void unlockSafely(RLock lock, String key) {
         try {
             if (lock.isHeldByCurrentThread()) {

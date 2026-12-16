@@ -12,17 +12,28 @@ import org.springframework.stereotype.Component;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/**
+ * 拼团到期扫描任务：定时捞出已过截止时间且仍在进行中的拼团实例，逐个交给业务层处理。
+ */
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class GrouponExpireTask {
 
+    /** 每批扫描的拼团实例数量 */
     private static final int BATCH_SIZE = 100;
 
+    /** 拼团数据访问 */
     private final GrouponMapper grouponMapper;
+    /** 拼团到期处理服务 */
     private final GrouponExpireService grouponExpireService;
+    /** 分布式锁执行器 */
     private final LockExecutor lockExecutor;
 
+    /**
+     * 定时扫描到期的拼团实例并逐个处理。
+     * 通过分布式锁避免多实例重复执行；单条处理异常只记录日志，不影响后续实例。
+     */
     @Scheduled(fixedDelay = 60_000)
     public void expireGroupons() {
         lockExecutor.tryRun(

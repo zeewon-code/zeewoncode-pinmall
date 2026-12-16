@@ -24,15 +24,22 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+/**
+ * 平台商品监督业务实现
+ */
 @Service
 public class SpuServiceImpl implements SpuService {
 
+    /** 商品数据访问 */
     @Autowired
     private SpuMapper spuMapper;
+    /** 商品规格数据访问 */
     @Autowired
     private SkuMapper skuMapper;
+    /** 拼团数据访问 */
     @Autowired
     private GrouponMapper grouponMapper;
+    /** 缓存客户端 */
     @Autowired
     private CacheClient cacheClient;
 

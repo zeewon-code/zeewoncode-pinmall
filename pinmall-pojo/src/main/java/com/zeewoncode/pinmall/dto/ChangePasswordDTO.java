@@ -20,9 +20,11 @@ import java.io.Serializable;
 @Builder
 public class ChangePasswordDTO implements Serializable {
 
+    /** 原密码 */
     @NotBlank(message = "旧密码不能为空")
     @Pattern(regexp = "^\\S+$", message = "旧密码不能包含任何空白字符")
     private String oldPassword;
+    /** 新密码 */
     @NotBlank(message = "新密码不能为空")
     @Pattern(regexp = "^\\S+$", message = "新密码密码不能包含任何空白字符")
     @Size(min = 6, max = 20, message = "新密码长度在6到20个字符之间")
