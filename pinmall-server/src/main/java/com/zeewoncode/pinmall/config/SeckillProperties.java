@@ -23,6 +23,11 @@ public class SeckillProperties {
     private long rateLimitSeconds = 5;
 
     /**
+     * 秒杀下单接口全局限流阈值（次/秒），保护后端与 MQ，与用户维度限流互补
+     */
+    private int globalRateLimit = 100;
+
+    /**
      * 商家已删除的活动，在订单全部结清后保留多少天再物理清理
      */
     private int purgeRetentionDays = 30;

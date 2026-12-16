@@ -117,6 +117,8 @@ app:
     # true：走 RabbitMQ 异步下单（需启动 MQ）；false：同步下单，便于本地调试
     mq-enabled: ${SECKILL_MQ_ENABLED:false}
     rate-limit-seconds: 5
+    # 秒杀下单接口全局限流（次/秒）
+    global-rate-limit: ${SECKILL_GLOBAL_RATE_LIMIT:100}
     # 商家已删除活动的物理清理：每天 3:30 执行；关联订单结清且超过保留天数后才真正删除
     purge-cron: "0 30 3 * * ?"
     purge-retention-days: 30

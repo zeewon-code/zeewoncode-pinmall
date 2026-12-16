@@ -5,10 +5,13 @@ import com.zeewoncode.pinmall.dto.SeckillOrderMessage;
 import com.zeewoncode.pinmall.support.SeckillCompensationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.amqp.AmqpException;
 import org.springframework.amqp.rabbit.connection.CorrelationData;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
+
+import java.util.concurrent.TimeUnit;
 
 /**
  * 秒杀下单消息生产者
@@ -52,5 +55,42 @@ public class SeckillOrderProducer {
                 }
             }
         });
+    }
+
+    /**
+     * 投递消息到延迟重试队列：写入重试次数消息头并同步等待发布确认，
+     * 确认失败或超时抛出异常，由消费端决定是否直接走失败补偿
+     *
+     * @param message    秒杀下单消息
+     * @param retryCount 本次重试序号（1 ~ MAX_RETRIES）
+     * @throws AmqpException 消息未到达交换机或未被 Broker 确认时抛出
+     */
+    public void sendToRetry(SeckillOrderMessage message, int retryCount) {
+        CorrelationData correlationData = new CorrelationData(
+                message.getRequestId() + ":retry:" + retryCount);
+        rabbitTemplate.convertAndSend(
+                SeckillRabbitConfig.EXCHANGE,
+                SeckillRabbitConfig.retryRoutingKey(retryCount),
+                message,
+                msg -> {
+                    msg.getMessageProperties().setHeader(
+                            SeckillRabbitConfig.RETRY_COUNT_HEADER, retryCount);
+                    return msg;
+                },
+                correlationData);
+        try {
+            CorrelationData.Confirm confirm = correlationData.getFuture().get(2, TimeUnit.SECONDS);
+            if (confirm == null || !confirm.isAck()) {
+                throw new AmqpException("秒杀重试消息未被 Broker 确认, requestId="
+                        + message.getRequestId());
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new AmqpException("秒杀重试消息投递被中断", e);
+        } catch (AmqpException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new AmqpException("秒杀重试消息投递失败", e);
+        }
     }
 }

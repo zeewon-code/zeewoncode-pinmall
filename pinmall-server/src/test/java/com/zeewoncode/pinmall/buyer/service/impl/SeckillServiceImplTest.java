@@ -1,5 +1,6 @@
 package com.zeewoncode.pinmall.buyer.service.impl;
 
+import com.zeewoncode.pinmall.cache.SeckillKeys;
 import com.zeewoncode.pinmall.cache.SeckillResultCache;
 import com.zeewoncode.pinmall.cache.SeckillStockService;
 import com.zeewoncode.pinmall.config.SeckillProperties;
@@ -72,6 +73,8 @@ class SeckillServiceImplTest {
     private RedissonClient redissonClient;
     @Mock
     private RRateLimiter rateLimiter;
+    @Mock
+    private RRateLimiter globalLimiter;
     @Mock
     private SeckillOrderProducer producer;
     @Mock
@@ -279,6 +282,21 @@ class SeckillServiceImplTest {
         verify(stockService, never()).tryAcquire(anyLong(), anyLong());
     }
 
+    @Test
+    void globalRateLimitRejectedBeforeUserLimiter() {
+        stubNewRequest();
+        when(redissonClient.getRateLimiter(SeckillKeys.globalRate())).thenReturn(globalLimiter);
+        when(globalLimiter.tryAcquire()).thenReturn(false);
+
+        BaseException ex = catchThrowableOfType(
+                () -> service.seckill(request(), USER_ID), BaseException.class);
+
+        assertThat(ex.getCode()).isEqualTo(ErrorCode.OPERATION_TOO_FREQUENT.getCode());
+        verify(redissonClient, never()).getRateLimiter(SeckillKeys.rate(USER_ID));
+        verify(stockService, never()).warmUp(anyLong());
+        verify(stockService, never()).tryAcquire(anyLong(), anyLong());
+        verifyNoInteractions(orderService, producerProvider);
+    }
 
     @Test
     void rateLimiterRedisFailureReturnsSystemError() {

@@ -51,4 +51,13 @@ public final class SeckillKeys {
     public static String rate(Long userId) {
         return PREFIX + "rate:" + userId;
     }
+
+    /**
+     * 秒杀全局限流 key，按接口维度限制总请求速率
+     *
+     * @return 完整缓存 key
+     */
+    public static String globalRate() {
+        return PREFIX + "rate:global";
+    }
 }

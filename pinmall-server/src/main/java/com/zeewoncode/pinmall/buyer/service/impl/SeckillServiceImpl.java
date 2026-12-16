@@ -39,7 +39,7 @@ import java.util.List;
 
 /**
  * C 端秒杀服务：活动浏览、秒杀下单与结果查询
- * <p>下单链路：校验活动有效性 → 用户维度限流 → Redis 原子预扣库存/去重 →
+ * <p>下单链路：校验活动有效性 → 全局维度限流 → 用户维度限流 → Redis 原子预扣库存/去重 →
  * 发送 MQ 消息（未开启 MQ 时同步落库）；扣减成功后才返回排队中，失败会回滚 Redis 名额</p>
  */
 @Slf4j
@@ -116,7 +116,7 @@ public class SeckillServiceImpl implements SeckillService {
      * 秒杀下单
      * <p>幂等处理：同一 requestId 已存在结果（缓存或秒杀订单表）时直接返回原结果，不重复预扣库存；
      * 通过 requestId 维度分布式锁串行处理并发重复请求。新请求依次执行资格校验、
-     * 用户维度限流、Redis 原子预扣库存/去重与 MQ 投递（未开启 MQ 时同步落库）；
+     * 全局与用户维度限流、Redis 原子预扣库存/去重与 MQ 投递（未开启 MQ 时同步落库）；
      * 限流或预扣阶段 Redis 异常时返回秒杀系统繁忙错误码（4106），入库环节异常时回滚预扣名额与结果缓存，
      * 保证库存不被吞掉</p>
      *
@@ -139,8 +139,8 @@ public class SeckillServiceImpl implements SeckillService {
      * 执行秒杀下单主流程（已持有 requestId 维度锁）
      * <p>锁内二次检查结果，避免同一 requestId 的并发请求重复预扣库存；
      * 资格校验：秒杀 SKU 存在、活动可见且启用、当前时间在活动起止时间内；
-     * 同一用户按配置间隔限流；Redis 预扣为原子操作，同一用户重复抢购或库存不足会直接失败；
-     * 入库环节异常时回滚预扣名额，保证库存不被吞掉</p>
+     * 先按全局阈值限流，再按同一用户配置间隔限流；Redis 预扣为原子操作，
+     * 同一用户重复抢购或库存不足会直接失败；入库环节异常时回滚预扣名额，保证库存不被吞掉</p>
      *
      * @param dto    秒杀请求参数
      * @param userId 当前用户 ID
@@ -165,10 +165,19 @@ public class SeckillServiceImpl implements SeckillService {
 
         boolean rateAcquired;
         try {
-            RRateLimiter limiter = redissonClient.getRateLimiter(SeckillKeys.rate(userId));
-            limiter.trySetRate(RateType.OVERALL, 1,
-                    Math.max(1, properties.getRateLimitSeconds()), RateIntervalUnit.SECONDS);
-            rateAcquired = limiter.tryAcquire();
+            // 第一层：接口全局阈值，防止分布式请求耗尽后端与 MQ 资源
+            RRateLimiter globalLimiter = redissonClient.getRateLimiter(SeckillKeys.globalRate());
+            globalLimiter.trySetRate(RateType.OVERALL,
+                    Math.max(1, properties.getGlobalRateLimit()), 1, RateIntervalUnit.SECONDS);
+            if (!globalLimiter.tryAcquire()) {
+                rateAcquired = false;
+            } else {
+                // 第二层：单用户抢购间隔，防止同一用户频繁点击
+                RRateLimiter limiter = redissonClient.getRateLimiter(SeckillKeys.rate(userId));
+                limiter.trySetRate(RateType.OVERALL, 1,
+                        Math.max(1, properties.getRateLimitSeconds()), RateIntervalUnit.SECONDS);
+                rateAcquired = limiter.tryAcquire();
+            }
         } catch (Exception e) {
             // 限流组件（Redis/Redisson）异常时快速失败，避免向客户端抛出未处理的 500
             countSeckill("system_error");
