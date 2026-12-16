@@ -67,23 +67,37 @@ public class CategoryServiceImpl implements CategoryService {
     }
 
     /**
-     * 新增分类
+     * 新增分类：parentId=0 创建一级分类；parentId>0 要求父分类存在且为一级分类（仅支持两级），
+     * 父分类不存在返回 2201，在二级分类下继续新增返回 400
      * @param dto
      */
     @Override
     public void addCategory(CategoryCreateDTO dto) {
+        Long parentId = dto.getParentId();
+        if (parentId == null || parentId < 0) {
+            throw new BaseException(ErrorCode.PARAM_ERROR, "父分类 ID 不合法");
+        }
+        if (parentId != 0) {
+            Category parent = categoryMapper.selectCategoryById(parentId);
+            if (parent == null) {
+                throw new BaseException(ErrorCode.CATEGORY_NOT_EXIST, "父分类不存在");
+            }
+            if (parent.getParentId() == null || parent.getParentId() != 0) {
+                throw new BaseException(ErrorCode.PARAM_ERROR, "仅支持两级分类，不能在二级分类下继续新增");
+            }
+        }
         Category category = new Category();
         category.setName(dto.getName());
-        category.setParentId(dto.getParentId());
+        category.setParentId(parentId);
         if (dto.getSort() == null) {
             // 前端没传sort，默认是当前分类的sort的最大值+1
-            Integer maxSort = categoryMapper.selectMaxSortGroupByParentId(dto.getParentId());
+            Integer maxSort = categoryMapper.selectMaxSortGroupByParentId(parentId);
             if (maxSort == null) category.setSort(1);
             else category.setSort(maxSort + 1);
         } else {
             category.setSort(dto.getSort());
         }
-        category.setLevel(dto.getParentId() == 0 ? 1 : 2);
+        category.setLevel(parentId == 0 ? 1 : 2);
         category.setCreatedAt(LocalDateTime.now());
         if (categoryMapper.insert(category) == 0) {
             throw new BaseException(ErrorCode.CATEGORY_CREATE_FAILED);
