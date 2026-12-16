@@ -80,6 +80,8 @@ public class CategoryServiceImpl implements CategoryService {
             Integer maxSort = categoryMapper.selectMaxSortGroupByParentId(dto.getParentId());
             if (maxSort == null) category.setSort(1);
             else category.setSort(maxSort + 1);
+        } else {
+            category.setSort(dto.getSort());
         }
         category.setLevel(dto.getParentId() == 0 ? 1 : 2);
         category.setCreatedAt(LocalDateTime.now());

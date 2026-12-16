@@ -61,13 +61,15 @@ public class SeckillOrderHook {
         SeckillSku seckillSku = seckillSkuMapper.selectById(record.getSeckillSkuId());
         SeckillActivity activity = seckillSku == null
                 ? null : activityMapper.selectById(seckillSku.getActivityId());
-        boolean released = seckillSku == null
-                || !Integer.valueOf(1).equals(seckillSku.getReservedFlag());
-        boolean ended = activity != null && activity.getEndTime() != null
-                && activity.getEndTime().isBefore(LocalDateTime.now());
+        boolean active = activity != null
+                && Integer.valueOf(1).equals(activity.getStatus())
+                && !Integer.valueOf(1).equals(activity.getDeletedFlag())
+                && activity.getEndTime() != null
+                && activity.getEndTime().isAfter(LocalDateTime.now());
 
-        // 活动已结束或预留库存已归还时，秒杀池不再属于商品库存，回补应直接还给普通 SKU
-        if (released || ended) {
+        // 活动仍在进行且启用时回补秒杀池；活动已结束、停用或已删除时秒杀池不再售卖，
+        // 回补应直接还给普通 SKU
+        if (!active) {
             if (seckillSku != null) {
                 skuMapper.restoreStock(seckillSku.getSkuId(), 1);
             }

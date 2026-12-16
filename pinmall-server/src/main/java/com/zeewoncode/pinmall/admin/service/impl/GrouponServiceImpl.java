@@ -42,22 +42,28 @@ public class GrouponServiceImpl implements GrouponService {
     public PageResult<GrouponAdminItemVO> listGroupon(Integer page, Integer size) {
         // 3.查询商品id
         List<Long> spuIds = spuMapper.selectIds(null, 1, null);
+        if (CollectionUtils.isEmpty(spuIds)) {
+            return PageResult.<GrouponAdminItemVO>builder()
+                    .total(0).size(size).page(page).pages(0)
+                    .records(Collections.emptyList()).build();
+        }
         // 4.查询商品拼团信息
         PageHelper.startPage(page, size);
         List<GrouponDefine> grouponDefines = grouponMapper.selectGrouponDefinesBySpuIdAndStatus(spuIds, null);
         PageInfo<GrouponDefine> pageInfo = new PageInfo<>(grouponDefines);
-        if (grouponDefines == null) {
+        if (CollectionUtils.isEmpty(grouponDefines)) {
             return PageResult.empty(pageInfo);
         }
         // 查询title (spu)
         List<Long> spuIdList = SafeCollectors.distinctValues(grouponDefines, GrouponDefine::getSpuId);
-        List<Spu> spus = spuMapper.selectSpuByIds(spuIdList);
         Map<Long, Spu> spuMap = spuIdList.isEmpty()
                 ? Collections.emptyMap()
-                : SafeCollectors.toMap(spus, Spu::getId);
+                : SafeCollectors.toMap(spuMapper.selectSpuByIds(spuIdList), Spu::getId);
         // runningCount successCount failCount (groupon_instance)
         List<Long> defineIds = SafeCollectors.distinctValues(grouponDefines, GrouponDefine::getId);
-        List<GrouponInstancesCount> grouponInstancesCounts = grouponMapper.selectDefineCountByDefineIds(defineIds);
+        List<GrouponInstancesCount> grouponInstancesCounts = defineIds.isEmpty()
+                ? Collections.emptyList()
+                : grouponMapper.selectDefineCountByDefineIds(defineIds);
         Map<Long, GrouponInstancesCount> countMap = new HashMap<>();
         if (!CollectionUtils.isEmpty(grouponInstancesCounts)) {
             countMap.putAll(SafeCollectors.toMap(grouponInstancesCounts, GrouponInstancesCount::getDefineId));

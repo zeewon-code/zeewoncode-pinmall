@@ -43,25 +43,32 @@ public interface CartMapper {
 
     /**
      * 更新购物车项数量
-      * @param cartItemId
+     * @param cartItemId
      * @param quantity
+     * @param userId
      */
-    @Update("UPDATE cart_item SET quantity = #{quantity} WHERE id = #{cartItemId}")
-    int updateCartQuantity(Long cartItemId, Integer quantity);
+    @Update("UPDATE cart_item SET quantity = #{quantity} WHERE id = #{cartItemId} AND user_id = #{userId}")
+    int updateCartQuantity(@Param("cartItemId") Long cartItemId,
+                           @Param("quantity") Integer quantity,
+                           @Param("userId") Long userId);
 
     /**
      * 根据ID更新购物车项选中状态
-      * @param cartItemIds
+     * @param cartItemIds
      * @param selected
+     * @param userId
      */
-    int updateCartSelectByIds(List<Long> cartItemIds, Integer selected);
+    int updateCartSelectByIds(@Param("cartItemIds") List<Long> cartItemIds,
+                              @Param("selected") Integer selected,
+                              @Param("userId") Long userId);
 
     /**
      * 根据ID删除购物车项
      * @param cartItemId
+     * @param userId
      */
-    @Delete("DELETE FROM cart_item WHERE id = #{cartItemId}")
-    int deleteCartById(Long cartItemId);
+    @Delete("DELETE FROM cart_item WHERE id = #{cartItemId} AND user_id = #{userId}")
+    int deleteCartById(@Param("cartItemId") Long cartItemId, @Param("userId") Long userId);
 
     /**
      * 根据用户ID删除已勾选购物车项

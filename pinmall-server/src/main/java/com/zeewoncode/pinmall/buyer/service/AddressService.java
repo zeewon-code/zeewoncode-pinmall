@@ -35,8 +35,9 @@ public interface AddressService {
     /**
      * 删除收货地址
      * @param addressId
+     * @param userId
      */
-    void deleteAddress(Long addressId);
+    void deleteAddress(Long addressId, Long userId);
 
     /**
      * 设置默认收货地址

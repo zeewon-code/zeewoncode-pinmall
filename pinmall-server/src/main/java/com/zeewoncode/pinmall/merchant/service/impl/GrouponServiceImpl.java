@@ -11,6 +11,7 @@ import com.zeewoncode.pinmall.merchant.service.GrouponService;
 import com.zeewoncode.pinmall.mapper.*;
 import com.zeewoncode.pinmall.mapper.po.GrouponInstancesCount;
 import com.zeewoncode.pinmall.result.PageResult;
+import com.zeewoncode.pinmall.task.GrouponExpireService;
 import com.zeewoncode.pinmall.utils.SafeCollectors;
 import com.zeewoncode.pinmall.vo.GrouponAdminItemVO;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -41,12 +42,9 @@ public class GrouponServiceImpl implements GrouponService {
     /** 商品规格数据访问 */
     @Autowired
     private SkuMapper skuMapper;
-    /** 订单数据访问 */
+    /** 拼团失败善后服务 */
     @Autowired
-    private OrderMapper orderMapper;
-    /** 物流数据访问 */
-    @Autowired
-    private ShipmentMapper shipmentMapper;
+    private GrouponExpireService grouponExpireService;
 
     /**
      * 店家获取店铺拼团列表
@@ -65,22 +63,28 @@ public class GrouponServiceImpl implements GrouponService {
         Long merchantId = merchant.getId();
         // 3.查询店铺旗下的商品id
         List<Long> spuIds = spuMapper.selectIdByMerchantId(merchantId);
+        if (CollectionUtils.isEmpty(spuIds)) {
+            return PageResult.<GrouponAdminItemVO>builder()
+                    .total(0).size(size).page(page).pages(0)
+                    .records(Collections.emptyList()).build();
+        }
         // 4.查询商品拼团信息
         PageHelper.startPage(page, size);
         List<GrouponDefine> grouponDefines = grouponMapper.selectGrouponDefinesBySpuIdAndStatus(spuIds, status);
         PageInfo<GrouponDefine> pageInfo = new PageInfo<>(grouponDefines);
-        if (grouponDefines == null) {
+        if (CollectionUtils.isEmpty(grouponDefines)) {
             return PageResult.empty(pageInfo);
         }
         // 查询title (spu)
         List<Long> spuIdList = SafeCollectors.distinctValues(grouponDefines, GrouponDefine::getSpuId);
-        List<Spu> spus = spuMapper.selectSpuByIds(spuIdList);
         Map<Long, Spu> spuMap = spuIdList.isEmpty()
                 ? Collections.emptyMap()
-                : SafeCollectors.toMap(spus, Spu::getId);
+                : SafeCollectors.toMap(spuMapper.selectSpuByIds(spuIdList), Spu::getId);
         // runningCount successCount failCount (groupon_instance)
         List<Long> defineIds = SafeCollectors.distinctValues(grouponDefines, GrouponDefine::getId);
-        List<GrouponInstancesCount> grouponInstancesCounts = grouponMapper.selectDefineCountByDefineIds(defineIds);
+        List<GrouponInstancesCount> grouponInstancesCounts = defineIds.isEmpty()
+                ? Collections.emptyList()
+                : grouponMapper.selectDefineCountByDefineIds(defineIds);
         Map<Long, GrouponInstancesCount> countMap = new HashMap<>();
         if (!CollectionUtils.isEmpty(grouponInstancesCounts)) {
             countMap.putAll(SafeCollectors.toMap(grouponInstancesCounts, GrouponInstancesCount::getDefineId));
@@ -131,11 +135,12 @@ public class GrouponServiceImpl implements GrouponService {
         if ((grouponCreateDTO.getGroupPrice().compareTo(sku.getPrice())) > 0){
             throw new BaseException(ErrorCode.GROUPON_PRICE_ERROR);
         }
-        // 校验startTime,endTime
+        // 校验startTime,endTime：允许立即开始（开始时间不晚于当前时间），结束时间需晚于当前时间且满足成团期限
+        LocalDateTime now = LocalDateTime.now();
         LocalDateTime startTime = grouponCreateDTO.getStartTime();
         LocalDateTime endTime = grouponCreateDTO.getEndTime();
         Integer expireHours = grouponCreateDTO.getExpireHours();
-        if (!(startTime.isAfter(LocalDateTime.now()) && startTime.isBefore(endTime)
+        if (!(startTime.isBefore(endTime) && endTime.isAfter(now)
                 && endTime.isAfter(startTime.plusHours(expireHours)))){
             throw new BaseException(ErrorCode.GROUPON_DEFINE_TIME_ERROR, "拼团活动时间错误或成团时间错误");
         }
@@ -228,21 +233,11 @@ public class GrouponServiceImpl implements GrouponService {
             throw new BaseException(ErrorCode.GROUPON_DEFINE_STATUS_UPDATE_FAILED);
         }
         if (dto.getStatus().equals(0)) {
-            List<GrouponInstance> instanceList = grouponMapper.selectGrouponInstanceByDefineIdAndStatus(defineId, 0);
-            List<Long> instanceIds = instanceList.stream().map(GrouponInstance::getId).toList();
-            // 修改实例(拼团中)状态
-            // 修改（拼团中）拼团订单状态及退款
-            if (!instanceIds.isEmpty()) {
-                grouponMapper.updateGrouponInstanceStatusByInstanceIds(instanceIds, 3);
-                // 修改订单状态status为4（已取消）和cancelType为3（拼团失败）
-                if (orderMapper.updateOrderStatusAndCancelTypeByInstanceIds(instanceIds, 4, 3) == 0) {
-                    throw new BaseException(ErrorCode.ORDER_UPDATE_FAILED);
-                }
-                // 修改订单对应的未发货物流信息状态为4（status = 4）
-                List<Long> orderIds = orderMapper.selectOrderIdsByInstanceIds(instanceIds);
-                if (shipmentMapper.updateShipmentStatusByOrderIds(orderIds, 4) == 0) {
-                    throw new BaseException(ErrorCode.SHIPMENT_UPDATE_FAILED);
-                }
+            // 停用后让进行中的团失败：复用拼团失败善后逻辑，统一处理订单取消、余额退款、库存回补、优惠券退回与通知
+            List<GrouponInstance> instanceList =
+                    grouponMapper.selectGrouponInstanceByDefineIdAndStatus(defineId, 0);
+            for (GrouponInstance instance : instanceList) {
+                grouponExpireService.failInstance(instance.getId());
             }
         }
     }

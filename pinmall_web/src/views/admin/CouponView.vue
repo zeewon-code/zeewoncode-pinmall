@@ -309,7 +309,7 @@ onMounted(fetchList)
     <el-dialog
       v-model="recordsVisible"
       :title="`领取记录 · ${currentCoupon?.title || ''}`"
-      width="640px"
+      width="760px"
       append-to-body
     >
       <el-table v-loading="recordsLoading" :data="records" size="small">

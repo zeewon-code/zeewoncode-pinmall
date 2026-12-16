@@ -45,8 +45,9 @@ public interface GrouponService {
     /**
      * 取消拼团(团长取消拼团)
      * @param dto
+     * @param userId
      */
-    void cancelGrouponByLeader(GrouponCancelDTO dto);
+    void cancelGrouponByLeader(GrouponCancelDTO dto, Long userId);
 
     /**
      * 团员取消拼团

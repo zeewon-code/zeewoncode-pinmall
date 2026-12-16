@@ -27,6 +27,7 @@
         <foreach item="cartItemId" collection="cartItemIds" open="(" separator="," close=")">
             #{cartItemId}
         </foreach>
+        and user_id = #{userId}
     </update>
     <delete id="deleteCartItemsByUserIdAndSkuIds">
         delete from cart_item

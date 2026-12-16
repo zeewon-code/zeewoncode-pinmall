@@ -99,9 +99,9 @@ public interface MerchantMapper {
     int reapply(Merchant merchant);
 
     /**
-     * 查询商户总数
+     * 查询已通过审核的商户总数
      * @return
      */
-    @Select("SELECT COUNT(*) FROM merchant WHERE deleted_flag = 0")
+    @Select("SELECT COUNT(*) FROM merchant WHERE deleted_flag = 0 AND audit_status = 1")
     Long selectCount();
 }

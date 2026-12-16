@@ -99,15 +99,15 @@ public class AddressServiceImpl implements AddressService {
      * @param id
      */
     @Override
-    public void deleteAddress(Long id) {
+    public void deleteAddress(Long id, Long userId) {
         UserAddress userAddress = addressMapper.selectById(id);
-        if (userAddress == null) {
+        if (userAddress == null || !userAddress.getUserId().equals(userId)) {
             throw new BaseException(ErrorCode.USER_ADDRESS_NOT_EXIST);
         }
         if (userAddress.getIsDefault() == 1) {
             throw new BaseException(ErrorCode.USER_ADDRESS_DEFAULT_CANNOT_DELETE);
         }
-        if (addressMapper.deleteAddress(id) <= 0) {
+        if (addressMapper.deleteAddress(id, userId) <= 0) {
             throw new BaseException(ErrorCode.USER_ADDRESS_DELETE_FAILED);
         }
     }

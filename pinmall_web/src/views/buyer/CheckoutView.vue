@@ -362,7 +362,12 @@ async function handleSubmit() {
     startCountdown(result?.orders?.[0]?.payExpireTime)
     ElMessage.success(`已生成 ${result?.orders?.length || 1} 个订单，请完成支付`)
   } catch (e) {
-    // 错误提示由拦截器统一处理
+    // 优惠券在使用瞬间过期或已使用：清除失效选择并刷新可选券与金额预览
+    if (e?.code === 4005 || e?.code === 4007) {
+      selectedUserCouponId.value = null
+      await loadCouponOptions()
+      await refreshPreview()
+    }
   } finally {
     submitting.value = false
   }

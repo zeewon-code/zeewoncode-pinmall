@@ -159,22 +159,40 @@ public class SeckillServiceImpl implements SeckillService {
                 .timestamp(System.currentTimeMillis())
                 .build();
 
+        SeckillResultVO queued = SeckillResultVO.builder()
+                .requestId(dto.getRequestId())
+                .userId(userId)
+                .status(SeckillResultVO.QUEUED)
+                .build();
+        SeckillOrderProducer producer = producerProvider.getIfAvailable();
+        boolean async = properties.isMqEnabled() && producer != null;
         try {
-            SeckillOrderProducer producer = producerProvider.getIfAvailable();
-            if (properties.isMqEnabled() && producer != null) {
+            if (async) {
+                // 先写入排队结果再投递消息，避免消费端已落库时被后写入的排队结果覆盖，
+                // 也保证前端立即轮询结果时能查询到自己的排队记录
+                resultCache.save(queued);
                 producer.send(message);
             } else {
                 orderService.handle(message);
             }
         } catch (SeckillSoldOutException e) {
+            if (async) {
+                resultCache.delete(dto.getRequestId());
+            }
             countSeckill("sold_out");
             stockService.rollback(sku.getId(), userId);
             throw new BaseException(ErrorCode.SECKILL_SOLD_OUT);
         } catch (BaseException e) {
+            if (async) {
+                resultCache.delete(dto.getRequestId());
+            }
             countSeckill("business_error");
             stockService.rollback(sku.getId(), userId);
             throw e;
         } catch (Exception e) {
+            if (async) {
+                resultCache.delete(dto.getRequestId());
+            }
             countSeckill("system_error");
             log.error("秒杀下单失败, requestId={}", dto.getRequestId(), e);
             stockService.rollback(sku.getId(), userId);
@@ -182,7 +200,7 @@ public class SeckillServiceImpl implements SeckillService {
         }
 
         countSeckill("accepted");
-        return SeckillResultVO.queued(dto.getRequestId());
+        return queued;
     }
 
     /**

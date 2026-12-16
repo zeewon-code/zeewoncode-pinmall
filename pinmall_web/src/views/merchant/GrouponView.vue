@@ -106,7 +106,7 @@ async function toggleStatus(row) {
   if (target === 0) {
     try {
       await ElMessageBox.confirm(
-        '停用后该拼团进行中的团将失败并自动取消订单，确定停用吗？',
+        '停用后该拼团进行中的团将失败，团内订单会自动取消并将已支付金额原路退回买家账户余额，确定停用吗？',
         '提示',
         { type: 'warning' }
       )
@@ -152,7 +152,7 @@ async function handleSpuChange(spuId) {
 }
 
 function resetForm() {
-  const start = new Date(Date.now() + 60 * 60 * 1000)
+  const start = new Date()
   const end = new Date(Date.now() + 48 * 60 * 60 * 1000)
   Object.assign(form, {
     spuId: null,
@@ -190,8 +190,12 @@ async function submitForm() {
   }
   const start = new Date(form.timeRange[0])
   const end = new Date(form.timeRange[1])
-  if (!(start > new Date())) {
-    ElMessage.warning('活动开始时间必须晚于当前时间')
+  if (!(start < end)) {
+    ElMessage.warning('活动结束时间必须晚于开始时间')
+    return
+  }
+  if (!(end > new Date())) {
+    ElMessage.warning('活动结束时间必须晚于当前时间')
     return
   }
   const minEnd = new Date(start.getTime() + expire * 60 * 60 * 1000)

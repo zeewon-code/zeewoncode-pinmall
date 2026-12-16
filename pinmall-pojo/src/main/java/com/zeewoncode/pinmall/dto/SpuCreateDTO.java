@@ -1,15 +1,15 @@
 package com.zeewoncode.pinmall.dto;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
-import javax.validation.constraints.NotNull;
 import java.io.Serializable;
 import java.math.BigDecimal;
 import java.util.List;
@@ -44,6 +44,7 @@ public class SpuCreateDTO implements Serializable {
     private Integer freeShipping; // 是否包邮 1是 0否
     private BigDecimal shippingFee; // 不包邮时的固定运费
     /** 商品规格（SKU）列表，至少包含 1 个 */
+    @Valid
     @NotEmpty(message = "所创建的规格至少为1个")
     private List<SkuDTO> skus;
 }

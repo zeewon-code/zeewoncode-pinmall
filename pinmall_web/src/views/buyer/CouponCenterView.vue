@@ -85,6 +85,9 @@ async function handleClaim(coupon) {
   try {
     await claimCoupon(coupon.id)
     claimedIds.value.add(coupon.id)
+    coupon.remain = Math.max(0, Number(coupon.remain || 0) - 1)
+    coupon.issued = Number(coupon.issued || 0) + 1
+    total.value = Math.max(0, total.value - 1)
     ElMessage.success('领取成功，可在「我的优惠券」查看')
   } catch (e) {
     // 错误提示由拦截器统一处理

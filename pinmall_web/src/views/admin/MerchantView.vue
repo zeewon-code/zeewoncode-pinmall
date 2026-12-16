@@ -116,7 +116,7 @@ onMounted(fetchList)
     <div class="page-head">
       <div class="head-left">
         <h1>店铺管理</h1>
-        <span v-if="total" class="head-count">共 {{ total }} 家店铺</span>
+        <span v-if="total" class="head-count">共 {{ total }} 条记录</span>
       </div>
     </div>
 

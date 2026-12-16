@@ -25,20 +25,23 @@ public interface CartService {
      * 更新购物车数量
      * @param cartItemId
      * @param req
+     * @param userId
      */
-    void updateCartQuantity(Long cartItemId, CartQuantityDTO req);
+    void updateCartQuantity(Long cartItemId, CartQuantityDTO req, Long userId);
 
     /**
      * 选中或取消选中购物车
      * @param req
+     * @param userId
      */
-    void selectCart(CartSelectDTO req);
+    void selectCart(CartSelectDTO req, Long userId);
 
     /**
      * 删除购物车
      * @param cartItemId
+     * @param userId
      */
-    void deleteCart(Long cartItemId);
+    void deleteCart(Long cartItemId, Long userId);
 
     /**
      * 清空已勾选购物车条目

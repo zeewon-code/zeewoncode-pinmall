@@ -84,7 +84,8 @@ public class CartServiceImpl implements CartService {
                 // 填充specs, image, price
                 Sku sku = skuMapper.selectSkuById(cartItem.getSkuId());
                 cartItemVO.setSpecs(sku.getSpecs());
-                cartItemVO.setImage(sku.getImage());
+                cartItemVO.setImage(sku.getImage() != null && !sku.getImage().isBlank()
+                        ? sku.getImage() : spuDetailById.getMainImage());
                 cartItemVO.setPrice(sku.getPrice());
                 cartItemVOS.add(cartItemVO);
             }
@@ -146,33 +147,36 @@ public class CartServiceImpl implements CartService {
      * 更新购物车数量
      * @param id
      * @param req
+     * @param userId
      */
     @Override
-    public void updateCartQuantity(Long id, CartQuantityDTO req) {
-        if (cartMapper.updateCartQuantity(id, req.getQuantity()) <= 0)
+    public void updateCartQuantity(Long id, CartQuantityDTO req, Long userId) {
+        if (cartMapper.updateCartQuantity(id, req.getQuantity(), userId) <= 0)
             throw new BaseException(ErrorCode.CART_SKU_QUANTITY_UPDATE_FAILED);
     }
 
     /**
      * 勾选 / 取消勾选购物车（支持批量）
      * @param req
+     * @param userId
      */
     @Override
-    public void selectCart(CartSelectDTO req) {
+    public void selectCart(CartSelectDTO req, Long userId) {
         List<Long> ids = req.getIds();
         Boolean isSelected = req.getSelected();
         Integer selected = isSelected != null && isSelected ? 1 : 0;
-        if (cartMapper.updateCartSelectByIds(ids, selected) <= 0)
+        if (cartMapper.updateCartSelectByIds(ids, selected, userId) <= 0)
             throw new BaseException(ErrorCode.CART_SKU_SELECT_FAILED);
     }
 
     /**
      * 删除购物车
      * @param id
+     * @param userId
      */
     @Override
-    public void deleteCart(Long id) {
-        if (cartMapper.deleteCartById(id) <= 0)
+    public void deleteCart(Long id, Long userId) {
+        if (cartMapper.deleteCartById(id, userId) <= 0)
             throw new BaseException(ErrorCode.CART_SKU_DELETE_FAILED);
     }
 

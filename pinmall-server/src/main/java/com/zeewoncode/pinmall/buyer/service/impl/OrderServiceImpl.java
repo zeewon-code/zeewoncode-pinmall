@@ -238,7 +238,19 @@ public class OrderServiceImpl implements OrderService {
         // 优惠券只在单店铺结算时使用
         if (userCouponId != null) {
             UserCoupon userCoupon = couponMapper.selectUserCouponById(userCouponId);
+            if (userCoupon == null) {
+                throw new BaseException(ErrorCode.COUPON_NOT_EXIST);
+            }
+            if (userCoupon.getStatus() == 1) {
+                throw new BaseException(ErrorCode.COUPON_USED);
+            }
+            if (userCoupon.getStatus() == 2) {
+                throw new BaseException(ErrorCode.COUPON_EXPIRED);
+            }
             Coupon coupon = couponMapper.selectById(userCoupon.getCouponId(), LocalDateTime.now());
+            if (coupon == null) {
+                throw new BaseException(ErrorCode.COUPON_EXPIRED);
+            }
             CouponDiscountCalculator.Result result =
                     CouponDiscountCalculator.calculate(coupon, totalAmount);
             if (!result.conditionMet()) {
@@ -294,7 +306,8 @@ public class OrderServiceImpl implements OrderService {
             Spu spu = spuMap.get(skuDB.getSpuId());
             item.setTitle(spu.getTitle());
             item.setSpecs(skuDB.getSpecs());
-            item.setImage(skuDB.getImage());
+            item.setImage(skuDB.getImage() != null && !skuDB.getImage().isBlank()
+                    ? skuDB.getImage() : spu.getMainImage());
             item.setPrice(skuDB.getPrice());
             item.setQuantity(orderItem.getQuantity());
             item.setAmount(item.getPrice().multiply(BigDecimal.valueOf(item.getQuantity()))
@@ -345,12 +358,18 @@ public class OrderServiceImpl implements OrderService {
             // 判断用户的优惠券是否过期，如果过期则不能使用
             Long userCouponId = orderPreviewDTO.getUserCouponId();
             UserCoupon userCoupon = couponMapper.selectUserCouponById(userCouponId);
+            if (userCoupon == null) {
+                throw new BaseException(ErrorCode.COUPON_NOT_EXIST);
+            }
             if (userCoupon.getStatus() == 1) {
                 throw new BaseException(ErrorCode.COUPON_USED);
             } else if (userCoupon.getStatus() == 2) {
                 throw new BaseException(ErrorCode.COUPON_EXPIRED);
             }
             Coupon coupon = couponMapper.selectById(userCoupon.getCouponId(), LocalDateTime.now());
+            if (coupon == null) {
+                throw new BaseException(ErrorCode.COUPON_EXPIRED);
+            }
             CouponDiscountCalculator.Result result =
                     CouponDiscountCalculator.calculate(coupon, totalAmount);
             if (result.conditionMet()
@@ -810,9 +829,17 @@ public class OrderServiceImpl implements OrderService {
                 availableQty += item.getQuantity() - (refunded == null ? 0 : refunded);
             }
 
-            BigDecimal totalAmount = order.getTotalAmount();
+            // 按订单明细金额合计作为分摊基数：秒杀/拼团订单的明细金额已是优惠后价格，
+            // 用订单原价总额作分母会重复计算优惠导致单价退款明细金额偏小
+            BigDecimal goodsAmount = BigDecimal.ZERO;
+            for (OrderItem item : orderItems) {
+                BigDecimal itemAmount = item.getAmount() != null
+                        ? item.getAmount()
+                        : item.getPrice().multiply(BigDecimal.valueOf(item.getQuantity()));
+                goodsAmount = goodsAmount.add(itemAmount);
+            }
             BigDecimal payableAmount = order.getPayableAmount();
-            BigDecimal ratio = RefundAmountCalculator.payableRatio(totalAmount, payableAmount);
+            BigDecimal ratio = RefundAmountCalculator.payableRatio(goodsAmount, payableAmount);
 
             BigDecimal itemRefundSum = BigDecimal.ZERO;
             int selectedQty = 0;
@@ -887,6 +914,21 @@ public class OrderServiceImpl implements OrderService {
             refundItem.setRefundId(refund.getId());
             if (refundMapper.insertRefundItem(refundItem) != 1) {
                 throw new BaseException(ErrorCode.REFUND_APPLY_FAILED);
+            }
+        }
+        Merchant merchant = merchantMapper.selectMerchantById(order.getMerchantId());
+        if (merchant != null) {
+            try {
+                String title = refundType == 2 ? "买家申请退货退款" : "买家申请仅退款";
+                pushNotificationService.send(
+                        merchant.getUserId(),
+                        NotificationType.ORDER.getType(),
+                        title,
+                        "订单：「" + order.getOrderNo() + "」，退款金额：" + amount + "元",
+                        NotificationType.ORDER.getBizType(),
+                        orderId);
+            } catch (Exception e) {
+                log.warn("发送商家售后申请通知失败: orderId={}", orderId, e);
             }
         }
         return buildRefundVO(refund, refundItems);

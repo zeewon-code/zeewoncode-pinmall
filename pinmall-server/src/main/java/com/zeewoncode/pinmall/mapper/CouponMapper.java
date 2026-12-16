@@ -31,7 +31,7 @@ public interface CouponMapper {
      * @param userCouponId
      * @return
      */
-    @Select("SELECT * FROM user_coupon WHERE id = #{userCouponId} AND status = 0")
+    @Select("SELECT * FROM user_coupon WHERE id = #{userCouponId}")
     UserCoupon selectUserCouponById(Long userCouponId);
 
     /**

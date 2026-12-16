@@ -603,7 +603,7 @@ onMounted(fetchList)
       </div>
     </div>
 
-    <el-drawer v-model="drawerVisible" title="商品详情" size="560px" append-to-body>
+    <el-drawer v-model="drawerVisible" title="商品详情" size="720px" append-to-body>
       <div v-loading="detailLoading" class="drawer-body">
         <template v-if="detail">
           <div class="detail-head">

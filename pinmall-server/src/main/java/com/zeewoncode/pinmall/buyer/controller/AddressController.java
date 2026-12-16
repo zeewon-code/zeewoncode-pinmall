@@ -80,9 +80,10 @@ public class AddressController {
      * @return
      */
     @DeleteMapping("/{id}")
-    public Result<Void> deleteAddress(@PathVariable Long id) {
+    public Result<Void> deleteAddress(@PathVariable Long id,
+                                      @AuthenticationPrincipal LoginUser loginUser) {
         log.info("删除收货地址:{}", id);
-        addressService.deleteAddress(id);
+        addressService.deleteAddress(id, loginUser.getUserId());
         return Result.success();
     }
 

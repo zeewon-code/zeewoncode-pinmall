@@ -104,6 +104,10 @@ function groupIndeterminate(group) {
   return count > 0 && count < group.items.length
 }
 
+function groupQuantity(group) {
+  return group.items.reduce((sum, item) => sum + Number(item.quantity || 0), 0)
+}
+
 async function setSelection(ids, selected) {
   if (!ids.length) return
   allItems.value.forEach((item) => {
@@ -243,7 +247,7 @@ onMounted(() => fetchCart(true))
               @change="toggleGroup(group)"
             />
             <span class="shop-name">{{ group.shopName || '店铺' }}</span>
-            <span class="shop-count">{{ group.items.length }} 件</span>
+            <span class="shop-count">{{ groupQuantity(group) }} 件</span>
           </div>
 
           <div v-for="item in group.items" :key="item.id" class="cart-item">

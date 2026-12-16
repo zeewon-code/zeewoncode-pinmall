@@ -54,9 +54,10 @@ public class CartController {
      */
     @PutMapping("/{id}/quantity")
     public Result<Void> updateCartQuantity(@PathVariable Long id,
-                                     @RequestBody @Valid CartQuantityDTO req) {
+                                     @RequestBody @Valid CartQuantityDTO req,
+                                     @AuthenticationPrincipal LoginUser loginUser) {
         log.info("更新购物车数量:id:{},quantity:{}", id,req);
-        cartService.updateCartQuantity(id, req);
+        cartService.updateCartQuantity(id, req, loginUser.getUserId());
         return Result.success();
     }
 
@@ -67,9 +68,10 @@ public class CartController {
      * @return
      */
     @PutMapping("/select")
-    public Result<Void> selectCart(@RequestBody CartSelectDTO req) {
+    public Result<Void> selectCart(@RequestBody CartSelectDTO req,
+                                   @AuthenticationPrincipal LoginUser loginUser) {
         log.info("选中或取消选中购物车:{}", req);
-        cartService.selectCart(req);
+        cartService.selectCart(req, loginUser.getUserId());
         return Result.success();
     }
 
@@ -79,9 +81,10 @@ public class CartController {
      * @return
      */
     @DeleteMapping("/{id}")
-    public Result<Void> deleteCart(@PathVariable Long id) {
+    public Result<Void> deleteCart(@PathVariable Long id,
+                                   @AuthenticationPrincipal LoginUser loginUser) {
         log.info("删除购物车:id:{}", id);
-        cartService.deleteCart(id);
+        cartService.deleteCart(id, loginUser.getUserId());
         return Result.success();
     }
 

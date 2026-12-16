@@ -194,7 +194,8 @@ public class GrouponServiceImpl implements GrouponService {
         orderItem.setTitle(spuById.getTitle());
         Sku sku = skuMapper.selectSkuById(define.getSkuId());
         orderItem.setSpecs(sku.getSpecs());
-        orderItem.setImage(sku.getImage());
+        orderItem.setImage(sku.getImage() != null && !sku.getImage().isBlank()
+                ? sku.getImage() : spuById.getMainImage());
         BigDecimal groupPrice = define.getGroupPrice().setScale(2, RoundingMode.HALF_UP);
         orderItem.setPrice(groupPrice);
         orderItem.setQuantity(quantity);
@@ -274,12 +275,14 @@ public class GrouponServiceImpl implements GrouponService {
      */
     @Override
     @Transactional
-    public void cancelGrouponByLeader(GrouponCancelDTO dto) {
+    public void cancelGrouponByLeader(GrouponCancelDTO dto, Long userId) {
         // 团长取消拼团
         // 验证当前用户的id是否为团长id，且拼团状态是否为进行中， 且拼团名额小于成团人数
         Long instanceId = dto.getInstanceId();
         GrouponInstance instance = grouponMapper.selectGrouponInstanceById(instanceId);
         if (instance == null) throw new BaseException(ErrorCode.GROUPON_INSTANCE_NOT_EXIST);
+        if (!instance.getLeaderUserId().equals(userId))
+            throw new BaseException(ErrorCode.FORBIDDEN, "仅团长可以取消拼团");
         if (instance.getStatus() != 0)
             throw new BaseException(ErrorCode.GROUPON_INSTANCE_STATUS_FALSE);
         grouponExpireService.cancelInstance(instanceId);

@@ -41,11 +41,18 @@
             <if test="userType != null">
                 AND user_type = #{userType}
             </if>
-            <if test="phoneKeyword != null">
-                AND phone LIKE CONCAT('%', #{phoneKeyword}, '%')
-            </if>
-            <if test="nicknameKeyword != null">
-                AND nickname LIKE CONCAT('%', #{nicknameKeyword}, '%')
+            <if test="phoneKeyword != null or nicknameKeyword != null">
+                AND (
+                <if test="phoneKeyword != null">
+                    phone LIKE CONCAT('%', #{phoneKeyword}, '%')
+                </if>
+                <if test="phoneKeyword != null and nicknameKeyword != null">
+                    OR
+                </if>
+                <if test="nicknameKeyword != null">
+                    nickname LIKE CONCAT('%', #{nicknameKeyword}, '%')
+                </if>
+                )
             </if>
         </where>
     </select>

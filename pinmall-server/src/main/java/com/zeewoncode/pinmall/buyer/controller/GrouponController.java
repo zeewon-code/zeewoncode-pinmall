@@ -75,9 +75,10 @@ public class GrouponController {
      * @return
      */
     @PostMapping("/leader/cancel")
-    public Result<Void> cancelGrouponByLeader(@RequestBody GrouponCancelDTO dto){
+    public Result<Void> cancelGrouponByLeader(@RequestBody GrouponCancelDTO dto,
+                                              @AuthenticationPrincipal LoginUser loginUser){
         log.info("团长取消拼团:{}", dto);
-        grouponService.cancelGrouponByLeader(dto);
+        grouponService.cancelGrouponByLeader(dto, loginUser.getUserId());
         return Result.success();
     }
 

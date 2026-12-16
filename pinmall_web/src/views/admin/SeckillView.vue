@@ -169,9 +169,9 @@ onMounted(fetchDashboard)
           </template>
         </el-table-column>
 
-        <el-table-column prop="id" label="编号" width="70" />
+        <el-table-column prop="id" label="编号" width="60" />
 
-        <el-table-column label="活动名称" min-width="220">
+        <el-table-column label="活动名称" min-width="180">
           <template #default="{ row }">
             <div class="title-cell">
               <span class="activity-title">{{ row.title }}</span>
@@ -182,13 +182,13 @@ onMounted(fetchDashboard)
           </template>
         </el-table-column>
 
-        <el-table-column label="商家" min-width="160">
+        <el-table-column label="商家" min-width="140">
           <template #default="{ row }">
             <span class="merchant-name">{{ row.merchantName || '未知商家' }}</span>
           </template>
         </el-table-column>
 
-        <el-table-column label="活动时间" min-width="290">
+        <el-table-column label="活动时间" min-width="230">
           <template #default="{ row }">
             <span class="time-text">
               {{ formatDate(row.startTime) }} ~ {{ formatDate(row.endTime) }}
@@ -196,11 +196,11 @@ onMounted(fetchDashboard)
           </template>
         </el-table-column>
 
-        <el-table-column label="商品数" width="90">
+        <el-table-column label="商品数" width="80">
           <template #default="{ row }">{{ row.skus?.length || 0 }}</template>
         </el-table-column>
 
-        <el-table-column label="已售 / 总库存" width="130">
+        <el-table-column label="已售 / 总库存" width="110">
           <template #default="{ row }">
             <span class="stock">
               {{ activityStock(row).sold }} / {{ activityStock(row).total }}
@@ -208,11 +208,11 @@ onMounted(fetchDashboard)
           </template>
         </el-table-column>
 
-        <el-table-column label="成功订单" width="100">
+        <el-table-column label="成功订单" width="90">
           <template #default="{ row }">{{ row.successOrderCount || 0 }}</template>
         </el-table-column>
 
-        <el-table-column label="已支付金额" width="130">
+        <el-table-column label="已支付金额" width="110">
           <template #default="{ row }">
             <span class="price">¥{{ formatMoney(row.paidAmount) }}</span>
           </template>

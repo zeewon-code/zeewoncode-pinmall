@@ -40,10 +40,11 @@ public interface AddressMapper {
 
     /**
      * 删除收货地址
-      * @param addressId
+     * @param addressId
+     * @param userId
      */
-    @Delete("delete from user_address where id = #{addressId}")
-    int deleteAddress(Long addressId);
+    @Delete("delete from user_address where id = #{addressId} and user_id = #{userId}")
+    int deleteAddress(@Param("addressId") Long addressId, @Param("userId") Long userId);
 
 
     /**
