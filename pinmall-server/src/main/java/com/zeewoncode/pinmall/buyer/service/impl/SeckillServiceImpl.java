@@ -117,7 +117,8 @@ public class SeckillServiceImpl implements SeckillService {
      * <p>幂等处理：同一 requestId 已存在结果（缓存或秒杀订单表）时直接返回原结果，不重复预扣库存；
      * 通过 requestId 维度分布式锁串行处理并发重复请求。新请求依次执行资格校验、
      * 用户维度限流、Redis 原子预扣库存/去重与 MQ 投递（未开启 MQ 时同步落库）；
-     * 入库环节异常时回滚预扣名额与结果缓存，保证库存不被吞掉</p>
+     * 限流或预扣阶段 Redis 异常时返回秒杀系统繁忙错误码（4106），入库环节异常时回滚预扣名额与结果缓存，
+     * 保证库存不被吞掉</p>
      *
      * @param dto    秒杀请求参数，含秒杀 SKU ID 与幂等请求号
      * @param userId 当前用户 ID
@@ -162,16 +163,34 @@ public class SeckillServiceImpl implements SeckillService {
         }
         validateActivity(activity);
 
-        RRateLimiter limiter = redissonClient.getRateLimiter(SeckillKeys.rate(userId));
-        limiter.trySetRate(RateType.OVERALL, 1,
-                Math.max(1, properties.getRateLimitSeconds()), RateIntervalUnit.SECONDS);
-        if (!limiter.tryAcquire()) {
+        boolean rateAcquired;
+        try {
+            RRateLimiter limiter = redissonClient.getRateLimiter(SeckillKeys.rate(userId));
+            limiter.trySetRate(RateType.OVERALL, 1,
+                    Math.max(1, properties.getRateLimitSeconds()), RateIntervalUnit.SECONDS);
+            rateAcquired = limiter.tryAcquire();
+        } catch (Exception e) {
+            // 限流组件（Redis/Redisson）异常时快速失败，避免向客户端抛出未处理的 500
+            countSeckill("system_error");
+            log.error("秒杀限流组件异常, requestId={}, userId={}", dto.getRequestId(), userId, e);
+            throw new BaseException(ErrorCode.SECKILL_SYSTEM_ERROR);
+        }
+        if (!rateAcquired) {
             countSeckill("rate_limited");
             throw new BaseException(ErrorCode.OPERATION_TOO_FREQUENT);
         }
 
-        stockService.warmUp(sku.getId());
-        long code = stockService.tryAcquire(sku.getId(), userId);
+        long code;
+        try {
+            stockService.warmUp(sku.getId());
+            code = stockService.tryAcquire(sku.getId(), userId);
+        } catch (Exception e) {
+            // 预扣结果未知时不主动回滚，避免未扣减时误增库存，由对账任务兜底
+            countSeckill("system_error");
+            log.error("秒杀库存预扣异常, requestId={}, seckillSkuId={}",
+                    dto.getRequestId(), sku.getId(), e);
+            throw new BaseException(ErrorCode.SECKILL_SYSTEM_ERROR);
+        }
         if (code == -2) {
             countSeckill("already_claimed");
             throw new BaseException(ErrorCode.SECKILL_ALREADY_CLAIMED);

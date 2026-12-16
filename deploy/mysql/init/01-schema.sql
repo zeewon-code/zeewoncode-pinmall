@@ -91,7 +91,8 @@ CREATE TABLE `groupon_define` (
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `idx_sku` (`sku_id`),
-  KEY `idx_spu` (`spu_id`)
+  KEY `idx_spu` (`spu_id`),
+  KEY `idx_status_time` (`status`,`start_time`,`end_time`)
 ) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='拼团活动定义表';
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `groupon_instance`;
@@ -194,10 +195,11 @@ CREATE TABLE `orders` (
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_order_no` (`order_no`),
-  KEY `idx_user` (`user_id`),
-  KEY `idx_merchant` (`merchant_id`),
+  KEY `idx_user_created` (`user_id`,`created_at`),
+  KEY `idx_merchant_created` (`merchant_id`,`created_at`),
   KEY `idx_status` (`status`),
-  KEY `idx_groupon` (`groupon_instance_id`)
+  KEY `idx_groupon` (`groupon_instance_id`),
+  KEY `idx_created` (`created_at`)
 ) ENGINE=InnoDB AUTO_INCREMENT=96 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='订单主表';
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `payment`;
@@ -234,7 +236,8 @@ CREATE TABLE `product_review` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_order_item` (`order_item_id`),
   KEY `idx_spu` (`spu_id`),
-  KEY `idx_user` (`user_id`)
+  KEY `idx_user` (`user_id`),
+  KEY `idx_order` (`order_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=18 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='商品评价表';
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `refund`;
@@ -269,8 +272,9 @@ CREATE TABLE `refund` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_refund_no` (`refund_no`),
   KEY `idx_order` (`order_id`),
-  KEY `idx_user_status` (`user_id`,`status`),
-  KEY `idx_merchant_status` (`merchant_id`,`status`)
+  KEY `idx_user_status_applied` (`user_id`,`status`,`applied_at`),
+  KEY `idx_merchant_status_applied` (`merchant_id`,`status`,`applied_at`),
+  KEY `idx_status_applied` (`status`,`applied_at`)
 ) ENGINE=InnoDB AUTO_INCREMENT=23 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='退款单';
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `refund_item`;
@@ -382,7 +386,7 @@ CREATE TABLE `spu` (
   PRIMARY KEY (`id`),
   KEY `idx_merchant` (`merchant_id`),
   KEY `idx_category` (`category_id`),
-  KEY `idx_status` (`status`)
+  KEY `idx_status_deleted_category` (`status`,`deleted_flag`,`category_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='商品表(SPU)';
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `user`;

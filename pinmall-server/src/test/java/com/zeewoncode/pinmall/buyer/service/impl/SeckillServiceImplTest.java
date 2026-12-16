@@ -279,6 +279,41 @@ class SeckillServiceImplTest {
         verify(stockService, never()).tryAcquire(anyLong(), anyLong());
     }
 
+
+    @Test
+    void rateLimiterRedisFailureReturnsSystemError() {
+        stubNewRequest();
+        when(rateLimiter.tryAcquire()).thenThrow(new RuntimeException("redis down"));
+
+        BaseException ex = catchThrowableOfType(
+                () -> service.seckill(request(), USER_ID), BaseException.class);
+
+        assertThat(ex.getCode()).isEqualTo(ErrorCode.SECKILL_SYSTEM_ERROR.getCode());
+        verify(stockService, never()).warmUp(anyLong());
+        verify(stockService, never()).tryAcquire(anyLong(), anyLong());
+        verifyNoInteractions(orderService, producerProvider);
+        assertThat(meterRegistry.get("pinmall.seckill.requests")
+                .tag("result", "system_error").counter().count()).isEqualTo(1.0);
+    }
+
+    @Test
+    void stockRedisFailureReturnsSystemErrorWithoutRollback() {
+        stubNewRequest();
+        when(stockService.tryAcquire(SECKILL_SKU_ID, USER_ID))
+                .thenThrow(new RuntimeException("redis down"));
+
+        BaseException ex = catchThrowableOfType(
+                () -> service.seckill(request(), USER_ID), BaseException.class);
+
+        assertThat(ex.getCode()).isEqualTo(ErrorCode.SECKILL_SYSTEM_ERROR.getCode());
+        // 预扣结果未知时不回滚，避免未扣减时误增库存
+        verify(stockService, never()).rollback(anyLong(), anyLong());
+        verify(resultCache, never()).save(any(SeckillResultVO.class));
+        verifyNoInteractions(orderService, producerProvider);
+        assertThat(meterRegistry.get("pinmall.seckill.requests")
+                .tag("result", "system_error").counter().count()).isEqualTo(1.0);
+    }
+
     @Test
     void notStartedActivityRejected() {
         properties.setMqEnabled(false);

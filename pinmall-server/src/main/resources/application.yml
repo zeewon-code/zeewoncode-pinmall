@@ -23,6 +23,14 @@ spring:
       remove-abandoned: true
       remove-abandoned-timeout: 180
       log-abandoned: true
+      # SQL 治理：开启 Druid 统计与慢 SQL 日志（超过 1000ms 记录），合并参数化 SQL 便于聚合
+      filters: stat
+      filter:
+        stat:
+          enabled: true
+          merge-sql: true
+          slow-sql-millis: 1000
+          log-slow-sql: true
     type: com.alibaba.druid.pool.DruidDataSource
   data:
     redis:
@@ -60,7 +68,8 @@ mybatis:
   type-aliases-package: com.zeewoncode.pinmall.entity
   configuration:
     map-underscore-to-camel-case: true
-    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+    # 默认不输出全量 SQL，排查时可通过 logging.level.com.zeewoncode.pinmall.mapper=debug 开启
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
 
 
 jwt:
@@ -94,7 +103,7 @@ pagehelper:
   helper-dialect: mysql      # 必须指定数据库方言
   reasonable: true           # 可选
   support-methods-arguments: false
-  log-impl: org.apache.ibatis.logging.stdout.StdOutImpl  # 打印完整SQL（含分页）
+  log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl  # SQL 日志统一走 slf4j，避免生产环境全量 stdout 输出
 
 app:
   cache:
