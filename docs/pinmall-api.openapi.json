@@ -9305,8 +9305,7 @@
                   {
                     "skuId": 117,
                     "seckillPrice": 2500.0,
-                    "stock": 5,
-                    "perUserLimit": 1
+                    "stock": 5
                   }
                 ]
               }
@@ -12158,12 +12157,6 @@
             "minimum": 1,
             "description": "秒杀库存（设置后从普通 SKU 库存中划走，活动结束或停用时归还）",
             "example": 5
-          },
-          "perUserLimit": {
-            "type": "integer",
-            "minimum": 1,
-            "default": 1,
-            "example": 1
           }
         }
       },

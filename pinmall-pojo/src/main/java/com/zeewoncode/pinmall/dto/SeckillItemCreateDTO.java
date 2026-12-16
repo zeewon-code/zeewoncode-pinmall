@@ -26,7 +26,4 @@ public class SeckillItemCreateDTO {
     @NotNull(message = "秒杀库存不能为空")
     @Min(value = 1, message = "秒杀库存至少为 1")
     private Integer stock;
-
-    /** 每人限购数量 */
-    private Integer perUserLimit;
 }

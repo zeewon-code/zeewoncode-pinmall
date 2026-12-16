@@ -40,8 +40,7 @@ function newItem() {
     skuOptions: [],
     skusLoading: false,
     seckillPrice: null,
-    stock: 10,
-    perUserLimit: 1
+    stock: 10
   }
 }
 
@@ -97,8 +96,7 @@ async function openEdit(row) {
     skuOptions: [],
     skusLoading: false,
     seckillPrice: sku.seckillPrice,
-    stock: sku.totalStock,
-    perUserLimit: sku.perUserLimit
+    stock: sku.totalStock
   }))
   if (!form.items.length) {
     form.items = [newItem()]
@@ -235,10 +233,6 @@ async function submitForm() {
       ElMessage.warning(`第 ${i + 1} 行库存至少为 1`)
       return
     }
-    if (!(Number(item.perUserLimit) >= 1)) {
-      ElMessage.warning(`第 ${i + 1} 行限购至少为 1`)
-      return
-    }
   }
 
   const payload = {
@@ -248,8 +242,7 @@ async function submitForm() {
     items: form.items.map((item) => ({
       skuId: Number(item.skuId),
       seckillPrice: Number(item.seckillPrice),
-      stock: Number(item.stock),
-      perUserLimit: Number(item.perUserLimit)
+      stock: Number(item.stock)
     }))
   }
 
@@ -523,17 +516,10 @@ onMounted(fetchList)
                 :max="999999"
                 controls-position="right"
               />
-              <el-input-number
-                v-model="item.perUserLimit"
-                class="item-field"
-                :min="1"
-                :max="10"
-                controls-position="right"
-              />
               <el-button link type="danger" @click="removeItem(index)">删除</el-button>
             </div>
             <div class="item-tip">
-              先选择商品，再选择商品规格，填写秒杀价、秒杀数量和每人限购；
+              先选择商品，再选择商品规格，填写秒杀价和秒杀数量（每人限购固定 1 件）；
               只能选择本店铺商品，且秒杀价需低于原价。
               设置的秒杀数量会立即从商品库存中划走，活动结束或停用时自动归还。
             </div>

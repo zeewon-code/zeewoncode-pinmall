@@ -300,7 +300,7 @@ onBeforeUnmount(() => {
                     {{ stockText(sku) }}
                   </span>
                 </div>
-                <span class="limit-text">每人限购 {{ sku.perUserLimit }} 件</span>
+                <span class="limit-text">每人限购 1 件</span>
               </div>
 
               <button
@@ -328,7 +328,7 @@ onBeforeUnmount(() => {
       <h2>秒杀须知</h2>
       <ul>
         <li>秒杀商品数量有限，先到先得，抢完即止。</li>
-        <li>同一账号每件秒杀商品的限购数量以商品卡片为准。</li>
+        <li>同一账号每件秒杀商品限购 1 件，抢购成功后不能重复抢购。</li>
         <li>抢购成功后请在 15 分钟内完成支付，超时订单将自动取消，名额将释放给其他用户。</li>
       </ul>
     </section>

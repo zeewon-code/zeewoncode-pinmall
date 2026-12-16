@@ -211,8 +211,8 @@ public class MerchantSeckillServiceImpl implements MerchantSeckillService {
                     .seckillPrice(item.getSeckillPrice())
                     .totalStock(item.getStock())
                     .availableStock(item.getStock())
-                    .perUserLimit(item.getPerUserLimit() == null
-                            ? 1 : item.getPerUserLimit())
+                    // 每人限购固定 1 件，与秒杀下单链路按用户维度只允许抢购一次的实现保持一致
+                    .perUserLimit(1)
                     .reservedFlag(1)
                     .build();
             if (seckillSkuMapper.insert(seckillSku) != 1) {

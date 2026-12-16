@@ -9,7 +9,7 @@ export function getSeckillActivities() {
 
 /**
  * 创建秒杀活动
- * @param {{ title: string, startTime: string, endTime: string, items: Array<{ skuId: number, seckillPrice: number, stock: number, perUserLimit?: number }> }} data
+ * @param {{ title: string, startTime: string, endTime: string, items: Array<{ skuId: number, seckillPrice: number, stock: number }> }} data
  */
 export function createSeckillActivity(data) {
   return request.post('/b/seckill/activities', data)
@@ -18,7 +18,7 @@ export function createSeckillActivity(data) {
 /**
  * 编辑已发布且尚未开始的秒杀活动
  * @param {number|string} id 活动 id
- * @param {{ title: string, startTime: string, endTime: string, items: Array<{ skuId: number, seckillPrice: number, stock: number, perUserLimit?: number }> }} data
+ * @param {{ title: string, startTime: string, endTime: string, items: Array<{ skuId: number, seckillPrice: number, stock: number }> }} data
  */
 export function updateSeckillActivity(id, data) {
   return request.put(`/b/seckill/activities/${id}`, data)
