@@ -274,7 +274,6 @@ function priceText(item) {
             </div>
             <div class="meta">
               <span>已售 {{ item.sales ?? 0 }}</span>
-              <span class="meta-tag">包邮</span>
             </div>
           </div>
         </router-link>
@@ -675,10 +674,6 @@ function priceText(item) {
   justify-content: space-between;
   font-size: 12px;
   color: var(--color-label-secondary);
-}
-
-.meta-tag {
-  color: #1f9d63;
 }
 
 .empty-block {

@@ -41,7 +41,7 @@ const entries = computed(() => [
   { title: '领券中心', desc: '领取满减券与折扣券', to: '/coupons' },
   { title: '我的优惠券', desc: '查看未使用与已失效券', to: '/my-coupons' },
   { title: '我的拼团', desc: '拼团进度与邀请好友', to: '/groupons' },
-  { title: '我的收藏', desc: '收藏的商品与降价提醒', to: '/favorites' },
+  { title: '我的收藏', desc: '收藏喜欢的商品，随时回顾', to: '/favorites' },
   {
     title: '消息中心',
     desc: '订单、物流与优惠通知',
@@ -243,7 +243,7 @@ onMounted(fetchBalance)
     </el-dialog>
 
     <el-dialog v-model="balanceDialogVisible" title="充值余额" width="420px" append-to-body>
-      <p class="balance-tip">学习项目功能：输入充值金额，确认后立即到账。</p>
+      <p class="balance-tip">输入充值金额，确认后立即到账。</p>
       <el-input-number
         v-model="balanceInput"
         :min="0.01"

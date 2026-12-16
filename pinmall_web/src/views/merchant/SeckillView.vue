@@ -253,7 +253,7 @@ async function submitForm() {
       ElMessage.success('秒杀活动已更新')
     } else {
       await createSeckillActivity(payload)
-      ElMessage.success('秒杀活动创建成功，商品已上架')
+      ElMessage.success('秒杀活动创建成功')
     }
     dialogVisible.value = false
     await fetchList()
@@ -520,7 +520,7 @@ onMounted(fetchList)
             <div class="item-tip">
               先选择商品，再选择商品规格，填写秒杀价和秒杀数量（每人限购固定 1 件）；
               只能选择本店铺商品，且秒杀价需低于原价。
-              设置的秒杀数量会立即从商品库存中划走，活动结束或停用时自动归还。
+              设置的秒杀数量会立即从商品库存中划走，活动结束、停用或编辑时会自动归还未售出的部分。
             </div>
             <el-button plain class="add-item-btn" @click="addItem">+ 添加商品</el-button>
           </div>

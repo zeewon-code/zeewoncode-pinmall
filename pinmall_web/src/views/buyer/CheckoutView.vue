@@ -378,7 +378,7 @@ async function handlePay() {
     return
   }
   if (balanceNotEnough.value) {
-    ElMessage.warning('账户余额不足，请先到个人中心修改余额')
+    ElMessage.warning('账户余额不足，请先到个人中心充值余额')
     return
   }
   paying.value = true
@@ -591,7 +591,7 @@ init()
       <p class="result-meta">本次共 {{ createdOrders.length }} 个订单（按店铺拆分），可一次付清</p>
       <p class="result-balance">
         账户余额：¥{{ balanceText }}
-        <span v-if="balanceNotEnough" class="balance-warn">余额不足，请先到个人中心修改余额</span>
+        <span v-if="balanceNotEnough" class="balance-warn">余额不足，请先到个人中心充值余额</span>
       </p>
       <div class="order-list">
         <div

@@ -125,7 +125,7 @@ onMounted(loadData)
         <div class="panel welcome-panel">
           <div class="welcome-title">欢迎回来，{{ shop?.shopName || '商家' }}</div>
           <p class="welcome-desc">
-            在这里可以处理订单发货、维护店铺信息。商品管理与退款审核将在后续版本开放。
+            在这里可以处理订单发货、商品与库存管理、秒杀活动、退款审核、拼团管理、评价管理及店铺信息维护。
           </p>
           <div class="welcome-actions">
             <button type="button" class="btn primary" @click="goPendingOrders">

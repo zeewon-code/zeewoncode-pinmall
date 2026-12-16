@@ -328,8 +328,8 @@ onBeforeUnmount(() => {
       <h2>秒杀须知</h2>
       <ul>
         <li>秒杀商品数量有限，先到先得，抢完即止。</li>
-        <li>同一账号每件秒杀商品限购 1 件，抢购成功后不能重复抢购。</li>
-        <li>抢购成功后请在 15 分钟内完成支付，超时订单将自动取消，名额将释放给其他用户。</li>
+        <li>同一账号每件秒杀商品限购 1 件；订单取消或退款后购买资格会释放，可再次抢购。</li>
+        <li>抢购成功后请在 15 分钟内完成支付，超时订单将自动取消，名额与购买资格将释放。</li>
       </ul>
     </section>
 
@@ -342,7 +342,7 @@ onBeforeUnmount(() => {
           <h3>恭喜，抢购成功</h3>
           <p class="result-desc">{{ resultSku?.title }}</p>
           <p class="result-desc">订单号 {{ result.orderId }}</p>
-          <p class="result-tip">请在 15 分钟内完成支付，超时订单将自动取消，名额将释放给其他用户</p>
+          <p class="result-tip">请在 15 分钟内完成支付，超时订单将自动取消，名额与购买资格将释放</p>
         </div>
 
         <div v-else-if="result.status === 'FAILED'" class="result-failed">

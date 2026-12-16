@@ -20,15 +20,12 @@ const returnForm = reactive({ carrier: '', trackingNo: '' })
 
 const carrierOptions = [
   '顺丰速运',
-  '京东物流',
   '中通快递',
   '圆通速递',
-  '申通快递',
   '韵达快递',
-  '极兔速递',
-  '邮政EMS',
-  '德邦快递',
-  '其他快递'
+  '申通快递',
+  '京东物流',
+  '中国邮政'
 ]
 
 const trackVisible = ref(false)

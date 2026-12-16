@@ -116,7 +116,7 @@ function handleCancel() {
     <section class="panel apply-card">
       <div class="card-head">
         <h1>申请开店</h1>
-        <p class="subtitle">提交申请后由平台管理员审核，审核通过即可开店</p>
+        <p class="subtitle">提交申请后由平台管理员审核，审核通过后确认开店</p>
       </div>
 
       <div v-if="statusLoading" v-loading="true" class="status-loading" />

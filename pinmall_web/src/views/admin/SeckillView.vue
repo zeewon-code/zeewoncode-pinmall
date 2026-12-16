@@ -123,7 +123,7 @@ onMounted(fetchDashboard)
       <div class="stat-card highlight">
         <span class="stat-label">已支付金额</span>
         <span class="stat-value">¥{{ formatMoney(dashboard.paidAmount) }}</span>
-        <span class="stat-sub">已支付 / 已完成订单</span>
+        <span class="stat-sub">已支付订单（待发货 / 待收货 / 已完成）</span>
       </div>
     </div>
 

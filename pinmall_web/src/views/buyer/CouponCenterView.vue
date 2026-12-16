@@ -105,7 +105,7 @@ notificationStore.fetchUnreadCount()
 <template>
   <div class="coupon-center">
     <header class="page-head">
-      <h1>优惠券中心</h1>
+      <h1>领券中心</h1>
       <p class="page-subtitle">满减券直接抵扣 · 折扣券按比例优惠</p>
     </header>
 
