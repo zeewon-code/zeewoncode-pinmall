@@ -42,7 +42,7 @@ public class UserController {
      */
     @PostMapping("auth/register")
     public Result<Void> register(@RequestBody @Valid RegisterDTO registerDTO) {
-        log.info("用户注册: {}", registerDTO);
+        log.info("用户注册: phone={}", maskPhone(registerDTO.getPhone()));
         userService.register(registerDTO);
         return Result.success();
     }
@@ -57,7 +57,7 @@ public class UserController {
             @Pattern(regexp = "^1[3-9]\\d{9}$", message = "手机号格式不正确")
             @NotBlank(message = "手机号不能为空")
             @RequestParam String phone) {
-        log.info("获取注册验证码: {}", phone);
+        log.info("获取注册验证码: phone={}", maskPhone(phone));
         return Result.success(verificationCodeService.generate(phone));
 
     }
@@ -69,7 +69,7 @@ public class UserController {
      */
     @PostMapping("auth/login")
     public Result<LoginVO> login(@RequestBody @Valid LoginDTO loginDTO) {
-        log.info("用户登录: {}", loginDTO);
+        log.info("用户登录: phone={}", maskPhone(loginDTO.getPhone()));
         return Result.success(userService.login(loginDTO));
     }
 
@@ -140,7 +140,7 @@ public class UserController {
     public Result<Void> changePassword(@RequestBody @Valid ChangePasswordDTO changePasswordDTO,
                                  @AuthenticationPrincipal LoginUser loginUser) {
         Long userId = loginUser.getUserId();
-        log.info("修改密码: {},{}", changePasswordDTO, userId);
+        log.info("修改密码: userId={}", userId);
         userService.changePassword(changePasswordDTO, userId);
         return Result.success();
     }
@@ -154,7 +154,7 @@ public class UserController {
     public Result<String> getResetCode(@Pattern(regexp = "^1[3-9]\\d{9}$", message = "手机号格式不正确")
                                        @NotBlank(message = "手机号不能为空")
                                        @RequestParam String phone) {
-        log.info("获取重置密码验证码: {}", phone);
+        log.info("获取重置密码验证码: phone={}", maskPhone(phone));
         return Result.success(userService.getResetCode(phone));
     }
 
@@ -176,7 +176,7 @@ public class UserController {
      */
     @PostMapping("/auth/password/reset")
     public Result<Void> resetPassword(@Valid @RequestBody ResetPasswordDTO dto) {
-        log.info("重置密码: resetToken = {}", dto.getResetToken());
+        log.info("提交重置密码请求");
         userService.resetPassword(dto);
         return Result.success();
     }
