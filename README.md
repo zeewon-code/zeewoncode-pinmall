@@ -106,7 +106,8 @@
 - 运费规则：SPU 级包邮或固定运费；同店铺订单全部包邮免运费，存在不包邮商品时取最高运费
 - Redisson：缓存重建锁、业务锁、定时任务锁、用户抢购限流
 - 定时任务：订单支付超时、拼团过期、优惠券过期提醒、自动确认收货、物流轨迹、退货物流轨迹、秒杀库存对账、秒杀预留库存释放、已删除秒杀活动清理
-- 本地文件上传与静态资源访问
+- 本地文件上传与静态资源访问：支持 jpg/jpeg/png/webp/gif，校验上传场景、大小、Content-Type、扩展名与文件头魔数（文件内容需与扩展名一致）
+- 安全边界：认证接口日志脱敏；Nginx 关闭 `server_tokens` 并统一返回 `X-Content-Type-Options`、`X-Frame-Options`、`Referrer-Policy`、`Permissions-Policy` 安全响应头
 - 统一响应结构、全局异常处理、参数校验
 - 余额账户与流水（支付、退款、充值）
 - 可观测性：请求 traceId、健康检查、Prometheus 指标（HTTP QPS / P95 / 5xx、缓存命中率、秒杀结果、秒杀重试结果、死信队列深度、库存对账不一致、JVM）及告警规则
@@ -140,7 +141,9 @@ pinmall
 │       └── task          # 定时任务
 ├── pinmall_web           # Vue 3 前端工程
 │   ├── Dockerfile        # 前端镜像
-│   ├── nginx.conf        # 生产环境 Nginx 配置
+│   ├── nginx.conf        # 生产环境 Nginx 配置（反向代理与接口限流）
+│   ├── rate-limit.conf   # Nginx 限流区域定义
+│   ├── nginx-proxy.inc   # Nginx 公共代理配置片段
 │   └── src
 │       ├── api           # 接口封装（admin / merchant 及公共接口）
 │       ├── views         # 页面（admin / merchant / buyer）
@@ -148,9 +151,10 @@ pinmall
 │       ├── router        # 路由
 │       ├── stores        # Pinia 状态
 │       └── utils         # 请求封装与工具
-├── deploy                # 部署资源（MySQL 初始化脚本、Prometheus / Grafana 配置）
+├── deploy                # 部署资源（MySQL 初始化与索引治理、压测/索引证据脚本、Prometheus 告警与 Grafana 看板）
 ├── docs                  # 接口文档与技术专题文档
 ├── scripts               # 接口冒烟、回归、并发与压测脚本
+├── .github/workflows     # GitHub Actions CI（后端测试 + 前端构建）
 ├── docker-compose.yml    # 一键启动 MySQL / Redis / RabbitMQ / 后端 / 前端
 ├── .env.example          # 环境变量模板
 └── data/uploads          # 本地上传文件目录（运行时生成，不纳入版本控制）
@@ -161,7 +165,7 @@ pinmall
 ### 环境要求
 
 - Docker 方式：Docker Desktop（包含 Docker Compose）
-- 本地方式：JDK 21、Maven 3.9+、Node.js 20+（推荐 22）、MySQL 8、Redis 6+；RabbitMQ 3.13+（仅异步秒杀需要）
+- 本地方式：JDK 21、Maven 3.9+、Node.js 20.19+ 或 22+、MySQL 8、Redis 6+；RabbitMQ 3.13+（仅异步秒杀需要）
 
 ### 方式一：Docker Compose（推荐）
 
@@ -326,7 +330,7 @@ npm run build
 ## 文档
 
 - 接口定义：`docs/pinmall-api.openapi.json`（OpenAPI 3.0.1），可导入 Apifox、Postman 或 Swagger UI 调试。
-- 压测基线：`docs/loadtest-baseline.md`，记录测试环境、数据规模、三组对比实验与结论。
+- 压测基线与性能证据：`docs/loadtest-baseline.md`，包含测试环境与数据规模、连接池 / Tomcat 对比实验、3Mbps 带宽瓶颈分析，以及索引治理前后 `EXPLAIN` 对比证据（配套脚本位于 `deploy/mysql/loadtest/index-evidence-*.sql`）。
 
 
 鉴权方式：登录后携带请求头
@@ -343,8 +347,9 @@ Authorization: Bearer <token>
 mvn -pl pinmall-server -am test
 ```
 
-- 单元测试覆盖运费规则、优惠券抵扣、退款金额分摊、JWT 解析与 traceId 过滤。
-- `CacheClientIntegrationTest` 使用 Testcontainers 启动 Redis，验证缓存读写、空值防穿透与互斥重建；本机未启动 Docker 时自动跳过。
+- 单元测试覆盖运费规则、优惠券抵扣、退款金额分摊、秒杀幂等 / 限流 / Redis 兜底、MQ 有限重试与补偿、分类父级校验、上传文件头魔数校验、认证日志脱敏、死信队列与库存对账指标、JWT 解析与 traceId 过滤。
+- 集成测试使用 Testcontainers 启动 Redis：`CacheClientIntegrationTest` 验证缓存读写、空值防穿透与互斥重建，`SeckillStockServiceIntegrationTest` 验证 Lua 原子预扣、每人限购与回滚释放资格；本机未启动 Docker 时自动跳过。
+- GitHub Actions CI：`.github/workflows/ci.yml` 在 push / pull request 时自动执行后端 `mvn -B -ntp test` 与前端 `npm ci && npm run build`。
 
 ### 回归脚本
 
