@@ -162,3 +162,41 @@ powershell -ExecutionPolicy Bypass -File scripts/load-test.ps1 -Port 80 -Users 5
 ```
 
 原始结果保存在 `data/loadtest/`（已 gitignore，不提交仓库）。
+
+---
+
+## 十一、索引治理前后 EXPLAIN 对比（2026-12-17）
+
+> 目的：验证 `deploy/mysql/init/04-index-governance.sql` 中联合索引对核心查询的作用。
+> 方式：在临时 MySQL 8.4 容器中生成确定性数据，先回退为改造前索引结构执行 `EXPLAIN`，再执行索引治理脚本后再次执行同一批 `EXPLAIN`。
+> 数据规模：`orders` 10000、`order_item` 10000、`product_review` 8000（每 5 单留 1 单未评价）、`refund` 3000、`groupon_define` 3003、`spu` 9007（`bulk-data.sql` 1000 条 + 证据数据 8000 条）。
+
+| # | 查询场景 | 改造前（旧索引结构） | 改造后（联合索引） | 结论 |
+|---|---|---|---|---|
+| 1 | 买家订单列表：`orders WHERE user_id=1 AND status=3 ORDER BY created_at DESC` | `index_merge(idx_user, idx_status)`，`rows=14`，`Using filesort` | `ref idx_user_created`，`rows=100`，`Backward index scan`，无 `filesort` | 消除 `index_merge` 与排序，按 `(user_id, created_at)` 有序读取；`rows` 为预估扫描量，实际过滤后约 14 行 |
+| 2 | 待评价订单：`NOT EXISTS (SELECT 1 FROM product_review pr WHERE pr.order_id = o.id)` | `MATERIALIZED pr`：`type=ALL`，`key=NULL`，`rows≈8154` | `pr`：`type=ref`，`key=idx_order`，`ref=o.id`，`rows=1`，`Using index; Not exists` | 子查询由物化 + 全表扫描变为按 `order_id` 索引查找，收益最明显 |
+| 3 | 商家退款列表：`refund WHERE merchant_id=1 AND status=0 ORDER BY applied_at DESC` | `ref idx_merchant_status`，`rows=150`，`Using filesort` | `ref idx_merchant_status_applied`，`rows=150`，`Backward index scan` | 消除 `filesort`，按 `applied_at` 倒序直接读取 |
+| 4 | 买家商品列表：`spu WHERE status=1 AND deleted_flag=0 AND category_id=3 ORDER BY id DESC` | `ref idx_category`，`rows=4000`，`filtered=9.96%` | 仍选择 `idx_category`，`rows=4000`，`filtered=5.00%` | 该查询下优化器仍选择 `idx_category` 以满足按 `id` 倒序扫描，`idx_status_deleted_category` 未被选中 |
+| 5 | 商品列表拼团预聚合：`groupon_define WHERE status=1 AND start_time<=NOW() AND end_time>NOW() GROUP BY spu_id` | `index idx_spu`，`rows=3003` | 仍选择 `idx_spu`，`rows=3003` | 样本分布下优化器仍走 `idx_spu` 全索引扫描，`idx_status_time` 未被选中 |
+
+**结论与后续**：
+
+1. 对订单列表、待评价子查询、商家退款列表三类核心查询，联合索引效果明确：消除 `filesort` / `index_merge`，并把相关子查询从物化全表扫描改为 `ref` 索引查找，其中 `product_review.idx_order` 收益最大。
+2. `spu.idx_status_deleted_category` 与 `groupon_define.idx_status_time` 在本次样本中未被优化器选中（既有 `idx_category`、`idx_spu` 已可用，且当前数据分布下代价更低）。这说明**索引是否生效必须以真实 SQL 的 `EXPLAIN` 为准**；后续可结合生产数据量用 `EXPLAIN ANALYZE` 复核，必要时调整列顺序或清理未使用索引。
+3. 复现方式（仅临时容器，不动本地业务库）：
+
+```bash
+docker run -d --name pinmall-index-evidence \
+  -e MYSQL_ROOT_PASSWORD=evidencepw -e MYSQL_DATABASE=pinmall mysql:8.4
+
+# 等待容器就绪后依次导入以下脚本（mysql 客户端从标准输入读取）：
+# deploy/mysql/init/01-schema.sql
+# deploy/mysql/init/02-seed.sql
+# deploy/mysql/loadtest/bulk-data.sql
+# deploy/mysql/loadtest/index-evidence-legacy-indexes.sql  # 回退为改造前索引
+# deploy/mysql/loadtest/index-evidence-data.sql           # 确定性生成证据数据
+# deploy/mysql/loadtest/index-evidence-explain.sql        # 采集改造前执行计划（BEFORE）
+# deploy/mysql/init/04-index-governance.sql               # 执行索引治理
+# deploy/mysql/loadtest/index-evidence-explain.sql        # 再次采集执行计划（AFTER）
+docker rm -f pinmall-index-evidence
+```

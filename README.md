@@ -445,14 +445,14 @@ docker compose --profile monitoring up -d
 ```
 
 - Prometheus：`http://127.0.0.1:9090`（`/alerts` 查看告警规则与触发状态）
-- Grafana：`http://127.0.0.1:3000`，默认看板「PinMall 业务与性能概览」，账号密码见 `.env` 中的 `GRAFANA_ADMIN_USER` / `GRAFANA_ADMIN_PASSWORD`
+- Grafana：`http://127.0.0.1:3000`，默认看板「PinMall 业务与性能概览」（10 个面板：HTTP QPS / P95 / 5xx、缓存命中率、秒杀请求结果、JVM 堆内存使用率、秒杀重试结果、秒杀系统错误占比、死信队列深度、库存对账不一致 SKU 数），账号密码见 `.env` 中的 `GRAFANA_ADMIN_USER` / `GRAFANA_ADMIN_PASSWORD`
 
 ## 说明
 
 - 项目采用前后端分离，前端三端共用一套工程，通过路由与角色区分入口。
 - Redis 缓存 key 统一使用 `pinmall:cache:` 前缀，秒杀库存与结果使用 `pinmall:seckill:` 前缀。
 - 用户鉴权信息缓存 key 为 `pinmall:cache:user:auth:{userId}`，TTL 5 分钟；管理端冻结 / 解冻、买家开店升级时会主动失效，Redis 不可用时降级查库，不影响冻结生效。
-- Druid 连接池需显式配置 `spring.datasource.type` 才会生效，当前使用 druid-spring-boot-starter 1.2.23（修复旧版反复打印 `discard long time none received connection` 日志的问题），`max-active` 为 50；Tomcat 已开启 MBean 注册，可在 Prometheus 中查看线程与连接指标；公网 3Mbps 带宽仍是部署环境的主要瓶颈。
+- Druid 连接池需显式配置 `spring.datasource.type` 才会生效，当前使用 druid-spring-boot-starter 1.2.23（修复旧版反复打印 `discard long time none received connection` 日志的问题），`max-active` 为 50；Tomcat 已开启 MBean 注册，可在 Prometheus 中查看线程与连接指标；公网 3Mbps 带宽仍是部署环境的主要瓶颈。索引治理前后 `EXPLAIN` 对比证据见 `docs/loadtest-baseline.md` 第十一节。
 - 秒杀默认支持同步 / 异步两种模式：本地默认同步，Docker Compose 默认异步（RabbitMQ）；RabbitMQ 连接超时设为 2 秒，避免消息中间件故障时请求长时间阻塞耗尽 Web 线程。
 - 拼团订单支付成功后先进入“待成团”状态，满员后自动转为“待发货”；未成团会取消订单并退款。
 - 买家发起支付时若订单已超过待付款时限（15 分钟），支付接口会立即关闭该订单并释放预占库存、回补秒杀库存与购买资格、退还优惠券，同时返回支付超时提示；定时任务仍会每分钟兜底扫描超时未支付订单。
